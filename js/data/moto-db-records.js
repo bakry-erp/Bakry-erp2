@@ -2157,6 +2157,45 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     }).catch(() => {});
     return prepared.map(item => ({ store: item.store, method: item.method, value: item.value, id: item.value.id }));
   },
+  async commitQuantitySale({ productId, quantity, sale, transaction, details = '' } = {}) {
+    const productKey = Number(productId);
+    const units = Number(quantity);
+    if (!Number.isSafeInteger(productKey) || productKey <= 0) throw new Error('معرّف المنتج غير صالح.');
+    if (!Number.isSafeInteger(units) || units <= 0) throw new Error('كمية البيع يجب أن تكون عددًا صحيحًا موجبًا.');
+    if (!sale || !transaction) throw new Error('بيانات الفاتورة أو حركة الخزينة غير مكتملة.');
+
+    const commitWithLock = () => this._withUserMutationLock(async () => {
+      await this.ensureReady();
+      this._assertUserWriteAllowed();
+      const currentProduct = await this.getById('products', productKey);
+      if (!currentProduct) throw new Error('المنتج لم يعد موجودًا في المخزون.');
+      const currentStock = Math.max(0, Math.floor(Number(currentProduct.stockQuantity || 0)));
+      if (currentStock < units) {
+        throw new Error(`الرصيد تغيّر قبل اعتماد البيع. المتاح الآن ${currentStock} فقط، والمطلوب ${units}. حدّث المخزون وحاول مرة أخرى.`);
+      }
+      const updatedProduct = {
+        ...currentProduct,
+        stockQuantity: currentStock - units
+      };
+      const preparedSale = { ...sale, productId: productKey, quantity: units };
+      const preparedTransaction = { ...transaction, productId: productKey, quantity: units };
+      const committed = await this._commitBusinessBundleUnlocked([
+        { store: 'products', method: 'put', value: updatedProduct },
+        { store: 'sales', method: 'add', value: preparedSale },
+        { store: 'transactions', method: 'add', value: preparedTransaction }
+      ], {
+        details: details || `بيع كمية ${units} من المنتج ${productKey} مع خصم المخزون وتسجيل الفاتورة والخزينة ذريًا.`
+      });
+      return { committed, remainingStock: updatedProduct.stockQuantity, productId: productKey, quantity: units };
+    });
+
+    const lockManager = typeof navigator !== 'undefined' ? navigator.locks : null;
+    if (lockManager && typeof lockManager.request === 'function') {
+      const databaseKey = String(this.dbName || this.db?.name || 'local');
+      return lockManager.request(`bakry-erp-quantity-sale:${databaseKey}`, { mode: 'exclusive' }, commitWithLock);
+    }
+    return commitWithLock();
+  },
   async commitBusinessBundle(items, options = {}) {
     return this._withUserMutationLock(() => this._commitBusinessBundleUnlocked(items, options));
   },
