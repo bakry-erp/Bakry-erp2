@@ -33,7 +33,7 @@ const ASSETS = Object.freeze({
 });
 
 const CLEAN_DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
-const ACTIVITY_DATABASE_NAME = /^bakry_erp_activity_[a-z0-9_-]{1,54}\.sqlite$/i;
+const ACTIVITY_DATABASE_NAME = /^bakry_erp_activity_[a-z0-9_-]{1,72}\.sqlite$/i;
 function isBusinessDatabaseName(value) {
   const name = String(value || '');
   return name === CLEAN_DATABASE_NAME || ACTIVITY_DATABASE_NAME.test(name);
