@@ -80,6 +80,8 @@
       this._applySaleModeVisibility();
       this._applyBranding();
       this._applyCategoryLabels();
+      this.ensureProductFields();
+      this.ensureMobileUnitFields();
       this.renderSettings();
       this.renderCashierPage();
     },
@@ -327,18 +329,85 @@
       });
     },
 
+    ensureProductFields() {
+      const form = document.getElementById('product-form');
+      const brandInput = document.getElementById('prod-brand');
+      const brandGroup = brandInput?.closest('.form-group');
+      if (!form || !brandGroup) return;
+      let categoryHost = form.querySelector('#prod-business-category-wrap');
+      if (!categoryHost) {
+        categoryHost = document.createElement('div');
+        categoryHost.id = 'prod-business-category-wrap';
+        categoryHost.className = 'form-group';
+        categoryHost.innerHTML = '<label for="prod-business-category">فئة المنتج</label><select id="prod-business-category" class="form-control"></select>';
+        brandGroup.after(categoryHost);
+      }
+      const categorySelect = categoryHost.querySelector('#prod-business-category');
+      if (categorySelect) {
+        const current = categorySelect.value;
+        categorySelect.replaceChildren();
+        profile.activities.forEach(id => {
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = this.categoryLabel(id);
+          categorySelect.append(option);
+        });
+        if (profile.activities.includes(current)) categorySelect.value = current;
+        else if (profile.activities.length) categorySelect.value = profile.activities[0];
+      }
+      if (brandInput) {
+        const label = brandGroup.querySelector('label');
+        if (label) label.textContent = this.isMotorcycle ? 'الماركة والنوع بالتفصيل (إلزامي):' : 'اسم المنتج / الماركة (إلزامي):';
+        if (!this.isMotorcycle) brandInput.placeholder = 'مثال: Samsung Galaxy A Series أو خلاط كهربائي...';
+      }
+      ['prod-type', 'prod-year', 'prod-cc'].forEach(id => {
+        const field = document.getElementById(id);
+        const group = field?.closest('.form-group');
+        if (!group) return;
+        if (this.isMotorcycle) this._showElement(group);
+        else this._hideElement(group);
+      });
+      let mobile = form.querySelector('#mobile-product-model-fields');
+      if (!mobile) {
+        mobile = document.createElement('div');
+        mobile.id = 'mobile-product-model-fields';
+        mobile.className = 'form-grid';
+        mobile.innerHTML = `
+          <div class="form-group"><label for="prod-manufacturer">الشركة المصنعة</label><input id="prod-manufacturer" type="text" maxlength="120" placeholder="Apple / Samsung / Xiaomi..."></div>
+          <div class="form-group"><label for="prod-model-name">اسم الموديل</label><input id="prod-model-name" type="text" maxlength="160" placeholder="اسم موديل الهاتف"></div>
+          <div class="form-group"><label for="prod-storage">السعة التخزينية</label><input id="prod-storage" type="text" maxlength="40" placeholder="128GB / 256GB"></div>
+          <div class="form-group"><label for="prod-ram">الذاكرة العشوائية RAM</label><input id="prod-ram" type="text" maxlength="40" placeholder="8GB / 12GB"></div>
+          <div class="form-group"><label for="prod-screen-size">حجم الشاشة</label><input id="prod-screen-size" type="text" maxlength="40" placeholder="6.7 بوصة"></div>
+          <div class="form-group"><label for="prod-os">نظام التشغيل</label><input id="prod-os" type="text" maxlength="80" placeholder="Android / iOS"></div>`;
+        const notes = document.getElementById('prod-notes')?.closest('.form-group');
+        if (notes?.parentNode) notes.parentNode.insertBefore(mobile, notes);
+        else brandGroup.parentNode?.insertBefore(mobile, categoryHost.nextSibling);
+      }
+      mobile.hidden = !this.hasActivity('mobiles') || this.isMotorcycle;
+      mobile.setAttribute('aria-hidden', mobile.hidden ? 'true' : 'false');
+    },
     ensureMobileUnitFields() {
       const form = document.getElementById('unit-form');
       const colorGroup = document.getElementById('unit-color')?.closest('.form-group');
-      if (!form || !colorGroup || form.querySelector('#unit-imei1')) return;
-      const host = document.createElement('div');
-      host.id = 'mobile-unit-identifiers';
-      host.className = 'form-grid';
-      host.innerHTML = `
-        <div class="form-group"><label for="unit-serial-number">الرقم التسلسلي (Serial Number)</label><input id="unit-serial-number" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div>
-        <div class="form-group"><label for="unit-imei1">IMEI 1</label><input id="unit-imei1" type="text" maxlength="24" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 1"></div>
-        <div class="form-group"><label for="unit-imei2">IMEI 2</label><input id="unit-imei2" type="text" maxlength="24" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2 (اختياري)"></div>`;
-      colorGroup.parentNode?.insertBefore(host, colorGroup.nextSibling);
+      if (!form || !colorGroup) return;
+      let host = form.querySelector('#mobile-unit-identifiers');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'mobile-unit-identifiers';
+        host.className = 'form-grid';
+        host.innerHTML = `
+          <div class="form-group"><label for="unit-serial-number">الرقم التسلسلي (Serial Number)</label><input id="unit-serial-number" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div>
+          <div class="form-group"><label for="unit-imei1">IMEI 1</label><input id="unit-imei1" type="text" maxlength="24" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 1"></div>
+          <div class="form-group"><label for="unit-imei2">IMEI 2</label><input id="unit-imei2" type="text" maxlength="24" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2 (اختياري)"></div>`;
+        colorGroup.parentNode?.insertBefore(host, colorGroup.nextSibling);
+      }
+      const mobile = this.hasActivity('mobiles') && !this.isMotorcycle;
+      host.hidden = false;
+      host.querySelectorAll('#unit-imei1, #unit-imei2').forEach(input => {
+        const group = input.closest('.form-group');
+        if (group) group.hidden = !mobile;
+      });
+      host.setAttribute('aria-label', 'الرقم التسلسلي وأرقام تعريف الجهاز');
     },
     renderCashierPage() {
       const nav = document.querySelector('.sidebar-menu');
