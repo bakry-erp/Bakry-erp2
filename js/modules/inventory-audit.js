@@ -244,7 +244,14 @@ App.InventoryAudit = {
         if (hasInventoryPeriod ? Boolean(history?.closing) : unit.status === 'متاح') availableCount += 1;
         else if (hasInventoryPeriod ? Boolean(history?.soldDuring) : unit.status === 'مباع') soldCount += 1;
       }
-      return { 'كود الموديل': product.code || '', 'الماركة / الموديل': product.brand || '', 'سنة الصنع': product.year || '', 'السعة': product.cc || '', 'المورد': suppliersById.get(Number(product.supplierId))?.name || '', 'سعر الموديل': this._num(product.price), 'إجمالي الوحدات': total, 'المتاح': availableCount, 'المباع': soldCount };
+      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+      const identity = motorcycleActivity
+        ? {'سنة الصنع':product.year || '', 'السعة':product.cc || ''}
+        : mobileActivity && String(product.businessCategory || '') === 'mobiles'
+          ? {'الشركة المصنعة':product.manufacturer || '', 'الموديل':product.modelName || product.brand || '', 'السعة التخزينية':product.storage || '', 'RAM':product.ram || '', 'حجم الشاشة':product.screenSize || '', 'نظام التشغيل':product.os || ''}
+          : {};
+      return { 'كود الموديل':product.code || '', 'المنتج / الموديل':product.modelName || product.brand || product.productName || '', ...identity, 'المورد':suppliersById.get(Number(product.supplierId))?.name || '', 'سعر الموديل':this._num(product.price), 'إجمالي الوحدات':total, 'المتاح':availableCount, 'المباع':soldCount };
     }, generation);
     let unitRows = [];
     if (wants('units')) unitRows = await this._mapInChunks(unitsForBranch, unit => {
