@@ -2551,6 +2551,7 @@ App.Sales = {
 
         // Edit sales invoice modal (Admin only)
         openEditSaleModal: async function(saleId) {
+            window.BakryBusinessProfile?.ensureEditSaleDeviceFields?.();
             const sale = await MotoDB.getById('sales', saleId);
             if (!sale) return;
 
@@ -2582,9 +2583,14 @@ App.Sales = {
 
             const prodSelect = document.getElementById('edit-sale-product-select');
             if (prodSelect) {
-                prodSelect.innerHTML = '<option value="">-- اختر موديل المنتج / الدراجة --</option>';
-                allProducts.forEach(p => {
-                    prodSelect.innerHTML += `<option value="${p.id}" ${p.id === currentProductId ? 'selected' : ''}>${p.brand} (${p.year}) - ${p.cc}</option>`;
+                const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+                prodSelect.innerHTML = `<option value="">${motorcycle ? '-- اختر موديل الدراجة --' : '-- اختر المنتج / موديل الجهاز --'}</option>`;
+                allProducts.filter(p => {
+                    const category = String(p.businessCategory || p.category || (motorcycle ? 'motorcycles' : '')).toLowerCase();
+                    return !category || window.BakryBusinessProfile?.current?.activities?.includes(category);
+                }).forEach(p => {
+                    const label = motorcycle ? `${p.brand} (${p.year || '-'}) - ${p.cc || ''}` : (p.modelName || p.brand || p.productName || 'منتج');
+                    prodSelect.innerHTML += `<option value="${p.id}" ${Number(p.id) === Number(currentProductId) ? 'selected' : ''}>${label}</option>`;
                 });
             }
 
@@ -2674,8 +2680,9 @@ App.Sales = {
         populateEditSaleUnits: function(productId, currentSaleUnitId, saleBranch) {
             const unitSelect = document.getElementById('edit-sale-unit-select');
             if (!unitSelect) return;
-
-            unitSelect.innerHTML = '<option value="">-- اختر رقم الشاسيه والموتور المتاحين --</option>';
+            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+            unitSelect.innerHTML = `<option value="">${motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : mobile ? '-- اختر الهاتف المتاح (Serial / IMEI) --' : '-- اختر الوحدة المتاحة --'}</option>`;
 
             if (!productId) {
                 this.onEditSaleUnitChange(null);
@@ -2691,7 +2698,7 @@ App.Sales = {
             });
 
             if (matchingUnits.length === 0) {
-                unitSelect.innerHTML = '<option value="">⚠️ لا توجد شاسيهات متاحة لهذا الموديل بالفرع!</option>';
+                unitSelect.innerHTML = `<option value="">⚠️ ${motorcycle ? 'لا توجد شاسيهات متاحة لهذا الموديل بالفرع' : 'لا توجد وحدات متاحة لهذا المنتج بالفرع'}</option>`;
                 this.onEditSaleUnitChange(null);
                 return;
             }
@@ -2702,7 +2709,10 @@ App.Sales = {
                 const isSelected = isCurrent || (!currentSaleUnitId && !hasSelected);
                 if (isSelected) hasSelected = true;
                 const tag = isCurrent ? ' (الحالي للفاتورة)' : ' (متاح)';
-                unitSelect.innerHTML += `<option value="${u.id}" ${isSelected ? 'selected' : ''}>شاسيه: ${u.chassis} | موتور: ${u.motor || '-'} | لون: ${u.color || '-'}${tag}</option>`;
+                const identity = motorcycle ? `شاسيه: ${u.chassis || '-'} | موتور: ${u.motor || '-'}`
+                    : mobile ? `${u.serialNumber || 'بلا Serial'} | IMEI: ${u.imei1 || '-'}${u.imei2 ? ' / ' + u.imei2 : ''}`
+                    : (u.serialNumber || u.referenceNumber || 'وحدة ' + u.id);
+                unitSelect.innerHTML += `<option value="${u.id}" ${isSelected ? 'selected' : ''}>${identity} | ${u.color || '-'}${tag}</option>`;
             });
 
             const activeUnitId = unitSelect.value ? Number(unitSelect.value) : null;
@@ -2730,6 +2740,7 @@ App.Sales = {
         },
 
         onEditSaleUnitChange: function(unitId) {
+            window.BakryBusinessProfile?.ensureEditSaleDeviceFields?.();
             const detailsDiv = document.getElementById('edit-sale-unit-details');
             if (!detailsDiv) return;
 
@@ -2745,10 +2756,14 @@ App.Sales = {
                 return;
             }
 
+            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true && !motorcycle;
             const chassisInput = document.getElementById('edit-sale-chassis');
             const motorInput = document.getElementById('edit-sale-motor');
-            if (chassisInput) chassisInput.value = unit.chassis || '';
-            if (motorInput) motorInput.value = unit.motor || '';
+            const imeiTwoInput = document.getElementById('edit-sale-imei2');
+            if (chassisInput) chassisInput.value = motorcycle ? (unit.chassis || '') : (unit.serialNumber || '');
+            if (motorInput) motorInput.value = motorcycle ? (unit.motor || '') : (mobile ? (unit.imei1 || '') : (unit.referenceNumber || ''));
+            if (imeiTwoInput) imeiTwoInput.value = mobile ? (unit.imei2 || '') : '';
             const colorInput = document.getElementById('edit-sale-color');
             if (colorInput) colorInput.value = unit.color || '';
             const supplierSelect = document.getElementById('edit-sale-unit-supplier');
@@ -2758,18 +2773,20 @@ App.Sales = {
             }
 
             const prod = allProducts.find(p => p.id === unit.productId);
-            const prodName = prod ? `${prod.brand} (${prod.year}) - ${prod.cc} CC` : '-';
-
+            const prodName = prod ? (prod.modelName || prod.brand || prod.productName || prod.name || '-') : '-';
+            const detailRows = motorcycle
+                ? [['الشاسيه',unit.chassis],['الموتور',unit.motor]]
+                : mobile
+                    ? [['Serial Number',unit.serialNumber],['IMEI 1',unit.imei1],['IMEI 2',unit.imei2]]
+                    : [['معرّف الوحدة',unit.serialNumber || unit.referenceNumber]];
             detailsDiv.innerHTML = `
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
-                    <div><span class="text-muted">الموديل:</span> <strong>${prodName}</strong></div>
-                    <div><span class="text-muted">الشاسيه:</span> <strong class="text-cyan">${unit.chassis}</strong></div>
-                    <div><span class="text-muted">الموتور:</span> <strong>${unit.motor || '-'}</strong></div>
-                    <div><span class="text-muted">اللون:</span> <strong>${unit.color || '-'}</strong></div>
-                    <div><span class="text-muted">الفرع:</span> <strong>${unit.branch || '-'}</strong></div>
-                    <div><span class="text-muted">الحالة:</span> <span class="badge-status ${unit.status === 'متاح' ? 'success' : 'warning'}">${unit.status}</span></div>
-                </div>
-            `;
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+                    <div><span class="text-muted">المنتج:</span> <strong>${prodName}</strong></div>
+                    ${detailRows.map(([label,value])=>`<div><span class="text-muted">${label}:</span> <strong dir="ltr">${value||'-'}</strong></div>`).join('')}
+                    <div><span class="text-muted">اللون:</span> <strong>${unit.color||'-'}</strong></div>
+                    <div><span class="text-muted">الفرع:</span> <strong>${unit.branch||'-'}</strong></div>
+                    <div><span class="text-muted">الحالة:</span> <span class="badge-status ${unit.status==='متاح'?'success':'warning'}">${unit.status}</span></div>
+                </div>`;
         },
 
         _editSalePaidCents: function(inst) {
