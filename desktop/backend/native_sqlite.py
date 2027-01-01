@@ -2292,7 +2292,7 @@ class NativeSQLiteEngine:
         folder = self.data_dir / "backups"
         folder.mkdir(parents=True, exist_ok=True)
         profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", (self.db_name or CLEAN_DATABASE_NAME).removesuffix(".sqlite"))
-        prefix = f"Bakry_{profile_stem}_SQLite_Auto_" if automatic else f"Bakry_{profile_stem}_SQLite_Manual_"
+        prefix = f"Bakry_ERP_SQLite_{profile_stem}_Auto_" if automatic else f"Bakry_ERP_SQLite_{profile_stem}_Manual_"
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         target = folder / f"{prefix}{stamp}.sqlite"
         temp = folder / f".{target.stem}.{uuid.uuid4().hex}.tmp"
