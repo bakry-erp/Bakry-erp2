@@ -6,6 +6,7 @@
   const NAME = /^[a-z][a-z0-9_]{1,63}$/;
   const MODULE_ID = /^[a-z][a-z0-9-]{1,63}$/;
   const MIGRATION_KEY = /^[a-z][a-z0-9-]{1,80}-v[0-9]+$/;
+  const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
   const storeMap = new Map();
   const relationshipMap = new Map();
   const extensions = new Map();
@@ -14,7 +15,8 @@
     ['customers','customers'], ['guarantors','guarantors'], ['suppliers','suppliers'],
     ['products','products'], ['units','units'], ['sales','sales'], ['installments','installments'],
     ['transactions','treasury'], ['supplier_dues','supplier-dues'], ['audit_logs','audit-logs'],
-    ['branches','branches'], ['defaults','defaults'], ['traffic','traffic'],
+    ['branches','branches'], ['defaults','defaults'],
+    ...(motorcycleActivity ? [['traffic','traffic']] : []),
     ['notifications','notifications'], ['collection_notes','collections'],
     ['outgoing_records','outgoing-register'], ['purchases','purchases'],
     ['purchase_items','purchases'], ['sale_guarantors','sales'], ['cases_records','cases'], ['local_licenses','local-licenses']
@@ -55,9 +57,11 @@
     ['transactions.unit_id','treasury','transactions','unit_id','units','units','many-to-one','foreign-key','RESTRICT',true],
     ['transactions.purchase_id','treasury','transactions','purchase_id','purchases','purchases','many-to-one','foreign-key','RESTRICT',true],
     ['transactions.branch_id','treasury','transactions','branch_id','branches','branches','many-to-one','foreign-key','SET NULL',true],
-    ['traffic.sale_id','traffic','traffic','sale_id','sales','sales','many-to-one','foreign-key','SET NULL',true],
-    ['traffic.unit_id','traffic','traffic','unit_id','units','units','many-to-one','foreign-key','SET NULL',true],
-    ['traffic.branch_id','traffic','traffic','branch_id','branches','branches','many-to-one','foreign-key','SET NULL',true],
+    ...(motorcycleActivity ? [
+      ['traffic.sale_id','traffic','traffic','sale_id','sales','sales','many-to-one','foreign-key','SET NULL',true],
+      ['traffic.unit_id','traffic','traffic','unit_id','units','units','many-to-one','foreign-key','SET NULL',true],
+      ['traffic.branch_id','traffic','traffic','branch_id','branches','branches','many-to-one','foreign-key','SET NULL',true]
+    ] : []),
     ['cases_records.customer_id','cases','cases_records','linkedCustomerId','customers','customers','many-to-one','application','N/A',true],
     ['cases_records.guarantor_sale_id','cases','cases_records','linkedSaleId','sales','sales','many-to-one','application','N/A',true]
   ];
