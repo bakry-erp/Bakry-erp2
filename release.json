@@ -587,12 +587,12 @@
       },
       {
         "url": "./js/modules/sales.js?v=9.5.0-r68-hf68",
-        "sha256": "ced208f5b07de07e82f94a75531e935564b159a5a10029764b0d0717fe3e7080",
+        "sha256": "70e982be315eb7c1feef31937614e3a113953a73f5f2bda928b4b5c50b5370f3",
         "required": true
       },
       {
         "url": "./js/modules/installments.js?v=9.5.0-r68-hf68",
-        "sha256": "cb87e1c7ee9d97d8f2245424d09c2ec70ace18e384e812ec469d83adaf8200e5",
+        "sha256": "6875d473e2c32500c0e76af6cebba254c0585e60b9e5942b726260169cc57c38",
         "required": true
       },
       {
