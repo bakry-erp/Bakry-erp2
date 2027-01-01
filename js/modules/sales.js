@@ -2771,6 +2771,16 @@ App.Sales = {
 
             this.populateEditSaleUnits(currentProductId, sale.unitId, sale.branch);
             const supplierSelect = document.getElementById('edit-sale-unit-supplier');
+            const editUnitSelect = document.getElementById('edit-sale-unit-select');
+            if (!quantityInvoice) {
+                if (prodSelect) prodSelect.disabled = false;
+                if (editUnitSelect) editUnitSelect.disabled = false;
+                if (supplierSelect) supplierSelect.disabled = false;
+                ['edit-sale-chassis','edit-sale-motor','edit-sale-imei2','edit-sale-color'].forEach(id => {
+                    const field = document.getElementById(id);
+                    if (field) field.disabled = false;
+                });
+            }
             if (quantityInvoice) {
                 if (prodSelect) prodSelect.disabled = true;
                 const unitSelect = document.getElementById('edit-sale-unit-select');
@@ -3359,7 +3369,8 @@ App.Sales = {
                 }
                 const txs = await MotoDB.getAll('transactions');
                 const saleUnitForDesc = quantityInvoice ? null : (stagedUnitUpdates.find(item => Number(item.row.id) === Number(sale.unitId))?.row || await MotoDB.getById('units', sale.unitId));
-                const resolvedProductId = Number(sale.productId || saleUnitForDesc?.productId || 0);
+                if (!quantityInvoice && saleUnitForDesc?.productId) sale.productId = Number(saleUnitForDesc.productId);
+                const resolvedProductId = Number(quantityInvoice ? sale.productId : (saleUnitForDesc?.productId || sale.productId || 0));
                 const unitProduct = resolvedProductId
                     ? (allProducts.find(item => Number(item.id) === resolvedProductId) || await MotoDB.getById('products', resolvedProductId))
                     : null;
