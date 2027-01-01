@@ -364,8 +364,25 @@
         const field = document.getElementById(id);
         const group = field?.closest('.form-group');
         if (!group) return;
-        if (this.isMotorcycle) this._showElement(group);
-        else this._hideElement(group);
+        if (this.isMotorcycle) {
+          this._showElement(group);
+          field.required = id !== 'prod-cc' ? true : true;
+        } else {
+          field.required = false;
+          this._hideElement(group);
+        }
+      });
+      ['unit-type', 'unit-chassis', 'unit-motor'].forEach(id => {
+        const field = document.getElementById(id);
+        const group = field?.closest('.form-group');
+        if (!group) return;
+        if (this.isMotorcycle) {
+          this._showElement(group);
+          field.required = true;
+        } else {
+          field.required = false;
+          this._hideElement(group);
+        }
       });
       let mobile = form.querySelector('#mobile-product-model-fields');
       if (!mobile) {
@@ -407,6 +424,10 @@
         const group = input.closest('.form-group');
         if (group) group.hidden = !mobile;
       });
+      const chassis = document.getElementById('unit-chassis');
+      const motor = document.getElementById('unit-motor');
+      if (chassis) chassis.required = this.isMotorcycle;
+      if (motor) motor.required = this.isMotorcycle;
       host.setAttribute('aria-label', 'الرقم التسلسلي وأرقام تعريف الجهاز');
     },
     renderCashierPage() {
