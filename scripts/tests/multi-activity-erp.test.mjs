@@ -28,6 +28,12 @@ const runtimeScripts = [
   'js/modules/cashier.js'
 ];
 
+test('MotoDB boots the persisted activity profile database rather than a fixed legacy file', () => {
+  const core = read('js/data/moto-db-core.js');
+  assert.match(core, /dbName:\s*window\.BakryBusinessProfile\?\.databaseName\s*\|\|\s*window\.BAKRY_BOOT_DATABASE_NAME/);
+  assert.doesNotMatch(core, /dbName:\s*window\.BAKRY_BOOT_DATABASE_NAME\s*\|\|/);
+});
+
 test('multi-activity runtime JavaScript files parse successfully', () => {
   for (const relative of runtimeScripts) {
     const source = read(relative);
@@ -105,6 +111,48 @@ test('quantity cashier sales use a locked conditional stock deduction', () => {
   assert.match(records, /_commitBusinessBundleUnlocked\(/);
   assert.match(cashier, /MotoDB\.commitQuantitySale\(/);
   assert.match(cashier, /MotoDB\.commitBusinessBundle\(/, 'serialized devices keep their unit-based atomic sale path');
+});
+
+test('installment checkout supports quantity stock without creating a fake physical unit', () => {
+  const sales = read('js/modules/sales.js');
+  const records = read('js/data/moto-db-records.js');
+  assert.match(sales, /ensureQuantitySaleControls/);
+  assert.match(sales, /this\.setUnitMode\('quantity'\)/);
+  assert.match(sales, /sale-stock-quantity/);
+  assert.match(sales, /quantity > stock/);
+  assert.match(sales, /unitId: isQuantitySale \? null : this\.selectedUnitId/);
+  assert.match(sales, /productId: Number\(this\.selectedProductId\)/);
+  assert.match(sales, /quantity: saleQuantity/);
+  assert.match(sales, /MotoDB\.commitQuantitySale\(/);
+  assert.match(records, /transaction = null, extraWrites = \[\]/);
+  assert.match(records, /\.\.\.extraWrites/);
+  assert.match(records, /currentStock < units/);
+});
+
+test('editing a quantity invoice preserves product and quantity without assigning a physical unit', () => {
+  const sales = read('js/modules/sales.js');
+  const openStart = sales.indexOf('openEditSaleModal: async function(saleId)');
+  const saveStart = sales.indexOf('saveEditSale: async function(e)');
+  assert.ok(openStart >= 0 && saveStart > openStart, 'invoice editing methods must be present');
+  const openMethod = sales.slice(openStart, sales.indexOf('populateEditSaleUnits: function', openStart));
+  const saveMethod = sales.slice(saveStart, sales.indexOf('\n        }\n    };', saveStart));
+  assert.match(openMethod, /const quantityInvoice = !currentUnit && Number\(sale\.productId\) > 0 && Number\(sale\.quantity\) > 0/);
+  assert.match(openMethod, /quantityInvoice \? Number\(sale\.productId\)/);
+  assert.match(openMethod, /unitSelect\.disabled = true/);
+  assert.match(saveMethod, /const quantityInvoice = sale\.unitId == null && Number\(sale\.productId\) > 0 && Number\(sale\.quantity\) > 0/);
+  assert.match(saveMethod, /const newUnitId = quantityInvoice \? 0/);
+  assert.match(saveMethod, /if \(!quantityInvoice && !unitToEdit\)/);
+  assert.match(saveMethod, /if \(!quantityInvoice && isUnitChanged\)/);
+  assert.match(saveMethod, /const saleUnitForDesc = quantityInvoice \? null/);
+  assert.match(saveMethod, /sale\.quantity/);
+});
+
+test('quantity invoice return and full cancellation restore the exact stock quantity', () => {
+  const records = read('js/data/moto-db-records.js');
+  assert.match(records, /restockedQuantity = Number\(preparedSale\.quantity\)/);
+  assert.match(records, /stockQuantity: stockBefore \+ restockedQuantity/);
+  assert.match(records, /restockedProductId: preparedProduct\?\.id/);
+  assert.match(records, /productBefore: preparedProduct \? product : null/);
 });
 
 test('activity profile switching requires verified external snapshot before closing', () => {

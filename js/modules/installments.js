@@ -256,9 +256,20 @@ App.Installments = {
             if (!sale) return;
 
             const cust = allCustomers.find(c => Number(c.id) === Number(sale.customerId));
-            const unit = allUnits.find(u => Number(u.id) === Number(sale.unitId));
-            const prod = unit ? allProducts.find(p => Number(p.id) === Number(unit.productId)) : null;
-            
+            const unit = sale.unitId != null ? allUnits.find(u => Number(u.id) === Number(sale.unitId)) : null;
+            const productId = Number(sale.productId || unit?.productId || 0);
+            const prod = (productId ? allProducts.find(p => Number(p.id) === productId) : null)
+                || (productId ? await MotoDB.getById('products', productId) : null);
+            const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || '').trim().toLowerCase();
+            const motorcycleSale = saleCategory === 'motorcycles' || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const mobileSale = saleCategory === 'mobiles';
+            const saleProductName = String(sale.productName || prod?.modelName || prod?.brand || prod?.productName || 'منتج');
+            const saleItemLabel = motorcycleSale
+                ? `${saleProductName} | شاسيه: ${unit?.chassis || '-'} | موتور: ${unit?.motor || '-'}`
+                : mobileSale
+                    ? `${saleProductName} | Serial: ${unit?.serialNumber || sale.serialNumber || '-'} | IMEI: ${unit?.imei1 || sale.imei1 || '-'}`
+                    : `${saleProductName} | الكمية: ${Math.max(1, Math.floor(Number(sale.quantity) || 1))}${unit?.serialNumber ? ' | Serial: ' + unit.serialNumber : ''}`;
+
             const saleInsts = (await MotoDB.getAllByIndex('installments', 'bySaleId', id)).sort((a,b) => a.installmentNumber - b.installmentNumber);
 
             let tableRowsHtml = '';
@@ -356,7 +367,7 @@ App.Installments = {
                     <span class="badge-status success">${sale.months} شهر تقسيط</span>
                 </div>
                 <div class="details-info-table">
-                    <div class="info-cell"><span>المركبة المبيعة:</span><strong>${prod ? prod.brand : 'موتوسيكل'} | شاسيه: ${unit ? unit.chassis : '-'}</strong></div>
+                    <div class="info-cell"><span>${motorcycleSale ? 'المركبة المبيعة:' : 'الصنف المباع:'}</span><strong>${saleItemLabel}</strong></div>
                     <div class="info-cell"><span>سعر بيع التقسيط:</span><strong>${sale.salePrice.toLocaleString('ar-EG')} ج.م</strong></div>
                     <div class="info-cell"><span>مقدم التعاقد:</span><strong>${sale.downpayment.toLocaleString('ar-EG')} ج.م</strong></div>
                     <div class="info-cell"><span>المتبقي بالأقساط:</span><strong data-plan-remaining>${sale.remainingAmount.toLocaleString('ar-EG')} ج.م</strong></div>
