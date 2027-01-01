@@ -138,20 +138,30 @@ App.Products = {
         },
 
         openAddProductModal: function() {
-            document.getElementById('product-form').reset();
+            const form = document.getElementById('product-form');
+            form?.reset();
             document.getElementById('prod-id').value = '';
-            document.getElementById('product-modal-title').textContent = 'إضافة موديل دراجة نارية جديد للمخزون';
-            
+            window.BakryBusinessProfile?.ensureProductFields?.();
+            const profile = window.BakryBusinessProfile;
+            const category = document.getElementById('prod-business-category');
+            if (category) category.value = profile?.current?.activities?.[0] || '';
+            document.getElementById('product-modal-title').textContent = profile?.isMotorcycle
+                ? 'إضافة موديل دراجة نارية'
+                : (profile?.hasActivity?.('mobiles') ? 'إضافة موديل هاتف محمول' : 'إضافة منتج جديد');
+
             MotoDB.generateNextCode('products', 'P').then(code => {
-                document.getElementById('prod-code').value = code;
+                const field = document.getElementById('prod-code');
+                if (field) field.value = code;
             });
 
-            const supSelect = document.getElementById('prod-supplier-id');
-            supSelect.innerHTML = '<option value="">-- اختر المورد المرتبط --</option>';
-            allSuppliers.forEach(s => {
-                supSelect.innerHTML += `<option value="${s.id}">${s.name} (${s.type})</option>`;
-            });
-
+            const supplierSelect = document.getElementById('prod-supplier-id');
+            if (supplierSelect) {
+                supplierSelect.replaceChildren(new Option('-- اختر المورد (اختياري) --', ''));
+                allSuppliers.forEach(supplier => supplierSelect.add(new Option(
+                    `${supplier.name}${supplier.type ? ' (' + supplier.type + ')' : ''}`,
+                    String(supplier.id)
+                )));
+            }
             document.getElementById('product-modal').classList.remove('hidden');
         },
 
@@ -268,90 +278,70 @@ App.Products = {
         openModelCard: async function(id) {
             const product = await MotoDB.getById('products', id);
             if (!product) return;
-
-            const sup = allSuppliers.find(s => s.id === product.supplierId);
-            const supName = sup ? sup.name : 'مورد غير معروف';
-
-            const units = allUnits.filter(u => u.productId === id);
-            
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
+            const mobile = String(product.businessCategory || product.category || '').toLowerCase() === 'mobiles';
+            const supplier = allSuppliers.find(row => Number(row.id) === Number(product.supplierId));
+            const supplierName = supplier?.name || '—';
+            const units = (allUnits || []).filter(unit => Number(unit.productId) === Number(id));
+            const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            })[char]);
             let unitsListHtml = '';
-            if (units.length === 0) {
-                unitsListHtml = `<p class="text-muted text-xs">لا يوجد قطع عينية مضافة لهذا الموديل بالمخازن حتى الآن.</p>`;
+            if (!units.length) {
+                unitsListHtml = '<p class="text-muted text-xs">لا توجد وحدات مضافة لهذا المنتج حتى الآن.</p>';
             } else {
-                unitsListHtml = `
-                    <table class="data-table small-table mt-2">
-                        <thead>
-                            <tr>
-                                <th>رقم الشاسيه</th>
-                                <th>رقم المحرك</th>
-                                <th>النوع</th>
-                                <th>الفرع</th>
-                                <th>اللون</th>
-                                <th>المورد</th>
-                                <th>تكلفة التوريد</th>
-                                <th>حالة القطعة</th>
-                                <th>إجراءات</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                `;
-                units.forEach(u => {
-                    const unitSupId = u.supplierId || (product ? product.supplierId : null);
-                    const sup = unitSupId ? allSuppliers.find(s => s.id === unitSupId) : null;
-                    const supLabel = sup ? sup.name : '-';
-                    
-                    unitsListHtml += `
-                        <tr>
-                            <td><strong>${u.chassis}</strong></td>
-                            <td>${u.motor}</td>
-                            <td>${u.type || product.type || 'غير محدد'}</td>
-                            <td><span class="text-xs text-muted">${u.branch || '-'}</span></td>
-                            <td>${u.color}</td>
-                            <td><span class="text-xs text-muted">${supLabel}</span></td>
-                            <td>${u.cost.toLocaleString('ar-EG')} ج.م</td>
-                            <td><span class="badge-status ${u.status === 'متاح' ? 'success' : 'danger'}">${u.status}</span></td>
-                            <td class="actions-col">
-                                <div class="action-buttons">
-                                    <button class="btn btn-secondary btn-icon-only btn-edit-row" onclick="App.closeDetailsViewer(); App.Products.openEditUnitModal(${u.id});" title="تعديل بيانات القطعة" style="padding: 2px 4px; font-size: 10px;" data-permission="edit">
-                                        <i class="fa-solid fa-edit text-orange"></i>
-                                    </button>
-                                    <button class="btn btn-danger btn-icon-only btn-delete-row" onclick="App.closeDetailsViewer(); App.Products.deleteUnit(${u.id});" title="حذف القطعة" style="padding: 2px 4px; font-size: 10px;" data-permission="delete">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
+                const headers = motorcycle
+                    ? '<th>رقم الشاسيه</th><th>رقم الموتور</th><th>النوع</th>'
+                    : mobile
+                        ? '<th>Serial Number</th><th>IMEI 1</th><th>IMEI 2</th>'
+                        : '<th>الرقم التسلسلي</th><th>النوع / الوصف</th><th>كود الوحدة</th>';
+                unitsListHtml = `<table class="data-table small-table mt-2"><thead><tr>${headers}<th>الفرع</th><th>اللون</th><th>المورد</th><th>تكلفة التوريد</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>`;
+                units.forEach(unit => {
+                    const unitSupplier = allSuppliers.find(row => Number(row.id) === Number(unit.supplierId || product.supplierId));
+                    const identity = motorcycle
+                        ? `<td><strong>${escape(unit.chassis || '—')}</strong></td><td>${escape(unit.motor || '—')}</td><td>${escape(unit.type || product.type || '—')}</td>`
+                        : mobile
+                            ? `<td>${escape(unit.serialNumber || '—')}</td><td>${escape(unit.imei1 || '—')}</td><td>${escape(unit.imei2 || '—')}</td>`
+                            : `<td>${escape(unit.serialNumber || '—')}</td><td>${escape(unit.description || '—')}</td><td>${escape(unit.code || unit.id)}</td>`;
+                    unitsListHtml += `<tr>${identity}
+                        <td>${escape(unit.branch || '—')}</td><td>${escape(unit.color || '—')}</td>
+                        <td>${escape(unitSupplier?.name || '—')}</td>
+                        <td>${Number(unit.cost || 0).toLocaleString('ar-EG')} ج.م</td>
+                        <td><span class="badge-status ${unit.status === 'متاح' ? 'success' : 'danger'}">${escape(unit.status || '—')}</span></td>
+                        <td class="actions-col"><div class="action-buttons">
+                          <button class="btn btn-secondary btn-icon-only btn-edit-row" onclick="App.closeDetailsViewer(); App.Products.openEditUnitModal(${Number(unit.id)});" title="تعديل الوحدة" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button>
+                          <button class="btn btn-danger btn-icon-only btn-delete-row" onclick="App.closeDetailsViewer(); App.Products.deleteUnit(${Number(unit.id)});" title="حذف الوحدة" data-permission="delete"><i class="fa-solid fa-trash"></i></button>
+                        </div></td></tr>`;
                 });
-                unitsListHtml += `</tbody></table>`;
+                unitsListHtml += '</tbody></table>';
             }
-
+            const specs = motorcycle
+                ? [
+                    ['النوع', product.type], ['سنة الصنع', product.year], ['سعة المحرك', product.cc]
+                  ]
+                : mobile
+                    ? [
+                        ['الشركة المصنعة', product.manufacturer], ['الموديل', product.modelName || product.brand],
+                        ['التخزين', product.storage], ['RAM', product.ram], ['الشاشة', product.screenSize], ['النظام', product.os]
+                      ]
+                    : [['اسم المنتج', product.brand], ['التصنيف', product.businessCategory || product.category]];
+            const specCells = specs.filter(([, value]) => value !== undefined && value !== null && value !== '')
+                .map(([label, value]) => `<div class="info-cell"><span>${escape(label)}:</span><strong>${escape(value)}</strong></div>`).join('');
             const contentHtml = `
-                <div class="details-summary-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                    <div>
-                        <h2>كارت المنتج ومخزون الموديل: ${product.brand}</h2>
-                        <span class="badge-status success">${product.cc}</span>
-                    </div>
-                    <button class="btn btn-secondary btn-xs btn-edit-row" onclick="App.closeDetailsViewer(); App.Products.openEditProductModal(${product.id});" style="padding: 6px 12px; font-size: 11px; margin-left: 10px; border-radius: 6px;" data-permission="edit">
-                        <i class="fa-solid fa-edit"></i> تعديل بيانات الموديل ككل
-                    </button>
+                <div class="details-summary-header" style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+                    <div><h2>${escape(mobile ? (product.modelName || product.brand) : product.brand)}</h2><span class="badge-status success">${escape(product.code || '—')}</span></div>
+                    <button class="btn btn-secondary btn-xs btn-edit-row" onclick="App.closeDetailsViewer(); App.Products.openEditProductModal(${Number(product.id)});" data-permission="edit"><i class="fa-solid fa-edit"></i> تعديل المنتج</button>
                 </div>
                 <div class="details-info-table">
-                    <div class="info-cell"><span>كود الموديل:</span><strong>${product.code}</strong></div>
-                    <div class="info-cell"><span>النوع:</span><strong>${product.type || 'غير محدد'}</strong></div>
-                    <div class="info-cell"><span>الماركة:</span><strong>${product.brand}</strong></div>
-                    <div class="info-cell"><span>سنة الصنع:</span><strong>${product.year}</strong></div>
-                    <div class="info-cell"><span>سعة الماتور:</span><strong>${product.cc}</strong></div>
-                    <div class="info-cell"><span>السعر الافتراضي للبيع:</span><strong>${product.price.toLocaleString('ar-EG')} ج.م</strong></div>
-                    <div class="info-cell"><span>المورد المرتبط:</span><strong>${supName}</strong></div>
-                    <div class="info-cell col-span-2"><span>ملاحظات ومواصفات الموديل:</span><strong>${product.notes || 'لا يوجد ملاحظات.'}</strong></div>
+                    ${specCells}
+                    <div class="info-cell"><span>السعر الافتراضي:</span><strong>${Number(product.price || 0).toLocaleString('ar-EG')} ج.م</strong></div>
+                    <div class="info-cell"><span>المورد:</span><strong>${escape(supplierName)}</strong></div>
+                    <div class="info-cell col-span-2"><span>ملاحظات:</span><strong>${escape(product.notes || 'لا توجد ملاحظات.')}</strong></div>
                 </div>
-                
-                <div class="details-section-title"><i class="fa-solid fa-barcode"></i> الأرقام الفرعية والقطع العينية الموجودة بالمخزن</div>
-                ${unitsListHtml}
-            `;
-
-            App.openDetailsViewer("كارت موديل المنتج وتفاصيل المخزون", contentHtml);
+                <div class="details-section-title"><i class="fa-solid fa-barcode"></i> الوحدات الفعلية في المخزون</div>
+                ${unitsListHtml}`;
+            App.openDetailsViewer("تفاصيل المنتج والمخزون", contentHtml);
         },
 
         unitsCurrentPage: 1,
