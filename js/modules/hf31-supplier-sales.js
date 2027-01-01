@@ -37,14 +37,19 @@
   }
   function availableUnitLabel(unit, products) {
     const product = products.find(row=>Number(row.id)===Number(unit.productId));
-    return `${product?.name||product?.productName||'موديل غير محدد'} · شاسيه ${unit.chassis||'—'} · موتور ${unit.motor||'—'} · ${unit.branch||'—'}`;
+    const identity = window.BakryBusinessProfile?.isMotorcycle === true
+      ? [`شاسيه ${unit.chassis || '—'}`, `موتور ${unit.motor || '—'}`]
+      : window.BakryBusinessProfile?.formatProductIdentity?.(product, unit)
+        ? [window.BakryBusinessProfile.formatProductIdentity(product, unit)]
+        : [unit.serialNumber, unit.imei1, unit.imei2].filter(Boolean);
+    return [product?.modelName || product?.name || product?.productName || product?.brand || 'منتج غير محدد', ...identity, unit.branch || '—'].filter(Boolean).join(' · ');
   }
   function renderSaleForm(data) {
     const suppliers = data.suppliers || [];
     const products = data.products || [];
     const units = (data.units || []).filter(row=>String(row.status||'')==='متاح');
     currentUnits = units; currentSuppliers = suppliers;
-    return `<section class="hf31-supplier-sale-panel"><div class="hf31-supplier-sale-title"><div><h2>بيع بضاعة للمورد</h2><p>يستخدم سجل المورد نفسه كمشترٍ، دون إنشاء عميل أو مورد مكرر. مديونية البيع مستقلة عن مستحقات الشراء.</p></div></div><div class="hf9-form-grid"><label>المورد المشتري<select id="hf31-sale-supplier"><option value="">اختر المورد</option>${suppliers.map(s=>`<option value="${Number(s.id)}">${esc(s.name||s.displayName||`مورد ${s.id}`)}</option>`).join('')}</select></label><label>تاريخ البيع<input id="hf31-sale-date" type="date" value="${today()}"></label><label>تاريخ استحقاق المتبقي<input id="hf31-sale-due" type="date"></label><label>ملاحظات البيع<input id="hf31-sale-notes" type="text" maxlength="500" placeholder="ملاحظات اختيارية"></label></div><div class="hf31-sale-units"><h3>اختيار القطع المتاحة</h3><div class="hf10-table-toolbar"><label>بحث في الوحدات المتاحة<input id="hf31-sale-unit-search" type="search" placeholder="الموديل أو الشاسيه أو الموتور" oninput="BakrySupplierSales.filterUnits(this.value)"></label></div><div id="hf31-sale-unit-list" class="hf31-sale-unit-list">${renderUnitRows(units,products)}</div></div><div class="hf9-form-grid hf31-sale-total-fields"><label>المبلغ المحصل الآن<input id="hf31-sale-paid" type="number" min="0" step="0.01" value="0"></label><label>مجموع أسعار القطع المحددة<strong id="hf31-sale-total">0.00 ج.م</strong></label></div><div class="hf9-form-actions"><button type="button" class="btn btn-primary" id="hf31-sale-save">اعتماد بيع للمورد</button><span id="hf31-sale-status" role="status"></span></div></section><section class="hf31-supplier-sale-panel"><div class="hf31-supplier-sale-title"><h3>سجل مبيعات الموردين</h3><button type="button" class="btn btn-secondary btn-sm" id="hf31-sale-refresh">تحديث السجل</button></div><div id="hf31-sale-history"></div></section>`;
+    return `<section class="hf31-supplier-sale-panel"><div class="hf31-supplier-sale-title"><div><h2>بيع بضاعة للمورد</h2><p>يستخدم سجل المورد نفسه كمشترٍ، دون إنشاء عميل أو مورد مكرر. مديونية البيع مستقلة عن مستحقات الشراء.</p></div></div><div class="hf9-form-grid"><label>المورد المشتري<select id="hf31-sale-supplier"><option value="">اختر المورد</option>${suppliers.map(s=>`<option value="${Number(s.id)}">${esc(s.name||s.displayName||`مورد ${s.id}`)}</option>`).join('')}</select></label><label>تاريخ البيع<input id="hf31-sale-date" type="date" value="${today()}"></label><label>تاريخ استحقاق المتبقي<input id="hf31-sale-due" type="date"></label><label>ملاحظات البيع<input id="hf31-sale-notes" type="text" maxlength="500" placeholder="ملاحظات اختيارية"></label></div><div class="hf31-sale-units"><h3>اختيار القطع المتاحة</h3><div class="hf10-table-toolbar"><label>بحث في الوحدات المتاحة<input id="hf31-sale-unit-search" type="search" placeholder="${window.BakryBusinessProfile?.isMotorcycle === true ? 'الموديل أو الشاسيه أو الموتور' : 'المنتج أو Serial أو IMEI'}" oninput="BakrySupplierSales.filterUnits(this.value)"></label></div><div id="hf31-sale-unit-list" class="hf31-sale-unit-list">${renderUnitRows(units,products)}</div></div><div class="hf9-form-grid hf31-sale-total-fields"><label>المبلغ المحصل الآن<input id="hf31-sale-paid" type="number" min="0" step="0.01" value="0"></label><label>مجموع أسعار القطع المحددة<strong id="hf31-sale-total">0.00 ج.م</strong></label></div><div class="hf9-form-actions"><button type="button" class="btn btn-primary" id="hf31-sale-save">اعتماد بيع للمورد</button><span id="hf31-sale-status" role="status"></span></div></section><section class="hf31-supplier-sale-panel"><div class="hf31-supplier-sale-title"><h3>سجل مبيعات الموردين</h3><button type="button" class="btn btn-secondary btn-sm" id="hf31-sale-refresh">تحديث السجل</button></div><div id="hf31-sale-history"></div></section>`;
   }
   function renderUnitRows(units, products, query='') {
     const q=String(query||'').trim().toLocaleLowerCase();
@@ -83,7 +88,11 @@
       for(const write of writes.filter(item=>item.store==='units'&&item.method==='put'&&item.value?.status==='مباع لمورد')){
         const latest=await MotoDB.getById('units',Number(write.value.id));
         if(!latest||String(latest.status||'')!=='متاح')throw new Error(`القطعة ${write.value.id} لم تعد متاحة؛ أوقفنا العملية دون تسجيل مالي.`);
-        if(Number(latest.productId)!==Number(write.value.productId)||String(latest.chassis||'')!==String(write.value.chassis||'')||String(latest.motor||'')!==String(write.value.motor||''))throw new Error(`بيانات القطعة ${write.value.id} تغيرت؛ أعد تحميل القائمة.`);
+        const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+        const identityChanged = motorcycle
+          ? String(latest.chassis||'')!==String(write.value.chassis||'') || String(latest.motor||'')!==String(write.value.motor||'')
+          : String(latest.serialNumber||'')!==String(write.value.serialNumber||'') || String(latest.imei1||'')!==String(write.value.imei1||'') || String(latest.imei2||'')!==String(write.value.imei2||'');
+        if(Number(latest.productId)!==Number(write.value.productId)||identityChanged)throw new Error(`بيانات الوحدة ${write.value.id} تغيرت؛ أعد تحميل القائمة.`);
         write.value={...latest,...write.value};
       }
       const cloud=Boolean(window.CloudSync?.isActive?.());
@@ -118,7 +127,12 @@
       for(const selectedUnit of selected){
         const unit=freshUnits.find(row=>Number(row.id)===selectedUnit.id);
         if(!unit||String(unit.status||'')!=='متاح')throw new Error(`القطعة ${selectedUnit.id} لم تعد متاحة. حدّث القائمة قبل اعتماد البيع.`);
-        snapshots.push({unitId:Number(unit.id),productId:unit.productId,chassis:unit.chassis||'',motor:unit.motor||'',cost:Number(unit.cost)||0,salePrice:selectedUnit.price,branch:unit.branch||''});
+        const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+        snapshots.push({
+          unitId:Number(unit.id), productId:unit.productId,
+          ...(motorcycle ? {chassis:unit.chassis||'',motor:unit.motor||''} : {serialNumber:unit.serialNumber||'',imei1:unit.imei1||'',imei2:unit.imei2||''}),
+          cost:Number(unit.cost)||0, salePrice:selectedUnit.price, branch:unit.branch||''
+        });
         writes.push({store:'units',method:'put',value:{...unit,status:'مباع لمورد',supplierSaleId:saleId,supplierBuyerId:supplierId,supplierSaleDate:date}});
       }
       const record={id:saleId,noteType:'supplier-sale',direction:'supplier_sale',supplierId,supplierName:(suppliers.find(row=>Number(row.id)===supplierId)?.name||''),saleNumber:`SPS-${saleId}`,saleDate:date,dueDate,unitIds:selected.map(row=>row.id),unitSnapshots:snapshots,totalAmount:total,paidAmount:paid,remainingAmount:Math.max(0,total-paid),status:paid>=total-0.009?'paid':paid>0?'partial':'unpaid',notes:$('hf31-sale-notes')?.value?.trim()||'',createdAt:now,_cloudUuid:uuid(),_cloudRevision:0};
