@@ -31,8 +31,12 @@
     }
     // Prune only after successful read-back verification. Keep several verified snapshots.
     const names = [];
-    for await (const [name, handle] of directory.entries()) {
-      if (handle.kind === 'file' && name.startsWith('Bakry_ERP_SQLite_Auto_') && name !== filename) names.push(name);
+    const autoMarker = filename.indexOf('_Auto_');
+    const autoPrefix = autoMarker >= 0 ? filename.slice(0, autoMarker + '_Auto_'.length) : '';
+    if (autoPrefix) {
+      for await (const [name, handle] of directory.entries()) {
+        if (handle.kind === 'file' && name.startsWith(autoPrefix) && name !== filename) names.push(name);
+      }
     }
     names.sort().reverse();
     for (const name of names.slice(Math.max(0, KEEP_INTERNAL - 1))) {
