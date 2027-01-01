@@ -105,6 +105,7 @@
       this._applyCategoryLabels();
       this.ensureProductFields();
       this.ensureMobileUnitFields();
+      this.ensureEditSaleDeviceFields();
       this.renderSettings();
       this.renderCashierPage();
     },
@@ -556,6 +557,43 @@
       update();
       host.setAttribute('aria-label', 'الرقم التسلسلي وأرقام تعريف الجهاز');
     },
+    ensureEditSaleDeviceFields() {
+      const form = document.getElementById('edit-sale-form');
+      if (!form) return;
+      const container = form.querySelector('.edit-sale-unit-identifiers');
+      const chassis = form.querySelector('#edit-sale-chassis');
+      const motor = form.querySelector('#edit-sale-motor');
+      if (!container || !chassis || !motor) return;
+      const bike = this.isMotorcycle;
+      const mobile = this.hasActivity('mobiles') && !bike;
+      const chassisGroup = chassis.closest('.form-group');
+      const motorGroup = motor.closest('.form-group');
+      const chassisLabel = chassisGroup?.querySelector('label');
+      const motorLabel = motorGroup?.querySelector('label');
+      if (chassisLabel) chassisLabel.textContent = bike ? 'رقم الشاسيه (قابل للتعديل):' : (mobile ? 'Serial Number (الرقم التسلسلي):' : 'الرقم التسلسلي / معرّف الوحدة:');
+      if (motorLabel) motorLabel.textContent = bike ? 'رقم الموتور (قابل للتعديل):' : (mobile ? 'IMEI 1:' : 'معرّف إضافي (اختياري):');
+      chassis.placeholder = bike ? 'أدخل رقم الشاسيه' : (mobile ? 'Serial Number' : 'الرقم التسلسلي');
+      motor.placeholder = bike ? 'أدخل رقم الموتور' : (mobile ? 'IMEI 1' : 'معرّف إضافي');
+      chassis.required = bike || mobile;
+      motor.required = mobile;
+      const imeiTwoGroup = (() => {
+        let node = container.querySelector('#edit-sale-imei2')?.closest('.form-group');
+        if (node) return node;
+        node = document.createElement('div');
+        node.className = 'form-group';
+        node.style.margin = '10px 0 0';
+        node.innerHTML = '<label for="edit-sale-imei2">IMEI 2 (اختياري):</label><input id="edit-sale-imei2" type="text" inputmode="numeric" dir="ltr" autocomplete="off" maxlength="24" placeholder="IMEI 2">';
+        const colorGroup = container.querySelector('#edit-sale-color')?.closest('.form-group');
+        container.insertBefore(node, colorGroup || null);
+        return node;
+      })();
+      imeiTwoGroup.hidden = !mobile;
+      const imeiTwo = imeiTwoGroup.querySelector('#edit-sale-imei2');
+      if (imeiTwo) imeiTwo.required = false;
+      const title = document.querySelector('#edit-sale-unit-select')?.closest('.form-group')?.querySelector('label');
+      if (title) title.textContent = bike ? 'رقم الشاسيه والموتور المتاحين:' : (mobile ? 'اختر الهاتف المتاح (Serial / IMEI):' : 'اختر الوحدة المتاحة من المخزون:');
+    },
+
     renderCashierPage() {
       const nav = document.querySelector('.sidebar-menu');
       const wrapper = document.querySelector('#main-app .content-wrapper, .content-wrapper');
