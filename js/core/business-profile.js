@@ -20,9 +20,10 @@
   const LEGACY_DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
 
   function normalizeActivities(value) {
-    const values = Array.isArray(value) ? value : [];
+    const values = Array.isArray(value) ? value : ['mobiles', 'accessories'];
     const clean = [...new Set(values.map(item => String(item || '').trim().toLowerCase()).filter(item => VALID_ACTIVITIES.has(item)))].sort();
-    return clean.length ? clean : ['mobiles', 'accessories'];
+    if (clean.includes('motorcycles')) return ['motorcycles'];
+    return clean;
   }
   function slug(profile) {
     const categories = normalizeActivities(profile.activities).join('_');
@@ -276,6 +277,14 @@
         input.checked = profile.activities.includes(item.id);
         const text = document.createElement('span');
         text.innerHTML = `<i class="fa-solid ${item.icon}"></i><strong>${item.label}</strong>`;
+        input.addEventListener('change', () => {
+          const peers = [...host.querySelectorAll('input[name="business-activity"]')];
+          if (input.value === 'motorcycles' && input.checked) {
+            peers.filter(peer => peer !== input).forEach(peer => { peer.checked = false; });
+          } else if (input.checked) {
+            peers.filter(peer => peer.value === 'motorcycles').forEach(peer => { peer.checked = false; });
+          }
+        });
         label.append(input, text);
         host.append(label);
       });
