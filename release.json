@@ -346,7 +346,7 @@
       },
       {
         "url": "./js/data/sqlite-business-module-catalog.js?v=9.4.23-r67-hf67",
-        "sha256": "11c50847a8ec548540736eedfe74125869ea6836c17ea57001bded48b8bb81f8",
+        "sha256": "69385fd4400ae783fd5d257d0ad4eb43cf20339b80807bfbb5c28f9e58e3fc7a",
         "required": true
       },
       {
@@ -356,7 +356,7 @@
       },
       {
         "url": "./js/data/moto-db-core.js?v=9.4.23-r67-hf67",
-        "sha256": "6b4fa568b5dec570ee9d7676bc52bc089eb0b0d973a39692cee5031349278708",
+        "sha256": "f5ddba5ef306a37d235915f867fecb7cf66f92e81d3804b84e1cb80b62080283",
         "required": true
       },
       {
@@ -386,7 +386,7 @@
       },
       {
         "url": "./js/data/moto-db-records.js?v=9.4.23-r67-hf67",
-        "sha256": "1b8150e573c81190c7369cbe1fef54b074278640359f12408d0562cc7d8e68d2",
+        "sha256": "b433f331f7234acb0c17f419527f8eab55db3edc373d1598b2de859e4eab9e21",
         "required": true
       },
       {
@@ -821,7 +821,7 @@
       },
       {
         "url": "./js/data/moto-db-core.js",
-        "sha256": "6b4fa568b5dec570ee9d7676bc52bc089eb0b0d973a39692cee5031349278708",
+        "sha256": "f5ddba5ef306a37d235915f867fecb7cf66f92e81d3804b84e1cb80b62080283",
         "required": true
       },
       {
@@ -856,7 +856,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.4.23-r67-hf67",
-        "sha256": "6ee7c514de606e706f9ef7a4893f341c20ada39b467bccba22997be8fc477745",
+        "sha256": "5ceaafa9b0924d303b3ab749688549caa86664fe85032174f404ff309e61417c",
         "required": true
       },
       {
