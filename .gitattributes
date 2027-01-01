@@ -1,0 +1,4 @@
+# Preserve the exact committed bytes of release resources on every OS.
+# The release manifest hashes files as stored in Git; do not normalize their
+# intentionally mixed LF/CRLF line endings during Windows or Linux checkout.
+* -text

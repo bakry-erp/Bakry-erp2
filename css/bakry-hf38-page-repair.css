@@ -1,0 +1,344 @@
+/* HF53: restore the HF31 layout contract.
+   Contain inner content without changing the fixed sidebar or expanding the main column. */
+html, body {
+  overflow-x: hidden;
+}
+/* Only allow flex/grid children to shrink inside the width already assigned by HF31.
+   Do not set width/max-width on .main-content or .content-wrapper: the sidebar offset is
+   already handled by .main-content { margin-right: 270px; flex: 1; min-width: 0; }. */
+.main-content,
+.content-wrapper,
+.main-content .page,
+.main-content .page.active {
+  min-width: 0;
+}
+/* Scroll wide tables inside their own viewport; let the table retain its natural columns. */
+.main-content .page .table-responsive,
+.main-content .page .table-container,
+.main-content .page .data-table-wrapper,
+.main-content .page .purchase-table-wrap,
+.main-content .page .hf9-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+/* Avoid min-content overflow without forcing every page/card to 100% width. */
+.main-content .page > *,
+.main-content .page .card,
+.main-content .page .glass-card,
+.main-content .page .hf9-panel,
+.main-content .page .hf31-credit-dashboard,
+.main-content .page .hf31-supplier-sale-panel,
+.main-content .page .card-pnl-row > *,
+.main-content .page .accounting-grid > *,
+.main-content .page .health-indicators-grid > * {
+  min-width: 0;
+}
+.main-content .page input,
+.main-content .page select,
+.main-content .page textarea,
+.main-content .page button {
+  max-width: 100%;
+}
+#bakry-breadcrumbs {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* The previous HF10 page strip is removed by the route enhancer.
+   Keep the guard so an old cached module cannot show a duplicate strip. */
+.hf10-page-nav { display: none !important; }
+
+/* Shared tab geometry; preserve the page-authored row and wrap behavior. */
+.hf31-purchase-tabs,
+.hf31-credit-tabs,
+.main-content .page .sub-tabs-container {
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.hf31-purchase-tabs button,
+.hf31-credit-tabs a,
+.main-content .page .sub-tabs-container .sub-tab {
+  min-width: 0;
+  max-width: 100%;
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hf31-purchase-tabs button:focus-visible,
+.hf31-credit-tabs a:focus-visible,
+.main-content .page .sub-tabs-container .sub-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  .hf31-purchase-tabs,
+  .hf31-credit-tabs,
+  .main-content .page .sub-tabs-container {
+    flex-wrap: wrap;
+  }
+}
+
+/* Dark charcoal / blue theme. */
+html[data-theme="dark"] .hf31-purchase-tabs,
+body[data-theme="dark"] .hf31-purchase-tabs {
+  background: #101c2d;
+  border: 1px solid #334963;
+}
+html[data-theme="dark"] .hf31-purchase-tabs button,
+body[data-theme="dark"] .hf31-purchase-tabs button,
+html[data-theme="dark"] .hf31-credit-tabs a,
+body[data-theme="dark"] .hf31-credit-tabs a,
+html[data-theme="dark"] .sub-tabs-container .sub-tab,
+body[data-theme="dark"] .sub-tabs-container .sub-tab {
+  color: #e5edf7;
+  background: #17283d;
+  border: 1px solid #38516d;
+}
+html[data-theme="dark"] .hf31-purchase-tabs button:hover,
+body[data-theme="dark"] .hf31-purchase-tabs button:hover,
+html[data-theme="dark"] .hf31-credit-tabs a:hover,
+body[data-theme="dark"] .hf31-credit-tabs a:hover,
+html[data-theme="dark"] .sub-tabs-container .sub-tab:hover,
+body[data-theme="dark"] .sub-tabs-container .sub-tab:hover {
+  background: #203650;
+  border-color: #5a7899;
+}
+html[data-theme="dark"] .hf31-purchase-tabs button.active,
+body[data-theme="dark"] .hf31-purchase-tabs button.active,
+html[data-theme="dark"] .hf31-credit-tabs a.active,
+body[data-theme="dark"] .hf31-credit-tabs a.active,
+html[data-theme="dark"] .sub-tabs-container .sub-tab.active,
+body[data-theme="dark"] .sub-tabs-container .sub-tab.active {
+  color: #ffffff;
+  background: #145b91;
+  border-color: #3aa4e8;
+  box-shadow: inset 0 -2px 0 #3aa4e8;
+}
+html[data-theme="dark"] .hf31-credit-dashboard,
+body[data-theme="dark"] .hf31-credit-dashboard,
+html[data-theme="dark"] .hf31-supplier-sale-panel,
+body[data-theme="dark"] .hf31-supplier-sale-panel {
+  color: #e7edf6;
+}
+html[data-theme="dark"] .hf31-credit-dashboard .hf9-credit-card,
+body[data-theme="dark"] .hf31-credit-dashboard .hf9-credit-card,
+html[data-theme="dark"] .hf31-credit-dashboard .hf11-rating-editor,
+body[data-theme="dark"] .hf31-credit-dashboard .hf11-rating-editor {
+  color: #e7edf6;
+  background: #142235;
+  border-color: #344b65;
+}
+html[data-theme="dark"] .hf31-credit-header,
+body[data-theme="dark"] .hf31-credit-header,
+html[data-theme="dark"] .hf31-credit-overview,
+body[data-theme="dark"] .hf31-credit-overview,
+html[data-theme="dark"] .hf31-credit-metrics article,
+body[data-theme="dark"] .hf31-credit-metrics article,
+html[data-theme="dark"] .hf31-supplier-sale-panel,
+body[data-theme="dark"] .hf31-supplier-sale-panel {
+  color: #e7edf6;
+  background-color: #142235;
+  border-color: #344b65;
+}
+html[data-theme="dark"] .hf31-credit-person p,
+body[data-theme="dark"] .hf31-credit-person p,
+html[data-theme="dark"] .hf31-credit-person small,
+body[data-theme="dark"] .hf31-credit-person small,
+html[data-theme="dark"] .hf31-credit-metrics small,
+body[data-theme="dark"] .hf31-credit-metrics small,
+html[data-theme="dark"] .hf31-credit-chart small,
+body[data-theme="dark"] .hf31-credit-chart small,
+html[data-theme="dark"] .hf31-supplier-sale-panel small,
+body[data-theme="dark"] .hf31-supplier-sale-panel small {
+  color: #b7c6d8;
+}
+html[data-theme="dark"] .hf31-supplier-sale-panel input,
+body[data-theme="dark"] .hf31-supplier-sale-panel input,
+html[data-theme="dark"] .hf31-supplier-sale-panel select,
+body[data-theme="dark"] .hf31-supplier-sale-panel select {
+  color: #edf4fb;
+  background: #101c2d;
+  border-color: #405a76;
+}
+html[data-theme="dark"] .hf31-sale-unit-list,
+body[data-theme="dark"] .hf31-sale-unit-list {
+  background: #101c2d;
+  border-color: #3a526e;
+}
+html[data-theme="dark"] .hf31-sale-unit-row,
+body[data-theme="dark"] .hf31-sale-unit-row,
+html[data-theme="dark"] .hf31-sale-history-card,
+body[data-theme="dark"] .hf31-sale-history-card {
+  color: #e7edf6;
+  border-color: #344b65;
+}
+html[data-theme="dark"] .hf31-supplier-sale-panel .btn-secondary,
+body[data-theme="dark"] .hf31-supplier-sale-panel .btn-secondary {
+  color: #e7edf6;
+  background: #203650;
+  border-color: #496785;
+}
+
+/* Deep blue / gold theme. */
+html[data-theme="bluegold"] .hf31-purchase-tabs,
+body[data-theme="bluegold"] .hf31-purchase-tabs {
+  background: #092541;
+  border: 1px solid #426487;
+}
+html[data-theme="bluegold"] .hf31-purchase-tabs button,
+body[data-theme="bluegold"] .hf31-purchase-tabs button,
+html[data-theme="bluegold"] .hf31-credit-tabs a,
+body[data-theme="bluegold"] .hf31-credit-tabs a,
+html[data-theme="bluegold"] .sub-tabs-container .sub-tab,
+body[data-theme="bluegold"] .sub-tabs-container .sub-tab {
+  color: #f0e2bd;
+  background: #0c3159;
+  border: 1px solid #37618b;
+}
+html[data-theme="bluegold"] .hf31-purchase-tabs button:hover,
+body[data-theme="bluegold"] .hf31-purchase-tabs button:hover,
+html[data-theme="bluegold"] .hf31-credit-tabs a:hover,
+body[data-theme="bluegold"] .hf31-credit-tabs a:hover,
+html[data-theme="bluegold"] .sub-tabs-container .sub-tab:hover,
+body[data-theme="bluegold"] .sub-tabs-container .sub-tab:hover {
+  background: #16436f;
+  border-color: #9a7a43;
+}
+html[data-theme="bluegold"] .hf31-purchase-tabs button.active,
+body[data-theme="bluegold"] .hf31-purchase-tabs button.active,
+html[data-theme="bluegold"] .hf31-credit-tabs a.active,
+body[data-theme="bluegold"] .hf31-credit-tabs a.active,
+html[data-theme="bluegold"] .sub-tabs-container .sub-tab.active,
+body[data-theme="bluegold"] .sub-tabs-container .sub-tab.active {
+  color: #fff4d1;
+  background: #245c8d;
+  border-color: #d6ad58;
+  box-shadow: inset 0 -2px 0 #d6ad58;
+}
+html[data-theme="bluegold"] .hf31-credit-dashboard,
+body[data-theme="bluegold"] .hf31-credit-dashboard,
+html[data-theme="bluegold"] .hf31-supplier-sale-panel,
+body[data-theme="bluegold"] .hf31-supplier-sale-panel {
+  color: #f2e7cb;
+}
+html[data-theme="bluegold"] .hf31-credit-dashboard .hf9-credit-card,
+body[data-theme="bluegold"] .hf31-credit-dashboard .hf9-credit-card,
+html[data-theme="bluegold"] .hf31-credit-dashboard .hf11-rating-editor,
+body[data-theme="bluegold"] .hf31-credit-dashboard .hf11-rating-editor {
+  color: #f2e7cb;
+  background: #0c3159;
+  border-color: #416a92;
+}
+html[data-theme="bluegold"] .hf31-credit-header,
+body[data-theme="bluegold"] .hf31-credit-header,
+html[data-theme="bluegold"] .hf31-credit-overview,
+body[data-theme="bluegold"] .hf31-credit-overview,
+html[data-theme="bluegold"] .hf31-credit-metrics article,
+body[data-theme="bluegold"] .hf31-credit-metrics article,
+html[data-theme="bluegold"] .hf31-supplier-sale-panel,
+body[data-theme="bluegold"] .hf31-supplier-sale-panel {
+  color: #f2e7cb;
+  background-color: #0c3159;
+  border-color: #416a92;
+}
+html[data-theme="bluegold"] .hf31-credit-person p,
+body[data-theme="bluegold"] .hf31-credit-person p,
+html[data-theme="bluegold"] .hf31-credit-person small,
+body[data-theme="bluegold"] .hf31-credit-person small,
+html[data-theme="bluegold"] .hf31-credit-metrics small,
+body[data-theme="bluegold"] .hf31-credit-metrics small,
+html[data-theme="bluegold"] .hf31-credit-chart small,
+body[data-theme="bluegold"] .hf31-credit-chart small,
+html[data-theme="bluegold"] .hf31-supplier-sale-panel small,
+body[data-theme="bluegold"] .hf31-supplier-sale-panel small {
+  color: #d5c39c;
+}
+html[data-theme="bluegold"] .hf31-supplier-sale-panel input,
+body[data-theme="bluegold"] .hf31-supplier-sale-panel input,
+html[data-theme="bluegold"] .hf31-supplier-sale-panel select,
+body[data-theme="bluegold"] .hf31-supplier-sale-panel select {
+  color: #fff4d1;
+  background: #092541;
+  border-color: #6386a8;
+}
+html[data-theme="bluegold"] .hf31-sale-unit-list,
+body[data-theme="bluegold"] .hf31-sale-unit-list {
+  background: #092541;
+  border-color: #547a9f;
+}
+html[data-theme="bluegold"] .hf31-sale-unit-row,
+body[data-theme="bluegold"] .hf31-sale-unit-row,
+html[data-theme="bluegold"] .hf31-sale-history-card,
+body[data-theme="bluegold"] .hf31-sale-history-card {
+  color: #f2e7cb;
+  border-color: #416a92;
+}
+html[data-theme="bluegold"] .hf31-supplier-sale-panel .btn-secondary,
+body[data-theme="bluegold"] .hf31-supplier-sale-panel .btn-secondary {
+  color: #fff4d1;
+  background: #16436f;
+  border-color: #8d7545;
+}
+
+html[data-theme="dark"] .hf31-credit-dashboard .data-table th,
+body[data-theme="dark"] .hf31-credit-dashboard .data-table th {
+  color: #e7edf6;
+  background: #203650;
+  border-color: #3a526e;
+}
+html[data-theme="dark"] .hf31-credit-dashboard .data-table td,
+body[data-theme="dark"] .hf31-credit-dashboard .data-table td {
+  color: #e1eaf5;
+  border-color: #344b65;
+}
+html[data-theme="dark"] .hf31-credit-progress span,
+body[data-theme="dark"] .hf31-credit-progress span,
+html[data-theme="dark"] .hf31-credit-chart span,
+body[data-theme="dark"] .hf31-credit-chart span {
+  background: linear-gradient(90deg, #1784c6, #45b1a2);
+}
+html[data-theme="dark"] .hf31-supplier-sale-panel button:focus-visible,
+body[data-theme="dark"] .hf31-supplier-sale-panel button:focus-visible {
+  outline: 2px solid #3aa4e8;
+  outline-offset: 2px;
+}
+
+html[data-theme="bluegold"] .hf31-credit-dashboard .data-table th,
+body[data-theme="bluegold"] .hf31-credit-dashboard .data-table th {
+  color: #fff4d1;
+  background: #17456f;
+  border-color: #547a9f;
+}
+html[data-theme="bluegold"] .hf31-credit-dashboard .data-table td,
+body[data-theme="bluegold"] .hf31-credit-dashboard .data-table td {
+  color: #f2e7cb;
+  border-color: #416a92;
+}
+html[data-theme="bluegold"] .hf31-credit-progress span,
+body[data-theme="bluegold"] .hf31-credit-progress span,
+html[data-theme="bluegold"] .hf31-credit-chart span,
+body[data-theme="bluegold"] .hf31-credit-chart span {
+  background: linear-gradient(90deg, #d6ad58, #3b91c5);
+}
+html[data-theme="bluegold"] .hf31-supplier-sale-panel button:focus-visible,
+body[data-theme="bluegold"] .hf31-supplier-sale-panel button:focus-visible {
+  outline: 2px solid #d6ad58;
+  outline-offset: 2px;
+}
+
+/* Keep tab labels readable and prevent only their own content from overflowing. */
+@media (max-width: 700px) {
+  .hf31-purchase-tabs button,
+  .hf31-credit-tabs a,
+  .page .sub-tabs-container .sub-tab {
+    min-height: 40px;
+    padding: 9px 12px;
+  }
+}

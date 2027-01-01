@@ -1,0 +1,625 @@
+/* HF53: global RTL alignment, scoped to page content only.
+   HF31 already defines the sidebar width and the main-content offset. This file must
+   never assign widths to the shell or force desktop rows to wrap. */
+html[dir="rtl"] .main-content,
+html[dir="rtl"] .main-content .content-wrapper,
+html[dir="rtl"] .main-content .page,
+html[dir="rtl"] .main-content .page.active {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Preserve the HF31 page-title row geometry on desktop; only restore reading direction.
+   The first title block may shrink naturally beside its action button, without moving the
+   title row or expanding the main column. */
+.main-content .page .page-title-row {
+  direction: rtl;
+  text-align: right;
+  min-width: 0;
+}
+.main-content .page .page-title-row > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.main-content .page .page-title-row > :not(:first-child) {
+  min-width: 0;
+}
+
+/* Direction and text alignment only: leave every page's own display, grid, gap,
+   width, flex-basis and wrapping choices untouched. */
+.main-content .page :is(
+  .page-header,
+  .section-header,
+  .search-filter-card,
+  .search-inputs,
+  .cases-toolbar,
+  .filter-row,
+  .audit-filter-row,
+  .inventory-audit-toolbar,
+  .inventory-audit-actions,
+  .pagination-row,
+  .pager-actions,
+  .form-grid,
+  .form-row,
+  .form-group,
+  .input-group,
+  .sub-tabs-container,
+  .table-responsive,
+  .table-container,
+  .data-table-wrapper,
+  .purchase-table-wrap,
+  .hf9-table-wrap
+) {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Keep inner page blocks shrinkable, but do not cap their width or size the page for them. */
+.main-content .page :is(
+  .page-title-row,
+  .page-header,
+  .section-header,
+  .search-inputs,
+  .cases-toolbar,
+  .filter-row,
+  .audit-filter-row,
+  .inventory-audit-toolbar,
+  .inventory-audit-actions,
+  .pagination-row,
+  .pager-actions,
+  .form-grid,
+  .form-row,
+  .sub-tabs-container
+) > * {
+  min-width: 0;
+}
+
+/* Wide tables scroll inside their own wrappers. Their columns keep the sizing authored
+   by the page instead of being compressed by max-width:100%. */
+.main-content .page .table-responsive,
+.main-content .page .table-container,
+.main-content .page .data-table-wrapper,
+.main-content .page .purchase-table-wrap,
+.main-content .page .hf9-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  direction: rtl;
+}
+.main-content .page table,
+.main-content .page .data-table {
+  direction: rtl;
+}
+.main-content .page .data-table th,
+.main-content .page .data-table td {
+  direction: rtl;
+  vertical-align: middle;
+}
+
+/* Respect explicit component alignment classes. */
+.main-content .page .text-center,
+.main-content .page .data-table .text-center {
+  text-align: center !important;
+}
+.main-content .page .text-left,
+.main-content .page .data-table .text-left {
+  text-align: left !important;
+}
+.main-content .page .text-right,
+.main-content .page .data-table .text-right {
+  text-align: right !important;
+}
+
+/* Numeric identifiers, dates and contact values must remain readable left-to-right. */
+.main-content .page :is(
+  input[type="number"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="email"],
+  input[type="url"],
+  input[id*="phone" i],
+  input[name*="phone" i],
+  input[id*="mobile" i],
+  input[name*="mobile" i],
+  input[id*="date" i],
+  input[name*="date" i],
+  input[id*="nid" i],
+  input[name*="nid" i],
+  input[id*="national" i],
+  input[name*="national" i],
+  input[id*="chassis" i],
+  input[name*="chassis" i],
+  input[id*="motor" i],
+  input[name*="motor" i],
+  input[id*="code" i],
+  input[name*="code" i],
+  input[id*="invoice" i],
+  input[name*="invoice" i],
+  input[id*="activation-modal-key" i],
+  input[id*="tenant-slug" i],
+  input[id*="admin-username" i],
+  a[href^="tel:"],
+  .ltr,
+  .text-ltr,
+  .numeric-value,
+  .phone-number,
+  .date-value,
+  .time-value,
+  .identifier-value,
+  .serial-number,
+  .invoice-number,
+  .customer-code,
+  .receipt-number,
+  .chassis-number,
+  .motor-number,
+  td[data-field*="phone" i],
+  td[data-key*="phone" i],
+  td[data-field*="date" i],
+  td[data-key*="date" i],
+  td[data-field*="chassis" i],
+  td[data-key*="chassis" i],
+  td[data-field*="motor" i],
+  td[data-key*="motor" i],
+  td[data-field*="code" i],
+  td[data-key*="code" i],
+  td[data-field*="invoice" i],
+  td[data-key*="invoice" i],
+  [data-phone],
+  [data-numeric],
+  [data-date],
+  [data-code],
+  [data-serial],
+  [dir="ltr"],
+  [data-direction="ltr"]
+) {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+}
+.main-content .page :is(
+  input[type="number"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="email"],
+  input[type="url"],
+  .ltr,
+  .text-ltr,
+  .numeric-value,
+  .phone-number,
+  .date-value,
+  .time-value,
+  .identifier-value,
+  .serial-number,
+  .invoice-number,
+  .customer-code,
+  .receipt-number,
+  .chassis-number,
+  .motor-number,
+  td[data-field*="phone" i],
+  td[data-key*="phone" i],
+  td[data-field*="date" i],
+  td[data-key*="date" i],
+  td[data-field*="chassis" i],
+  td[data-key*="chassis" i],
+  td[data-field*="motor" i],
+  td[data-key*="motor" i],
+  td[data-field*="code" i],
+  td[data-key*="code" i],
+  td[data-field*="invoice" i],
+  td[data-key*="invoice" i],
+  [data-phone],
+  [data-numeric],
+  [data-date],
+  [data-code],
+  [data-serial],
+  [dir="ltr"],
+  [data-direction="ltr"]
+) {
+  text-align: left;
+}
+
+
+/* First-priority pages: explicit scope makes future page-specific rules predictable. */
+#inventory-audit-page,
+#outgoing-register-page,
+#cases-page,
+#six-month-audit-page,
+#fully-paid-customers-page,
+#audit-page {
+  direction: rtl;
+  text-align: right;
+}
+#inventory-audit-page .inventory-audit-toolbar,
+#outgoing-register-page .search-filter-card,
+#six-month-audit-page .search-filter-card,
+#fully-paid-customers-page .search-filter-card,
+#cases-page .cases-toolbar,
+#audit-page .search-filter-card {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Wrapping is responsive, not a desktop-wide global layout change. */
+@media (max-width: 800px) {
+  .main-content .page .page-title-row,
+  .main-content .page :is(
+    .page-header,
+    .section-header,
+    .search-inputs,
+    .cases-toolbar,
+    .filter-row,
+    .audit-filter-row,
+    .inventory-audit-toolbar,
+    .inventory-audit-actions,
+    .pagination-row,
+    .pager-actions,
+    .sub-tabs-container
+  ) {
+    flex-wrap: wrap;
+  }
+  .main-content .page :is(input, select, textarea, button) {
+    max-width: 100%;
+  }
+}
+
+
+/* ==========================================================================
+   HF54 — 14-page layout restoration against the Customers reference page.
+   The earlier HF53 layer corrected text direction and flex wrapping, but it
+   did not constrain direct page children to the usable content canvas. A
+   wide child could therefore enlarge the page and make its left/right gutters
+   look unequal. Keep this contract page-scoped; the customers page remains
+   the untouched visual reference.
+   ========================================================================== */
+
+:root {
+  --bakry-reference-page-gutter: 30px;
+}
+
+@media (min-width: 801px) {
+  /* Match the reference page's equal 30px inner gutters on both sides. */
+  .main-content > .content-wrapper {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--bakry-reference-page-gutter);
+  }
+}
+
+/* All 14 affected pages share one measurable content canvas. */
+#purchases-page,
+#customer-credit-page,
+#unclassified-customers-page,
+#guarantor-risk-page,
+#calculator-page,
+#defaults-page,
+#accounting-page,
+#reports-page,
+#inventory-audit-page,
+#outgoing-register-page,
+#cases-page,
+#six-month-audit-page,
+#fully-paid-customers-page,
+#audit-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  direction: rtl;
+  text-align: right;
+}
+
+/* Direct page sections/cards may not exceed or center themselves outside
+   the same canvas. Keep their authored internal grids and component styles. */
+#purchases-page > *,
+#customer-credit-page > *,
+#unclassified-customers-page > *,
+#guarantor-risk-page > *,
+#calculator-page > *,
+#defaults-page > *,
+#accounting-page > *,
+#reports-page > *,
+#inventory-audit-page > *,
+#outgoing-register-page > *,
+#cases-page > *,
+#six-month-audit-page > *,
+#fully-paid-customers-page > *,
+#audit-page > * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+/* Use the same title-row placement and spacing as إدارة العملاء والضامنين. */
+#purchases-page .page-title-row,
+#customer-credit-page .page-title-row,
+#unclassified-customers-page .page-title-row,
+#guarantor-risk-page .page-title-row,
+#calculator-page .page-title-row,
+#defaults-page .page-title-row,
+#accounting-page .page-title-row,
+#reports-page .page-title-row,
+#outgoing-register-page .page-title-row,
+#cases-page .page-title-row,
+#six-month-audit-page .page-title-row,
+#fully-paid-customers-page .page-title-row,
+#audit-page .page-title-row,
+#inventory-audit-page .inventory-audit-intro {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+  margin-bottom: 25px;
+  direction: rtl;
+  text-align: right;
+}
+
+#purchases-page .page-title-row h1,
+#customer-credit-page .page-title-row h1,
+#unclassified-customers-page .page-title-row h1,
+#guarantor-risk-page .page-title-row h1,
+#calculator-page .page-title-row h1,
+#defaults-page .page-title-row h1,
+#accounting-page .page-title-row h1,
+#reports-page .page-title-row h1,
+#outgoing-register-page .page-title-row h1,
+#cases-page .page-title-row h1,
+#six-month-audit-page .page-title-row h1,
+#fully-paid-customers-page .page-title-row h1,
+#audit-page .page-title-row h1,
+#inventory-audit-page .inventory-audit-intro h1 {
+  font-size: 26px;
+  font-weight: 800;
+  text-align: right;
+}
+
+#purchases-page .page-title-row p.subtitle,
+#customer-credit-page .page-title-row p.subtitle,
+#unclassified-customers-page .page-title-row p.subtitle,
+#guarantor-risk-page .page-title-row p.subtitle,
+#calculator-page .page-title-row p.subtitle,
+#defaults-page .page-title-row p.subtitle,
+#accounting-page .page-title-row p.subtitle,
+#reports-page .page-title-row p.subtitle,
+#outgoing-register-page .page-title-row p.subtitle,
+#cases-page .page-title-row p.subtitle,
+#six-month-audit-page .page-title-row p.subtitle,
+#fully-paid-customers-page .page-title-row p.subtitle,
+#audit-page .page-title-row p.subtitle,
+#inventory-audit-page .inventory-audit-intro p.subtitle {
+  margin-top: 4px;
+}
+
+/* Search/filter bars and top-level cards align with the title and table edges. */
+#purchases-page .search-filter-card,
+#customer-credit-page .search-filter-card,
+#unclassified-customers-page .search-filter-card,
+#guarantor-risk-page .search-filter-card,
+#calculator-page .search-filter-card,
+#defaults-page .search-filter-card,
+#accounting-page .search-filter-card,
+#reports-page .search-filter-card,
+#inventory-audit-page .search-filter-card,
+#outgoing-register-page .search-filter-card,
+#cases-page .search-filter-card,
+#six-month-audit-page .search-filter-card,
+#fully-paid-customers-page .search-filter-card,
+#audit-page .search-filter-card,
+#purchases-page > .card,
+#customer-credit-page > .card,
+#unclassified-customers-page > .card,
+#guarantor-risk-page > .card,
+#calculator-page > .card,
+#defaults-page > .card,
+#accounting-page > .card,
+#reports-page > .card,
+#inventory-audit-page > .card,
+#outgoing-register-page > .card,
+#cases-page > .card,
+#six-month-audit-page > .card,
+#fully-paid-customers-page > .card,
+#audit-page > .card {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+}
+
+/* Feature pages render their body asynchronously. Keep that body on the same
+   canvas instead of allowing an inner panel to establish a wider page. */
+#purchases-page #hf9-purchases-content,
+#customer-credit-page #hf9-credit-content,
+#guarantor-risk-page #hf9-guarantor-risk-content,
+#unclassified-customers-page #hf9-unclassified-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+}
+
+#purchases-page .hf9-feature-page,
+#customer-credit-page .hf9-feature-page,
+#guarantor-risk-page .hf9-feature-page,
+#unclassified-customers-page .hf9-feature-page,
+#customer-credit-page .hf31-credit-dashboard,
+#guarantor-risk-page .hf31-credit-dashboard,
+#purchases-page .hf9-panel,
+#customer-credit-page .hf9-panel,
+#guarantor-risk-page .hf9-panel,
+#unclassified-customers-page .hf9-panel {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Wide tables scroll inside their own wrapper; they are not allowed to widen
+   the page canvas or move the outer left/right margins. */
+#purchases-page .table-responsive,
+#customer-credit-page .table-responsive,
+#unclassified-customers-page .table-responsive,
+#guarantor-risk-page .table-responsive,
+#calculator-page .table-responsive,
+#defaults-page .table-responsive,
+#accounting-page .table-responsive,
+#reports-page .table-responsive,
+#inventory-audit-page .table-responsive,
+#outgoing-register-page .table-responsive,
+#cases-page .table-responsive,
+#six-month-audit-page .table-responsive,
+#fully-paid-customers-page .table-responsive,
+#audit-page .table-responsive,
+#purchases-page .table-container,
+#customer-credit-page .table-container,
+#unclassified-customers-page .table-container,
+#guarantor-risk-page .table-container,
+#calculator-page .table-container,
+#defaults-page .table-container,
+#accounting-page .table-container,
+#reports-page .table-container,
+#inventory-audit-page .table-container,
+#outgoing-register-page .table-container,
+#cases-page .table-container,
+#six-month-audit-page .table-container,
+#fully-paid-customers-page .table-container,
+#audit-page .table-container {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* The calculator used to pin its card to 580px and center it. The reference
+   page uses the full content canvas, so the calculator card now follows it. */
+#calculator-page > div[style*="justify-content: center"] {
+  display: block !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0;
+  margin-inline: 0;
+}
+#calculator-page > div[style*="justify-content: center"] > .card {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Complex page-specific toolbars remain fluid without changing their actions. */
+#accounting-page .accounting-grid,
+#reports-page .accounting-grid,
+#inventory-audit-page .inventory-audit-summary,
+#inventory-audit-page .inventory-audit-meta,
+#inventory-audit-page .inventory-audit-toolbar,
+#inventory-audit-page .inventory-audit-tabs,
+#fully-paid-customers-page .inventory-audit-summary,
+#six-month-audit-page #six-month-summary,
+#cases-page .cases-toolbar,
+#audit-page .filter-row {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  /* The mobile layer retains its own compact gutters and responsive wrapping. */
+  .main-content > .content-wrapper {
+    padding-inline: 12px;
+  }
+  #purchases-page,
+  #customer-credit-page,
+  #unclassified-customers-page,
+  #guarantor-risk-page,
+  #calculator-page,
+  #defaults-page,
+  #accounting-page,
+  #reports-page,
+  #inventory-audit-page,
+  #outgoing-register-page,
+  #cases-page,
+  #six-month-audit-page,
+  #fully-paid-customers-page,
+  #audit-page {
+    overflow-x: clip;
+  }
+}
+
+
+
+/* HF55: enforce the reference canvas on every top-level section.
+   HF54 already sets the shared desktop gutters. This explicit width contract
+   prevents a page-level section from keeping an intrinsic/fixed width and
+   making its left/right edges differ from the Customers reference.
+*/
+#purchases-page > *,
+#customer-credit-page > *,
+#unclassified-customers-page > *,
+#guarantor-risk-page > *,
+#calculator-page > *,
+#defaults-page > *,
+#accounting-page > *,
+#reports-page > *,
+#inventory-audit-page > *,
+#outgoing-register-page > *,
+#cases-page > *,
+#six-month-audit-page > *,
+#fully-paid-customers-page > *,
+#audit-page > * {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+}
+
+/* HF57: program-wide numeric entry alignment.
+   Apply to page forms, dialogs, modals and dynamically rendered controls.
+   LTR preserves digit order; right alignment puts the caret at the right edge. */
+body input:is(
+  [type="number"], [type="tel"], [inputmode="numeric"], [inputmode="decimal"],
+  [id*="phone" i], [name*="phone" i], [id*="mobile" i], [name*="mobile" i],
+  [id*="nid" i], [name*="nid" i], [id*="national" i], [name*="national" i],
+  [id*="chassis" i], [name*="chassis" i], [id*="motor" i], [name*="motor" i],
+  [id*="invoice" i], [name*="invoice" i], [id*="amount" i], [name*="amount" i],
+  [id*="price" i], [name*="price" i], [id*="payment" i], [name*="payment" i],
+  [id*="installment" i], [name*="installment" i], [id*="months" i], [name*="months" i],
+  [id*="quantity" i], [name*="quantity" i], [id*="cost" i], [name*="cost" i],
+  [id*="balance" i], [name*="balance" i], [id*="count" i], [name*="count" i],
+  [id*="year" i], [name*="year" i], [id*="rate" i], [name*="rate" i],
+  [class~="numeric-value"], [class~="phone-number"], [class~="serial-number"],
+  [data-numeric], [data-phone], [data-code]
+) {
+  direction: ltr !important;
+  text-align: right !important;
+  unicode-bidi: isolate;
+}
+
+/* HF62 follow-up: center only date entry controls and date display cells. */
+.main-content .page .bakry-date-field {
+  justify-content: center;
+}
+.main-content .page .bakry-date-field > .bakry-date-control {
+  text-align: center !important;
+}
+.main-content .page :is(
+  .date-value,
+  td[data-field*="date" i],
+  td[data-key*="date" i],
+  th[data-field*="date" i],
+  th[data-key*="date" i]
+) {
+  direction: ltr !important;
+  text-align: center !important;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
