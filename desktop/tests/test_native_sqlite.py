@@ -75,6 +75,7 @@ def test_activity_profiles_use_isolated_native_sqlite_files_and_identity(tmp_pat
     (tmp_path / mismatched_name).write_bytes(source_path.read_bytes())
     with pytest.raises(RuntimeError, match="لا تطابق النشاط"):
         engine.dispatch("open-database", {"databaseName": mismatched_name})
+    (tmp_path / mismatched_name).unlink()
 
     # A genuinely new activity profile gets a different, empty SQLite file.
     new_profile = engine.dispatch("open-database", {"databaseName": mismatched_name})
