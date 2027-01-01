@@ -23,7 +23,7 @@ from typing import Any
 from .device_identity import get_device_fingerprint
 
 CLEAN_DATABASE_NAME = "bakry_erp_clean_local_v1.sqlite"
-ACTIVITY_DATABASE_NAME = re.compile(r"^bakry_erp_activity_[a-z0-9_-]{1,54}\\.sqlite$", re.I)
+ACTIVITY_DATABASE_NAME = re.compile(r"^bakry_erp_activity_[a-z0-9_-]{1,54}\.sqlite$", re.I)
 LICENSE_DATABASE_NAME = "bakry_local_licenses_v1.sqlite"
 SCHEMA_VERSION = 8
 RECORD_NAME = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
