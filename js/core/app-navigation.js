@@ -94,6 +94,7 @@ switchTab: async function(tabId) {
         };
 
         if (tabId === 'cases' && window.BakryDesktopRuntime?.isDesktop !== true) tabId = 'dashboard';
+        if (tabId === 'traffic' && window.BakryBusinessProfile?.isMotorcycle !== true) tabId = 'dashboard';
         if (tabId === 'cashier' && window.BakryBusinessProfile?.isCashier !== true) tabId = 'dashboard';
         const allowedList = roleAllowed[currentRole] || roleAllowed['viewer'];
         if (!allowedList.includes(tabId)) {
