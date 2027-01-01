@@ -19,7 +19,7 @@
     <script src="js/platform/credential-isolation.js?v=9.5.0-r68-hf68"></script>
     <script src="js/platform/initial-route-bootstrap.js"></script>
     <meta name="theme-color" content="#f3f6fb">
-    <meta name="description" content="نظام إدارة المعارض للمبيعات والعملاء والموردين والمخزون والأقساط">
+    <meta name="description" content="نظام ERP محلي متعدد الأنشطة لإدارة المبيعات والمخزون والكاشير والتقسيط">
     <link rel="manifest" href="manifest.webmanifest?v=9.5.0-r68-hf68">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=9.5.0-r68-hf68">
     <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png?v=9.5.0-r68-hf68">
@@ -111,14 +111,14 @@
             <div class="login-header">
                 <!-- Dynamic Logo Holder -->
                 <div id="login-logo-holder" class="mb-2" style="display:flex; align-items:center; justify-content:center; min-height:60px;">
-                    <i class="fa-solid fa-motorcycle login-brand-icon" id="login-default-icon" style="display: inline-flex;"></i>
+                    <i class="fa-solid fa-store login-brand-icon" id="login-default-icon" style="display: inline-flex;"></i>
                 </div>
                 <h1 id="login-brand-name"><span>معرض جديد</span></h1>
-                <p>نظام إدارة معارض الدراجات النارية المطور</p>
+                <p>نظام ERP لإدارة الأنشطة والمنشآت التجارية</p>
                 <div class="login-watermark" style="font-size:11px;margin-top:6px;font-family:Cairo,sans-serif;"><strong>Hossam Hamaki</strong><br><span>الدعم الفني: 01105353506</span></div>
             </div>
             
-            <div id="trial-mode-login-banner" class="hidden bakry-trial-banner" role="status" aria-live="polite" aria-hidden="true"><div class="trial-copy"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><div class="trial-text"><strong class="trial-label">معرض البكري — النسخة التجريبية</strong><p class="trial-message">نسخة تجريبية محدودة للتقييم والدعاية لتفعيل النسخة الكاملة بدون قيود يرجى التواصل مع Hossam Hamaki</p></div></div><button type="button" class="btn" onclick="App.LocalLicense.openActivationPage()"><i class="fa-solid fa-key"></i> تفعيل النسخة الكاملة</button></div>
+            <div id="trial-mode-login-banner" class="hidden bakry-trial-banner" role="status" aria-live="polite" aria-hidden="true"><div class="trial-copy"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><div class="trial-text"><strong class="trial-label">Bakry ERP 2 — النسخة التجريبية</strong><p class="trial-message">نسخة تجريبية محدودة للتقييم والدعاية لتفعيل النسخة الكاملة بدون قيود يرجى التواصل مع Hossam Hamaki</p></div></div><button type="button" class="btn" onclick="App.LocalLicense.openActivationPage()"><i class="fa-solid fa-key"></i> تفعيل النسخة الكاملة</button></div>
                 <form id="main-login-form" name="bakry_tenant_login_form" autocomplete="off" data-credential-scope="tenant-login" onsubmit="App.Auth.login(event)">
                 <div class="form-group mb-3">
                     <label for="login-mode-select"><i class="fa-solid fa-network-wired"></i> طريقة الاتصال:</label>
@@ -195,7 +195,7 @@
     <!-- ================= MAIN APP WRAPPER ================= -->
     <div class="app-container" id="app-wrapper" aria-hidden="true">
         <div id="local-license-readonly-banner" role="status" aria-live="polite">وضع القراءة فقط: لم يتم تفعيل اشتراك محلي صالح. يمكنك الاطلاع على البيانات، لكن الإضافة والتعديل والحذف وتغيير كلمات المرور متوقفة.</div>
-        <div id="trial-mode-banner" class="hidden bakry-trial-banner bakry-trial-banner-app" role="status" aria-live="polite" aria-hidden="true"><div class="trial-copy"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><div class="trial-text"><strong class="trial-label">معرض البكري — النسخة التجريبية</strong><p class="trial-message">نسخة تجريبية محدودة للتقييم والدعاية لتفعيل النسخة الكاملة بدون قيود يرجى التواصل مع Hossam Hamaki</p></div></div><button type="button" class="btn" onclick="App.LocalLicense.openActivationPage()"><i class="fa-solid fa-key"></i> تفعيل النسخة الكاملة</button></div>
+        <div id="trial-mode-banner" class="hidden bakry-trial-banner bakry-trial-banner-app" role="status" aria-live="polite" aria-hidden="true"><div class="trial-copy"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><div class="trial-text"><strong class="trial-label">Bakry ERP 2 — النسخة التجريبية</strong><p class="trial-message">نسخة تجريبية محدودة للتقييم والدعاية لتفعيل النسخة الكاملة بدون قيود يرجى التواصل مع Hossam Hamaki</p></div></div><button type="button" class="btn" onclick="App.LocalLicense.openActivationPage()"><i class="fa-solid fa-key"></i> تفعيل النسخة الكاملة</button></div>
         <!-- Sidebar Navigation -->
         <aside class="sidebar" id="bakry-sidebar">
             <div class="sidebar-brand">
@@ -300,7 +300,7 @@
                 </button>
                 <div class="header-search">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="global-search" placeholder="بحث بالاسم، الهاتف، الرقم القومي، الشاسيه، الموتور أو الفاتورة..." autocomplete="off">
+                    <input type="text" id="global-search" placeholder="بحث بالاسم أو الهاتف أو كود المنتج أو الرقم التسلسلي أو الفاتورة..." autocomplete="off">
                 </div>
                 
                 <div class="header-actions">
