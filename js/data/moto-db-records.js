@@ -424,6 +424,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
         customerId: Number(preparedSale.customerId),
         unitId: preparedUnit ? preparedUnit.id : null,
         productId: preparedProduct ? preparedProduct.id : null,
+        productStockBefore: preparedProduct ? Number(product.stockQuantity) : null,
         restockedQuantity,
         installmentIds: preparedInstallments.map(row => row.id),
         transactionIds: allPreparedTransactions.map(row => row.id),
@@ -575,7 +576,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     if(typeof driver.commitBatch!=='function') throw new Error('محرك SQLite لا يدعم معاملة الإلغاء الشامل الذرية.');
     const result=await driver.commitBatch({
       writes,
-      financialCascade:{type:'sale-invoice-full-cancel-v1',saleId:preparedSale.id,invoiceNo,customerId:Number(preparedSale.customerId),unitId:preparedUnit?.id??null,productId:preparedProduct?.id??null,restockedQuantity,
+      financialCascade:{type:'sale-invoice-full-cancel-v1',saleId:preparedSale.id,invoiceNo,customerId:Number(preparedSale.customerId),unitId:preparedUnit?.id??null,productId:preparedProduct?.id??null,productStockBefore:preparedProduct?Number(product.stockQuantity):null,restockedQuantity,
         installmentIds:preparedInstallments.map(row=>row.id),transactionIds:allTransactions.map(row=>row.id),legacyTransactionIds:preparedLegacy.map(row=>row.id),
         collectionNoteIds:preparedNotes.map(row=>row.id),saleGuarantorIds:preparedGuarantors.map(row=>row.id),detachedCaseCount:detachedCases.length,detachedTrafficCount:detachedTraffic.length,auditLogId:Number(audit.id),cancelToken:token,cancelledAt},
       ...(cloudQueueAvailable?{outbox:{changes:changes.map(change=>({...change,operationUuid:this.makeRecordUuid()})),owner:operationMeta,inFlightOperationUuids:[...(window.CloudSync?.inFlight||[])],now:cancelledAt}}:{})
