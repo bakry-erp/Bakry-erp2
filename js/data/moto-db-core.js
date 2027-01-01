@@ -2,7 +2,7 @@
 window.MotoDB.registerModule('core', {
   dbName: window.BAKRY_BOOT_DATABASE_NAME || 'bakry_erp_clean_local_v1.sqlite',
   version: 5,
-  stores: ['customers','guarantors','suppliers','products','units','sales','installments','transactions','supplier_dues','audit_logs','branches','defaults','traffic','notifications','collection_notes','outgoing_records','purchases','purchase_items','sale_guarantors','cases_records'],
+  stores: ['customers','guarantors','suppliers','products','units','sales','installments','transactions','supplier_dues','audit_logs','branches','defaults', ...(window.BakryBusinessProfile?.isMotorcycle ? ['traffic'] : []), 'notifications','collection_notes','outgoing_records','purchases','purchase_items','sale_guarantors','cases_records'],
   db: null,
   initPromise: null,
   storageDriver: null,
