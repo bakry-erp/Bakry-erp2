@@ -30,10 +30,20 @@ const runtimeScripts = [
 
 test('multi-activity runtime JavaScript files parse successfully', () => {
   for (const relative of runtimeScripts) {
-    assert.doesNotThrow(
-      () => new vm.Script(read(relative), { filename: relative }),
-      `JavaScript syntax error in ${relative}`
-    );
+    const source = read(relative);
+    const isModule = /^\\s*(?:import\\s+(?:[\\w*{]|['"])|export\\s+)/m.test(source);
+    if (isModule) {
+      const result = spawnSync(process.execPath, ['--input-type=module', '--check'], {
+        input: source,
+        encoding: 'utf8'
+      });
+      assert.equal(result.status, 0, `ES module syntax error in ${relative}: ${result.stderr || result.stdout}`);
+    } else {
+      assert.doesNotThrow(
+        () => new vm.Script(source, { filename: relative }),
+        `JavaScript syntax error in ${relative}`
+      );
+    }
   }
 });
 
