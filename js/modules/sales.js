@@ -2127,6 +2127,26 @@ App.Sales = {
             const cust = allCustomers.find(c => c.id === sale.customerId);
             const unit = allUnits.find(u => u.id === sale.unitId);
             const prod = unit ? allProducts.find(p => p.id === unit.productId) : null;
+            const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || "").trim().toLowerCase();
+            const isMotorcycleSale = saleCategory === "motorcycles" || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const isMobileSale = saleCategory === "mobiles";
+            const invoiceCustomerName = cust?.name || sale.customerName || "عميل نقدي";
+            const itemDetailsHtml = isMotorcycleSale ? `
+                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">الدراجة المباعة وتفاصيل المركبة</div>
+                <table class="bakry-invoice-vehicle-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
+                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">نوع وماركة الدراجة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">سنة الصنع</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">السعة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الشاسيه</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الموتور</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
+                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.brand : "موتوسيكل"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.year : "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.cc : "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.chassis || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.motor || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
+                </table>` : isMobileSale ? `
+                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات الهاتف والجهاز المباع</div>
+                <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
+                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">الشركة المصنعة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الموديل</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">Serial Number</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">IMEI 1</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">IMEI 2</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
+                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.manufacturer || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei1 || sale.imei1 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei2 || sale.imei2 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
+                </table>` : `
+                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات المنتج المباع</div>
+                <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
+                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">كود المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الرقم التسلسلي</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
+                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.code || sale.productCode || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
+                </table>`;
             const invoiceBranchName = await (window.BakryBranchIdentity?.resolveName(sale.branchUuid, sale.invoiceBranch, sale.branch)
                 || Promise.resolve(sale.invoiceBranch || sale.branch || 'الفرع الرئيسي'));
             const saleInsts = (await MotoDB.getAllByIndex('installments', 'bySaleId', Number(saleId))).sort((a,b) => a.installmentNumber - b.installmentNumber);
@@ -2188,7 +2208,7 @@ App.Sales = {
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 12px;">
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">تاريخ الفاتورة:</span> <strong style="color: #0f172a;">${window.BakryDateFields?.formatDate(sale.saleDate) || sale.saleDate}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">الفرع المصدر:</span> <strong style="color: #0f172a;">${invoiceBranchName || '-'}</strong></div>
-                            <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">اسم المشتري:</span> <strong style="color: #0f172a;">${cust ? cust.name : 'عميل غير مسجل'}</strong></div>
+                            <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">اسم المشتري:</span> <strong style="color: #0f172a;">${invoiceCustomerName}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">طريقة السداد:</span> <strong style="color: #0f172a;">${sale.type === 'cash' ? 'نقدي (كاش)' : 'بيع بالتقسيط والضمان'}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">هاتف العميل:</span> <strong style="color: #0f172a;">${custPhone}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">بطاقة الرقم القومي:</span> <strong style="font-family: monospace; color: #0f172a;">${custNid}</strong></div>
@@ -2198,32 +2218,7 @@ App.Sales = {
                         </div>
                     </div>
 
-                    <!-- Motorcycle Details Table -->
-                    <div class="bakry-invoice-section-heading" style="background: #e2e8f0; color: #0f172a; font-weight: 800; text-align: center; padding: 5px; border-radius: 4px; font-size: 12px; margin-bottom: 6px;">
-                        الدراجة المباعة وتفاصيل المركبة
-                    </div>
-                    <table class="bakry-invoice-vehicle-table" style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11px; margin-bottom: 12px; border: 1px solid #cbd5e1;">
-                        <thead>
-                            <tr style="background: #f1f5f9; border-bottom: 1.5px solid #cbd5e1; color: #334155; font-weight: bold;">
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">نوع وماركة الدراجة</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">سنة الصنع</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">السعة</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">رقم الشاسيه (Chassis)</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">رقم الموتور (Engine)</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">اللون الفعلي</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td style="padding: 8px 4px; font-weight: bold; border: 1px solid #cbd5e1;">${prod ? prod.brand : 'موتوسيكل'}</td>
-                                <td style="padding: 8px 4px; border: 1px solid #cbd5e1;">${prod ? prod.year : '-'}</td>
-                                <td style="padding: 8px 4px; border: 1px solid #cbd5e1;">${prod ? prod.cc : '-'}</td>
-                                <td style="padding: 8px 4px; font-family: monospace; font-weight: bold; color: #1e40af; border: 1px solid #cbd5e1;">${unit ? unit.chassis : '-'}</td>
-                                <td style="padding: 8px 4px; font-family: monospace; border: 1px solid #cbd5e1;">${unit ? unit.motor : '-'}</td>
-                                <td style="padding: 8px 4px; border: 1px solid #cbd5e1;">${unit ? unit.color : '-'}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    ${itemDetailsHtml}
 
                     <!-- Financial Summary Matrix -->
                     <div class="bakry-invoice-financial-box" style="border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; padding: 10px 16px; margin-bottom: 12px;">
