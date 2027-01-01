@@ -216,6 +216,20 @@
         if (!profile.current.activities.includes(category)) fail('هذا الصنف لا ينتمي إلى الأنشطة المحددة في إعدادات المنشأة.');
         if (item.kind === 'unit') {
           if (!unit || unit.status !== 'متاح') fail('الوحدة لم تعد متاحة للبيع. حدّث المخزون واختر وحدة أخرى.');
+          if (category === 'mobiles' && !String(unit.serialNumber || '').trim()) fail('الهاتف المختار لا يحمل الرقم التسلسلي. أكمل بيانات الجهاز أولاً.');
+          const validImei = value => {
+            const digits = String(value || '');
+            if (!/^\d{15}$/.test(digits)) return false;
+            let sum = 0;
+            for (let index = digits.length - 1, parity = 0; index >= 0; index--, parity++) {
+              let digit = Number(digits[index]);
+              if (parity % 2 === 1) { digit *= 2; if (digit > 9) digit -= 9; }
+              sum += digit;
+            }
+            return sum % 10 === 0;
+          };
+          if (category === 'mobiles' && !validImei(unit.imei1)) fail('الهاتف المختار لا يحمل IMEI 1 صالحًا. أكمل بيانات الجهاز أولاً.');
+          if (category === 'mobiles' && unit.imei2 && !validImei(unit.imei2)) fail('IMEI 2 المسجل للهاتف غير صالح؛ راجع بيانات الجهاز أولاً.');
           const branch = String(unit.branch || requestedBranch || 'الفرع الرئيسي');
           if (requestedBranch && branch !== requestedBranch) fail('الوحدة المختارة لا تتبع فرع البيع المحدد.');
         } else {
