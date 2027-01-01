@@ -170,43 +170,53 @@ App.Products = {
         openEditProductModal: async function(id) {
             const product = await MotoDB.getById('products', id);
             if (!product) return;
-            document.getElementById('product-form').reset();
-            document.getElementById('prod-id').value = product.id;
-            document.getElementById('prod-code').value = product.code;
-            document.getElementById('prod-brand').value = product.brand;
-            document.getElementById('prod-type').value = product.type || '';
-            document.getElementById('prod-year').value = product.year;
-            document.getElementById('prod-cc').value = product.cc || '';
-            document.getElementById('prod-price').value = product.price || '';
-            const categoryField = document.getElementById('prod-business-category');
-            if (categoryField) categoryField.value = product.businessCategory || product.category || categoryField.value;
-            ['manufacturer','modelName','storage','ram','screenSize','os'].forEach(key => {
-                const fieldId = ({manufacturer:'prod-manufacturer',modelName:'prod-model-name',storage:'prod-storage',ram:'prod-ram',screenSize:'prod-screen-size',os:'prod-os'})[key];
-                const field = document.getElementById(fieldId);
-                if (field) field.value = product[key] || '';
-            });
+            const form = document.getElementById('product-form');
+            form?.reset();
             window.BakryBusinessProfile?.ensureProductFields?.();
+            document.getElementById('prod-id').value = product.id;
+            document.getElementById('prod-code').value = product.code || '';
+            document.getElementById('prod-brand').value = product.brand || '';
+            document.getElementById('prod-type').value = product.type || '';
+            document.getElementById('prod-year').value = product.year || '';
+            document.getElementById('prod-cc').value = product.cc || '';
+            document.getElementById('prod-price').value = product.price ?? '';
+            document.getElementById('prod-notes').value = product.notes || '';
             const category = document.getElementById('prod-business-category');
-            if (category && product.businessCategory) {
-                category.value = product.businessCategory;
+            if (category) {
+                category.value = product.businessCategory || product.category || category.value;
                 category.dispatchEvent(new Event('change', { bubbles: true }));
             }
-            const catalogSelect = document.getElementById('mobile-model-catalog-select');
-            const catalogMatch = window.BakryMobileModelCatalog?.match?.(product.manufacturer, product.modelName || product.brand);
-            if (catalogSelect) catalogSelect.value = catalogMatch?.id || '';
-            ['manufacturer','modelName','storage','ram','screenSize','os'].forEach(key => {
-                const fieldId = ({manufacturer:'prod-manufacturer',modelName:'prod-model-name',storage:'prod-storage',ram:'prod-ram',screenSize:'prod-screen-size',os:'prod-os'})[key];
+            const fields = {
+                manufacturer: 'prod-manufacturer',
+                modelName: 'prod-model-name',
+                storage: 'prod-storage',
+                ram: 'prod-ram',
+                screenSize: 'prod-screen-size',
+                os: 'prod-os',
+                stockQuantity: 'prod-stock-quantity'
+            };
+            Object.entries(fields).forEach(([key, fieldId]) => {
                 const field = document.getElementById(fieldId);
-                if (field) field.value = product[key] || '';
+                if (field) field.value = product[key] ?? (key === 'stockQuantity' ? 0 : '');
             });
-
-            const supSelect = document.getElementById('prod-supplier-id');
-            supSelect.innerHTML = '<option value="">-- اختر المورد المرتبط --</option>';
-            allSuppliers.forEach(s => {
-                supSelect.innerHTML += `<option value="${s.id}" ${s.id === product.supplierId ? 'selected' : ''}>${s.name} (${s.type})</option>`;
-            });
-
-            document.getElementById('product-modal-title').textContent = 'تعديل بيانات موديل منتج';
+            const mobileCatalog = window.BakryMobileModelCatalog;
+            const catalogItem = mobileCatalog?.match?.(product.manufacturer, product.modelName || product.brand);
+            const catalogSelect = document.getElementById('mobile-model-catalog-select');
+            if (catalogSelect) catalogSelect.value = catalogItem?.id || '';
+            const supplierSelect = document.getElementById('prod-supplier-id');
+            if (supplierSelect) {
+                supplierSelect.replaceChildren(new Option('-- اختر المورد (اختياري) --', ''));
+                allSuppliers.forEach(supplier => supplierSelect.add(new Option(
+                    `${supplier.name}${supplier.type ? ' (' + supplier.type + ')' : ''}`,
+                    String(supplier.id),
+                    false,
+                    Number(supplier.id) === Number(product.supplierId)
+                )));
+            }
+            const profile = window.BakryBusinessProfile;
+            document.getElementById('product-modal-title').textContent = profile?.isMotorcycle
+                ? 'تعديل موديل دراجة نارية'
+                : (String(product.businessCategory || '') === 'mobiles' ? 'تعديل موديل هاتف محمول' : 'تعديل منتج');
             document.getElementById('product-modal').classList.remove('hidden');
         },
 
@@ -232,6 +242,11 @@ App.Products = {
             const price = Number(document.getElementById('prod-price').value);
             const supplierId = Number(document.getElementById('prod-supplier-id').value) || null;
             const notes = document.getElementById('prod-notes').value.trim();
+            const existingProduct = id ? allProducts.find(row => Number(row.id) === Number(id)) : null;
+            const stockField = document.getElementById('prod-stock-quantity');
+            const stockQuantity = businessCategory === 'mobiles' || motorcycle
+                ? null
+                : Math.max(0, Math.floor(Number(stockField?.value ?? existingProduct?.stockQuantity ?? 0) || 0));
             const savedModelName = modelName || brand;
             const storage = document.getElementById('prod-storage')?.value.trim() || '';
             const ram = document.getElementById('prod-ram')?.value.trim() || '';
@@ -247,7 +262,8 @@ App.Products = {
             }
             const prodObj = {
                 code, brand, type, year, cc, price, supplierId, notes,
-                businessCategory, manufacturer, modelName: savedModelName, storage, ram, screenSize, os
+                businessCategory, manufacturer, modelName: savedModelName, storage, ram, screenSize, os,
+                stockQuantity
             };
             if (id) prodObj.id = Number(id);
 
