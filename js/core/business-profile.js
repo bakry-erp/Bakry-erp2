@@ -80,6 +80,8 @@
       this._applySaleModeVisibility();
       this._applyBranding();
       this._applyCategoryLabels();
+      this.renderSettings();
+      this.renderCashierPage();
     },
 
     _applyNavigation() {
@@ -112,6 +114,9 @@
       if (cashierPage) cashierPage.hidden = !this.isCashier;
       const menuProducts = document.querySelector('.menu-item[data-tab="products"] span');
       if (menuProducts) menuProducts.textContent = 'المنتجات والمخزون';
+      const unitsTab = document.querySelector('#products-page [data-subtab="units"]');
+      if (unitsTab && !this.isMotorcycle) unitsTab.textContent = this.hasActivity('mobiles') ? 'الأجهزة والأرقام التسلسلية' : 'الوحدات والمخزون';
+      if (unitsTab && this.isMotorcycle) unitsTab.textContent = 'القطع العينية (الشاسيهات والمحركات)';
       const menuCustomers = document.querySelector('.menu-item[data-tab="customers"] span');
       if (menuCustomers) menuCustomers.textContent = this.isInstallment ? 'عملاء العقود' : 'العملاء';
     },
@@ -133,10 +138,12 @@
     },
     _applyMotorcycleVisibility() {
       const bikeOnlyIds = [
-        'traffic-page', 'menu-traffic', 'product-units-subpage', 'traffic-search-term',
-        'sale-unit-lookup-search', 'sale-direct-chassis', 'sale-direct-motor',
-        'unit-chassis', 'unit-motor', 'edit-sale-chassis', 'edit-sale-motor',
-        'outgoing-chassis', 'outgoing-motor'
+        'traffic-page', 'menu-traffic', 'traffic-search-term', 'sale-unit-lookup-search',
+        'sale-direct-chassis', 'sale-direct-motor', 'unit-chassis', 'unit-motor',
+        'edit-sale-chassis', 'edit-sale-motor', 'outgoing-chassis', 'outgoing-motor',
+        'prod-type', 'prod-year', 'prod-cc', 'unit-type',
+        'unified-new-type', 'unified-new-year', 'unified-new-cc',
+        'unified-row-chassis', 'unified-row-motor'
       ];
       if (this.isMotorcycle) return;
       bikeOnlyIds.forEach(id => {
@@ -145,7 +152,6 @@
         const target = element.closest('.form-group, .subtab-content, .menu-item, .page, .card, .col-span-2') || element;
         this._hideElement(target);
       });
-      document.querySelectorAll('#products-page [data-subtab="units"]').forEach(element => this._hideElement(element));
       const exactBikeHeaders = /^(?:رقم الشاسيه(?:\s*\(.*\))?|رقم الموتور(?:\s*\(.*\))?|الموتور|الشاسيه|الدراجة المبيعة)$/i;
       document.querySelectorAll('th, label, h1, h2, h3').forEach(element => {
         const text = String(element.textContent || '').replace(/\s+/g, ' ').trim();
@@ -287,8 +293,19 @@
         });
         const mirror = backup?.externalMirror || backup?.externalBackup || null;
         const nativeSaved = window.BakryDesktopRuntime?.isDesktop === true && Boolean(backup?.path || backup?.saved_natively);
-        if (!backup?.saved || backup?.format !== 'sqlite' || (!mirror?.saved && !mirror?.path && !nativeSaved)) {
-          throw new Error('لم يتم التحقق من حفظ نسخة SQLite خارج قاعدة التشغيل على الكمبيوتر. تم إلغاء تغيير النشاط ولم تُمس البيانات.');
+        const externalVerified = Boolean(mirror?.saved && mirror?.verified !== false && (mirror?.path || mirror?.filename));
+        if (!backup?.saved || backup?.format !== 'sqlite' || (!externalVerified && !nativeSaved)) {
+          throw new Error('لم يتم التحقق من وجود نسخة SQLite مستقلة خارج قاعدة التشغيل على الكمبيوتر. تم إلغاء تغيير النشاط ولم تُمس البيانات.');
+        }
+        const oldDatabaseName = String(window.MotoDB.dbName || profile.databaseName || '');
+        const bridge = window.BakrySQLiteBridge;
+        if (bridge?.closeDatabase && oldDatabaseName) {
+          const closed = await bridge.closeDatabase(oldDatabaseName);
+          if (closed?.closed !== true && closed?.alreadyClosed !== true) {
+            throw new Error('تعذر إغلاق قاعدة النشاط السابق بعد النسخ الاحتياطي. تم إلغاء التبديل دون حذف أو نقل قاعدة البيانات.');
+          }
+        } else if (window.BakryDesktopRuntime?.isDesktop === true) {
+          throw new Error('واجهة Windows لا توفر إغلاق قاعدة النشاط بأمان؛ تم إيقاف التبديل مع الاحتفاظ بالنسخة الأصلية.');
         }
       }
       try {
@@ -304,12 +321,74 @@
     async filterProducts(products) {
       const rows = Array.isArray(products) ? products : [];
       return rows.filter(product => {
-        const category = String(product.businessCategory || product.category || '').trim();
-        if (!category) return true;
+        const category = String(product.businessCategory || product.category || '').trim().toLowerCase();
+        if (!category) return this.isMotorcycle;
         return profile.activities.includes(category);
       });
     },
 
+    ensureMobileUnitFields() {
+      const form = document.getElementById('unit-form');
+      const colorGroup = document.getElementById('unit-color')?.closest('.form-group');
+      if (!form || !colorGroup || form.querySelector('#unit-imei1')) return;
+      const host = document.createElement('div');
+      host.id = 'mobile-unit-identifiers';
+      host.className = 'form-grid';
+      host.innerHTML = `
+        <div class="form-group"><label for="unit-serial-number">الرقم التسلسلي (Serial Number)</label><input id="unit-serial-number" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div>
+        <div class="form-group"><label for="unit-imei1">IMEI 1</label><input id="unit-imei1" type="text" maxlength="24" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 1"></div>
+        <div class="form-group"><label for="unit-imei2">IMEI 2</label><input id="unit-imei2" type="text" maxlength="24" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2 (اختياري)"></div>`;
+      colorGroup.parentNode?.insertBefore(host, colorGroup.nextSibling);
+    },
+    renderCashierPage() {
+      const nav = document.querySelector('.sidebar-menu');
+      const wrapper = document.querySelector('#main-app .content-wrapper, .content-wrapper');
+      if (!nav || !wrapper) return;
+      let menu = document.getElementById('menu-cashier');
+      if (!menu) {
+        menu = document.createElement('a');
+        menu.href = '#cashier';
+        menu.id = 'menu-cashier';
+        menu.className = 'menu-item';
+        menu.dataset.tab = 'cashier';
+        menu.innerHTML = '<i class="fa-solid fa-cash-register"></i><span>الكاشير ونقطة البيع</span>';
+        const productsMenu = nav.querySelector('.menu-item[data-tab="products"]');
+        productsMenu?.after(menu);
+      }
+      let page = document.getElementById('cashier-page');
+      if (!page) {
+        page = document.createElement('section');
+        page.id = 'cashier-page';
+        page.className = 'page';
+        page.innerHTML = `
+          <div class="page-title-row"><div><h1>نقطة البيع والكاشير</h1><p class="subtitle">بيع سريع من الأصناف المتاحة بالمخزون، دون صفحات العقود والأقساط.</p></div></div>
+          <div class="card glass-card"><div class="card-body">
+            <div id="cashier-profile-category" class="text-secondary"></div>
+            <div id="cashier-inventory-grid" class="cashier-inventory-grid" aria-live="polite"><div class="empty-state">سيتم عرض الأصناف المتاحة بعد تحميل المخزون.</div></div>
+          </div></div>
+          <div class="card glass-card mt-3"><div class="card-body">
+            <h3>إتمام البيع</h3>
+            <div class="form-grid">
+              <div class="form-group"><label for="cashier-item-select">الصنف / الجهاز المتاح</label><select id="cashier-item-select" class="form-control"><option value="">اختر الصنف</option></select></div>
+              <div class="form-group"><label for="cashier-sale-price">سعر البيع (ج.م)</label><input id="cashier-sale-price" class="form-control" type="number" min="0.01" step="0.01"></div>
+              <div class="form-group"><label for="cashier-customer-name">اسم العميل (اختياري)</label><input id="cashier-customer-name" class="form-control" type="text" maxlength="160" placeholder="عميل نقدي"></div>
+              <div class="form-group"><label for="cashier-payment-method">طريقة الدفع</label><select id="cashier-payment-method" class="form-control"><option value="نقدي">نقدي</option><option value="بطاقة">بطاقة</option><option value="تحويل">تحويل</option></select></div>
+            </div>
+            <div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary" id="cashier-complete-sale"><i class="fa-solid fa-check"></i> إتمام البيع وإصدار الفاتورة</button></div>
+            <p id="cashier-feedback" class="text-secondary mt-2" role="status" aria-live="polite"></p>
+          </div></div>`;
+        wrapper.append(page);
+      }
+      page.hidden = !this.isCashier;
+      menu.hidden = !this.isCashier;
+      this.ensureMobileUnitFields();
+      const categoryHost = document.getElementById('cashier-profile-category');
+      if (categoryHost) categoryHost.textContent = 'النشاط: ' + profile.activities.map(id => this.categoryLabel(id)).join(' + ');
+      if (!page.dataset.cashierBound) {
+        page.querySelector('#cashier-complete-sale')?.addEventListener('click', () => window.BakryCashier?.completeSale?.());
+        page.dataset.cashierBound = '1';
+      }
+    },
     formatProductIdentity(product, unit = {}) {
       if (this.isMotorcycle) return [product?.brand, product?.type, unit?.chassis, unit?.motor].filter(Boolean).join(' — ');
       const details = [product?.brand, product?.modelName || product?.model, unit?.color, unit?.storage].filter(Boolean);
