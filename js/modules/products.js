@@ -31,15 +31,16 @@ App.Products = {
             const body = document.getElementById('models-table-body');
             if (!body) return;
             const profile = window.BakryBusinessProfile;
-            const motorcycle = profile?.isMotorcycle === true;
             const activities = profile?.current?.activities || [];
-            const mobileOnly = activities.length === 1 && activities[0] === 'mobiles';
+            const selectedCategory = String(profile?.productCategory || activities[0] || '').toLowerCase();
+            const motorcycle = selectedCategory === 'motorcycles';
+            const mobileOnly = selectedCategory === 'mobiles';
             const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
                 '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
             })[char]);
             const rows = (this._filteredModels || []).filter(product => {
                 const category = String(product.businessCategory || product.category || '').trim().toLowerCase();
-                return category ? activities.includes(category) : motorcycle;
+                return category ? category === selectedCategory : motorcycle;
             });
             const total = rows.length;
             const pages = Math.max(1, Math.ceil(total / this.modelsPageSize));
@@ -113,10 +114,11 @@ App.Products = {
             const term = String(document.getElementById('prod-search-term')?.value || '').trim().toLowerCase();
             const profile = window.BakryBusinessProfile;
             const activities = profile?.current?.activities || [];
-            const motorcycle = profile?.isMotorcycle === true;
+            const selectedCategory = String(profile?.productCategory || activities[0] || '').toLowerCase();
+            const motorcycle = selectedCategory === 'motorcycles';
             let filtered = (allProducts || []).filter(product => {
                 const category = String(product.businessCategory || product.category || '').trim().toLowerCase();
-                return category ? activities.includes(category) : motorcycle;
+                return category ? category === selectedCategory : motorcycle;
             });
             if (term) {
                 const unitTextByProduct = new Map();
@@ -149,7 +151,7 @@ App.Products = {
             const profile = window.BakryBusinessProfile;
             const category = document.getElementById('prod-business-category');
             if (category) {
-                category.value = profile?.current?.activities?.[0] || '';
+                category.value = profile?.productCategory || profile?.current?.activities?.[0] || '';
                 category.dispatchEvent(new Event('change', { bubbles: true }));
             }
             const stockField = document.getElementById('prod-stock-quantity');
@@ -508,12 +510,13 @@ App.Products = {
         openAddUnitModal: function() {
             document.getElementById('unit-form').reset();
             const profile = window.BakryBusinessProfile;
-            const motorcycle = profile?.isMotorcycle === true;
+            const selectedCategory = String(profile?.productCategory || profile?.current?.activities?.[0] || '').toLowerCase();
+            const motorcycle = selectedCategory === 'motorcycles';
             const prodSelect = document.getElementById('unit-prod-id');
             prodSelect.replaceChildren(new Option('-- اختر المنتج المرتبط --', ''));
             const activeProducts = (allProducts || []).filter(product => {
                 const category = String(product.businessCategory || product.category || '').toLowerCase();
-                return category ? profile?.current?.activities?.includes(category) : motorcycle;
+                return category ? category === selectedCategory : motorcycle;
             });
             activeProducts.forEach(product => {
                 const category = String(product.businessCategory || product.category || (motorcycle ? 'motorcycles' : '')).toLowerCase();
@@ -1100,14 +1103,15 @@ App.Products = {
             const unit = await MotoDB.getById('units', id);
             if (!unit) return;
             const profile = window.BakryBusinessProfile;
-            const motorcycle = profile?.isMotorcycle === true;
+            const selectedCategory = String(profile?.productCategory || profile?.current?.activities?.[0] || '').toLowerCase();
+            const motorcycle = selectedCategory === 'motorcycles';
             document.getElementById('unit-form').reset();
             document.getElementById('unit-id').value = unit.id;
             const productSelect = document.getElementById('unit-prod-id');
             productSelect.replaceChildren();
             (allProducts || []).filter(product => {
                 const category = String(product.businessCategory || product.category || '').toLowerCase();
-                return category ? profile?.current?.activities?.includes(category) : motorcycle;
+                return category ? category === selectedCategory : motorcycle;
             }).forEach(product => {
                 const category = String(product.businessCategory || product.category || (motorcycle ? 'motorcycles' : '')).toLowerCase();
                 const label = motorcycle
