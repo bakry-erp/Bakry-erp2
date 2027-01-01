@@ -68,11 +68,22 @@ jobs:
           - arch: x86
             python_arch: x86
     steps:
-      - name: Checkout repository
+      - name: Checkout source branch without SHA-based fetch
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           clean: true
           fetch-depth: 1
+      - name: Verify checkout matches the triggering commit
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $env:EXPECTED_SHA) {
+            throw "Checked out commit $actual does not match triggering commit $env:EXPECTED_SHA"
+          }
+          Write-Host "Verified Windows EXE source commit: $actual"
 
       - name: Verify repository files and paths
         shell: pwsh
