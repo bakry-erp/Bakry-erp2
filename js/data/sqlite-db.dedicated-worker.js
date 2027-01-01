@@ -397,6 +397,62 @@ function withoutTrafficReference(value) {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withoutTrafficReference(item)]));
 }
 
+function quoteSqliteIdentifier(value) {
+  return '"' + String(value).replace(/"/g, '""') + '"';
+}
+
+function rebuildTableWithoutColumns(db, tableName, removedColumns) {
+  const quotedTable = quoteSqliteIdentifier(tableName);
+  const info = [];
+  db.exec({ sql: `PRAGMA table_info(${quotedTable});`, rowMode: 'object', resultRows: info });
+  const retained = info.filter(row => !removedColumns.has(String(row.name)));
+  if (retained.length === info.length) return;
+  if (!retained.length || !retained.some(row => String(row.name) === 'id')) {
+    throw new Error(`تعذر إعادة بناء جدول ${tableName}: عمود المفتاح الأساسي غير موجود.`);
+  }
+
+  const indexes = [];
+  db.exec({
+    sql: "SELECT type, sql FROM sqlite_master WHERE tbl_name=? AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name;",
+    bind: [tableName], rowMode: 'object', resultRows: indexes
+  });
+  const keepSql = indexes.map(row => String(row.sql || '').trim()).filter(sql =>
+    sql && ![...removedColumns].some(name => new RegExp('\\b' + String(name) + '\\b', 'i').test(sql))
+  );
+  const foreignKeys = [];
+  db.exec({ sql: `PRAGMA foreign_key_list(${quotedTable});`, rowMode: 'object', resultRows: foreignKeys });
+  const retainedNames = new Set(retained.map(row => String(row.name)));
+  const definitions = retained.map(row => {
+    const name = String(row.name), quotedName = quoteSqliteIdentifier(name);
+    const pieces = [quotedName, String(row.type || 'TEXT')];
+    if (Number(row.notnull || 0)) pieces.push('NOT NULL');
+    if (row.dflt_value !== null && row.dflt_value !== undefined) pieces.push('DEFAULT ' + String(row.dflt_value));
+    if (Number(row.pk || 0)) pieces.push('PRIMARY KEY');
+    if (name === 'id') pieces.push(`CHECK (${quotedName} > 0)`);
+    if (name === 'payload_json') pieces.push(`CHECK (json_valid(${quotedName}))`);
+    return pieces.join(' ');
+  });
+  for (const row of foreignKeys) {
+    const source = String(row.from || '');
+    if (removedColumns.has(source) || !retainedNames.has(source)) continue;
+    const allowed = new Set(['NO ACTION','RESTRICT','SET NULL','SET DEFAULT','CASCADE']);
+    const onDelete = String(row.on_delete || 'NO ACTION').toUpperCase();
+    const onUpdate = String(row.on_update || 'NO ACTION').toUpperCase();
+    definitions.push(
+      `FOREIGN KEY (${quoteSqliteIdentifier(source)}) REFERENCES ${quoteSqliteIdentifier(row.table)} (${quoteSqliteIdentifier(row.to || 'id')}) ON UPDATE ${allowed.has(onUpdate)?onUpdate:'NO ACTION'} ON DELETE ${allowed.has(onDelete)?onDelete:'NO ACTION'}`
+    );
+  }
+
+  const tempTable = quoteSqliteIdentifier(`__bakry_activity_${tableName}`);
+  db.exec({ sql: `DROP TABLE IF EXISTS ${tempTable};` });
+  db.exec({ sql: `CREATE TABLE ${tempTable} (${definitions.join(', ')});` });
+  const columnList = retained.map(row => quoteSqliteIdentifier(row.name)).join(', ');
+  db.exec({ sql: `INSERT INTO ${tempTable} (${columnList}) SELECT ${columnList} FROM ${quotedTable};` });
+  db.exec({ sql: `DROP TABLE ${quotedTable};` });
+  db.exec({ sql: `ALTER TABLE ${tempTable} RENAME TO ${quotedTable};` });
+  keepSql.forEach(sql => db.exec({ sql }));
+}
+
 function applyBusinessProfileSchema(db, profile) {
   const activities = Array.isArray(profile?.activities) ? profile.activities : [];
   if (activities.includes('motorcycles') || profile?.profileBinding === false) {
@@ -416,7 +472,7 @@ function applyBusinessProfileSchema(db, profile) {
       db.exec({ sql: `DROP INDEX IF EXISTS "${indexName}";` });
     }
     const metadata = [
-      ['bakry_sqlite_index_registry', "DELETE FROM bakry_sqlite_index_registry WHERE store_name='traffic' OR (store_name='units' AND index_name IN ('byChassis','byMotor')) OR (store_name='outgoing_records' AND index_name IN ('byChassis','byMotor'));"],
+      ['bakry_sqlite_index_registry', "DELETE FROM bakry_sqlite_index_registry WHERE store_name='traffic' OR sql_index_name IN ('idx_units_chassis_key','idx_units_motor_key','idx_outgoing_chassis','idx_outgoing_motor') OR (store_name='units' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key'))) OR (store_name='outgoing_records' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key')));"],
       ['bakry_sqlite_field_registry', "DELETE FROM bakry_sqlite_field_registry WHERE store_name='traffic' OR (store_name='units' AND field_name IN ('chassisKey','motorKey')) OR (store_name='outgoing_records' AND field_name IN ('chassisKey','motorKey'));"],
       ['bakry_sqlite_relationship_registry', "DELETE FROM bakry_sqlite_relationship_registry WHERE source_store='traffic' OR target_store='traffic';"],
       ['bakry_sqlite_delete_policy', "DELETE FROM bakry_sqlite_delete_policy WHERE store_name='traffic';"]
@@ -433,17 +489,13 @@ function applyBusinessProfileSchema(db, profile) {
           db.exec({ sql: "DELETE FROM bakry_sqlite_module_registry WHERE module_id='traffic';" });
           continue;
         }
-        try {
-          const definition = JSON.parse(String(row.definition_json || '{}'));
-          const cleaned = withoutTrafficReference(definition);
-          if (JSON.stringify(cleaned) !== JSON.stringify(definition)) {
-            db.exec({
-              sql: 'UPDATE bakry_sqlite_module_registry SET definition_json=? WHERE module_id=?;',
-              bind: [JSON.stringify(cleaned), moduleId]
-            });
-          }
-        } catch (_) {
-          throw new Error(`تعذر تحديث تعريف مخطط النظام ${moduleId} لإزالة علاقة المرور من قاعدة هذا النشاط.`);
+        const definition = JSON.parse(String(row.definition_json || '{}'));
+        const cleaned = withoutTrafficReference(definition);
+        if (JSON.stringify(cleaned) !== JSON.stringify(definition)) {
+          db.exec({
+            sql: 'UPDATE bakry_sqlite_module_registry SET definition_json=? WHERE module_id=?;',
+            bind: [JSON.stringify(cleaned), moduleId]
+          });
         }
       }
     }
@@ -461,68 +513,6 @@ function applyBusinessProfileSchema(db, profile) {
     throw error;
   } finally {
     if (foreignKeysEnabled) db.exec({ sql: 'PRAGMA foreign_keys=ON;' });
-  }
-}
-
-}
-  db.exec({ sql: 'BEGIN IMMEDIATE;' });
-  try {
-    for (const indexName of [
-      'idx_units_chassis_key', 'idx_units_motor_key',
-      'idx_outgoing_chassis', 'idx_outgoing_motor',
-      'idx_traffic_sale_id', 'idx_traffic_unit_id', 'idx_traffic_branch_id'
-    ]) {
-      db.exec({ sql: `DROP INDEX IF EXISTS "${indexName}";` });
-    }
-    const metadata = [
-      ['bakry_sqlite_index_registry', "DELETE FROM bakry_sqlite_index_registry WHERE store_name='traffic' OR (store_name='units' AND index_name IN ('byChassis','byMotor')) OR (store_name='outgoing_records' AND index_name IN ('byChassis','byMotor'));"],
-      ['bakry_sqlite_field_registry', "DELETE FROM bakry_sqlite_field_registry WHERE store_name='traffic' OR (store_name='units' AND field_name IN ('chassisKey','motorKey')) OR (store_name='outgoing_records' AND field_name IN ('chassisKey','motorKey'));"],
-      ['bakry_sqlite_relationship_registry', "DELETE FROM bakry_sqlite_relationship_registry WHERE source_store='traffic' OR target_store='traffic';"],
-      ['bakry_sqlite_delete_policy', "DELETE FROM bakry_sqlite_delete_policy WHERE store_name='traffic';"]
-    ];
-    for (const [tableName, sql] of metadata) {
-      if (sqliteTableExists(db, tableName)) db.exec({ sql });
-    }
-    if (sqliteTableExists(db, 'bakry_sqlite_module_registry')) {
-      const rows = [];
-      db.exec({ sql: 'SELECT module_id, definition_json FROM bakry_sqlite_module_registry;', rowMode: 'object', resultRows: rows });
-      for (const row of rows) {
-        const moduleId = String(row.module_id || '');
-        if (moduleId === 'traffic') {
-          db.exec({ sql: "DELETE FROM bakry_sqlite_module_registry WHERE module_id='traffic';" });
-          continue;
-        }
-        try {
-          const definition = JSON.parse(String(row.definition_json || '{}'));
-          const cleaned = withoutTrafficReference(definition);
-          if (JSON.stringify(cleaned) !== JSON.stringify(definition)) {
-            db.exec({
-              sql: 'UPDATE bakry_sqlite_module_registry SET definition_json=? WHERE module_id=?;',
-              bind: [JSON.stringify(cleaned), moduleId]
-            });
-          }
-        } catch (_) {
-          throw new Error(`تعذر تحديث تعريف مخطط النظام ${moduleId} لإزالة علاقة المرور من قاعدة هذا النشاط.`);
-        }
-      }
-    }
-    if (sqliteTableExists(db, 'bakry_sqlite_store_registry')) {
-      db.exec({ sql: "DELETE FROM bakry_sqlite_store_registry WHERE store_name='traffic';" });
-    }
-    if (sqliteTableExists(db, 'traffic')) db.exec({ sql: 'DROP TABLE traffic;' });
-    for (const tableName of ['units', 'outgoing_records']) {
-      if (!sqliteTableExists(db, tableName)) continue;
-      for (const columnName of ['chassis_key', 'motor_key']) {
-        if (sqliteColumnExists(db, tableName, columnName)) {
-          db.exec({ sql: `ALTER TABLE "${tableName}" DROP COLUMN "${columnName}";` });
-        }
-      }
-    }
-    db.exec({ sql: 'COMMIT;' });
-    return { profileSpecific: true, removedMotorcycleSchema: true };
-  } catch (error) {
-    try { db.exec({ sql: 'ROLLBACK;' }); } catch (_) {}
-    throw error;
   }
 }
 
