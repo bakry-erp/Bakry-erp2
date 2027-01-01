@@ -436,12 +436,12 @@
       },
       {
         "url": "./js/backup/backup-directory-manager.js?v=9.4.23-r67-hf67",
-        "sha256": "4f6f5a07c4517afdab87fac572e84257d7b45911db8884d94e340bef421a7223",
+        "sha256": "093bf91738a2020420fc544c1f13bba61dbc2bb450d9f6b3db8c733443cbe263",
         "required": true
       },
       {
         "url": "./js/backup/sqlite-backup-engine.js?v=9.4.23-r67-hf67",
-        "sha256": "f8367e660785db9c8f88c0d807b27b3bf2249c9887e1f484b8c13205f0f81c42",
+        "sha256": "3369b7a7723300f764f73ff182379603045b8a8fa3de03a1d591269377c967d4",
         "required": true
       },
       {
@@ -511,12 +511,12 @@
       },
       {
         "url": "./js/core/app-navigation.js?v=9.4.23-r67-hf67",
-        "sha256": "d19bbf0549b94a4f9fd764d8c607bff39811d6eab80011acda752d63ae1f090e",
+        "sha256": "b61689354e043dff575af79f4465b455fe92e6bd615327cd01e70da52382d5d7",
         "required": true
       },
       {
         "url": "./js/core/app-data.js?v=9.4.23-r67-hf67",
-        "sha256": "1fc5c005f7ae00e3fae0e60f960b0c6e30560173589eee45541198d830be62f5",
+        "sha256": "6df42e1cb3f85ca75d305c8673cdf97dbe9588ea5085725c12f658edb67e0db0",
         "required": true
       },
       {
@@ -711,7 +711,7 @@
       },
       {
         "url": "./js/backup/backup-directory-manager.js",
-        "sha256": "4f6f5a07c4517afdab87fac572e84257d7b45911db8884d94e340bef421a7223",
+        "sha256": "093bf91738a2020420fc544c1f13bba61dbc2bb450d9f6b3db8c733443cbe263",
         "required": true
       },
       {
@@ -736,7 +736,7 @@
       },
       {
         "url": "./js/backup/sqlite-backup-engine.js",
-        "sha256": "f8367e660785db9c8f88c0d807b27b3bf2249c9887e1f484b8c13205f0f81c42",
+        "sha256": "3369b7a7723300f764f73ff182379603045b8a8fa3de03a1d591269377c967d4",
         "required": true
       },
       {
@@ -761,7 +761,7 @@
       },
       {
         "url": "./js/core/app-data.js",
-        "sha256": "1fc5c005f7ae00e3fae0e60f960b0c6e30560173589eee45541198d830be62f5",
+        "sha256": "6df42e1cb3f85ca75d305c8673cdf97dbe9588ea5085725c12f658edb67e0db0",
         "required": true
       },
       {
@@ -1421,7 +1421,7 @@
       },
       {
         "url": "./database/sqlite/schema-migrations.json?v=9.4.23-r67-hf67",
-        "sha256": "3c290d3d9e305ce85b88e116dd400a97b3dd835a40c4b0d20596241c1e58469e",
+        "sha256": "169cb7a006069fbadf9c79731a191b0b87a499c51b7692a88d6b968e39c26ea0",
         "required": true
       },
       {
@@ -1481,7 +1481,7 @@
       },
       {
         "url": "./index.html?v=9.4.23-r67-hf67",
-        "sha256": "461e5f4ff764e30f6a49ea47e45bf0430b2be8023ae833e67af5261eefd6d0e1",
+        "sha256": "b1948509a24e6725ef3d443fef93e7b9d648d4360eb2af668b621df232970f46",
         "required": true
       },
       {
@@ -1901,22 +1901,22 @@
       },
       {
         "url": "./css/business-profile-cashier.css?v=9.4.23-r67-hf67",
-        "sha256": "23bfabc6e94a5e852f0b065650cf79ff8f0caf8ef2ecadede9b091d01f3e3b52",
+        "sha256": "f2a3fcf70f74a7b051049d3fab96b648386dd02e20ecba97a9bda21e79c8b0d4",
         "required": true
       },
       {
         "url": "./database/sqlite/schema-v9.sql?v=9.4.23-r67-hf67",
-        "sha256": "e87927984b456880c3b8a496754dff5dc333820eaeabfc669d60fef317e56dd5",
+        "sha256": "ba0ac12131b02ec8d52590ab7f5c990d9f33d2a1eabc9675ae464e2adc32fa65",
         "required": true
       },
       {
         "url": "./js/core/business-profile.js?v=9.4.23-r67-hf67",
-        "sha256": "9f674762a75d8e734e84dc06ec247e72226958ec1169c83acd40273b3c0d395d",
+        "sha256": "e0dd04ffe0cdc7fb6465d9e83bb61c4473b971075f55f3129c93aa8f80dfce62",
         "required": true
       },
       {
         "url": "./js/data/mobile-model-catalog.js?v=9.4.23-r67-hf67",
-        "sha256": "3b3755507a3a1b850954f4c4661c48f530d71ff71a3563771c07be88887b54ac",
+        "sha256": "7a900e1e6edbfcf6d3f53d81ccecbf55ad81a768aa34f00bb36149c573b17a56",
         "required": true
       },
       {
