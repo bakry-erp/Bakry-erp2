@@ -24,18 +24,24 @@ jobs:
           git fetch --no-tags --depth=1 origin main
           git checkout -B main FETCH_HEAD
 
-      - name: Fetch the exact source snapshot
+      - name: Fetch the exact source snapshot outside the workspace
         run: |
-          git clone https://github.com/bakry-erp/Bakry-erp.git source
-          git -C source fetch --depth=1 origin 24c4d86e8d572c15eea8d84e32631c9213ee8df2
-          git -C source checkout --detach 24c4d86e8d572c15eea8d84e32631c9213ee8df2
+          SOURCE_DIR="${RUNNER_TEMP}/bakry-source"
+          git clone https://github.com/bakry-erp/Bakry-erp.git "${SOURCE_DIR}"
+          git -C "${SOURCE_DIR}" fetch --depth=1 origin 24c4d86e8d572c15eea8d84e32631c9213ee8df2
+          git -C "${SOURCE_DIR}" checkout --detach 24c4d86e8d572c15eea8d84e32631c9213ee8df2
 
-      - name: Copy the complete project into this repository
+      - name: Copy and verify the complete project
         run: |
+          SOURCE_DIR="${RUNNER_TEMP}/bakry-source"
           rsync -a --delete \
             --exclude='/.git/' \
             --exclude='/.github/workflows/import-bakry-source.yml' \
-            source/ ./
+            "${SOURCE_DIR}/" ./
+          SOURCE_COUNT=$(find "${SOURCE_DIR}" -type f -not -path "${SOURCE_DIR}/.git/*" | wc -l)
+          TARGET_COUNT=$(find . -type f -not -path './.git/*' -not -path './.github/workflows/import-bakry-source.yml' | wc -l)
+          echo "Source files: ${SOURCE_COUNT}; copied files: ${TARGET_COUNT}"
+          test "${SOURCE_COUNT}" -eq "${TARGET_COUNT}"
 
       - name: Commit the imported project as an independent snapshot
         run: |
@@ -43,9 +49,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rm -f .github/workflows/import-bakry-source.yml
           git add -A
-          if git diff --cached --quiet; then
-            echo "No project changes found."
-            exit 0
-          fi
           git commit -m "Import Bakry ERP source snapshot"
           git push origin HEAD:main
