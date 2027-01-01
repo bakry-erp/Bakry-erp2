@@ -50,10 +50,14 @@
           const total=Number(sale.salePrice)||Number(sale.totalAmount)||0,downpayment=Math.max(0,Number(sale.downpayment)||0);
           const remaining=Math.max(0,Number(assessment?.outstandingCents||0)/100),paid=Math.min(total,Math.max(0,downpayment+schedulePaid));
           const status=assessment?.fullyPaid?'مسدد بالكامل':assessment?.inconsistent?'يحتاج مراجعة':'عليه متبقي';
+          const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+          const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
           const row={saleId:Number(sale.id),customerId,invoiceNo:sale.invoiceNo||String(sale.id),saleDate:sale.saleDate||'',
-            branch:sale.branch||sale.invoiceBranch||'',product:product?.brand||product?.name||product?.model||'',
-            model:product?.model||unit?.model||'',chassis:unit?.chassisKey||unit?.chassis||unit?.chassisNo||'',
-            motor:unit?.motorKey||unit?.motor||unit?.engineNo||'',saleAmount:total,paidAmount:assessment?.fullyPaid?total:paid,
+            branch:sale.branch||sale.invoiceBranch||'',product:product?.modelName||product?.brand||product?.name||product?.model||'',
+            model:product?.model||unit?.model||'',
+            referenceOne:motorcycleActivity?(unit?.chassisKey||unit?.chassis||unit?.chassisNo||''):(unit?.serialNumber||(mobileActivity?unit?.imei1:unit?.referenceNumber)||''),
+            referenceTwo:motorcycleActivity?(unit?.motorKey||unit?.motor||unit?.engineNo||''):(mobileActivity?unit?.imei2||'':unit?.referenceNumber||''),
+            saleAmount:total,paidAmount:assessment?.fullyPaid?total:paid,
             remainingAmount:assessment?.fullyPaid?0:remaining,lastPaidDate:lastDate,installmentCount:schedule.length,
             status,fullyPaid:assessment?.fullyPaid===true,needsReview:assessment?.inconsistent===true};
           contractsByCustomer.get(customerId).push(row);
@@ -86,7 +90,7 @@
     switchTab(tab){this.activeTab=tab==='multiple'?'multiple':'single';this.page=1;this.renderPage();},
     search(){
       const input=document.getElementById('fully-paid-search'),term=normalize(input?.value||'');
-      this.filtered=!term?this.rows:this.rows.filter(row=>normalize([row.customerName,row.phone,row.nid,row.customerCode,...row.contracts.map(c=>[c.invoiceNo,c.product,c.model,c.chassis,c.motor,c.branch,c.status].join(' '))].join(' ')).includes(term));
+      this.filtered=!term?this.rows:this.rows.filter(row=>normalize([row.customerName,row.phone,row.nid,row.customerCode,...row.contracts.map(c=>[c.invoiceNo,c.product,c.model,c.referenceOne,c.referenceTwo,c.branch,c.status].join(' '))].join(' ')).includes(term));
       this.page=1;this.renderPage();
     },
     renderPage(){
@@ -95,8 +99,8 @@
       if(body)body.innerHTML=pageRows.length?pageRows.map(row=>{
         const contractHtml=row.contracts.map(contract=>{
           const statusClass=contract.fullyPaid?'fully-paid-contract-done':contract.needsReview?'fully-paid-contract-review':'fully-paid-contract-open';
-          const detail=[contract.product,contract.model,contract.branch].filter(Boolean).join(' — ');
-          return '<div class="fully-paid-contract-state"><div><strong>فاتورة '+esc(contract.invoiceNo)+'</strong><span class="'+statusClass+'">'+esc(contract.status)+'</span></div><small>'+esc(detail||'تفاصيل المركبة غير مسجلة')+'</small><small>قيمة العقد: '+money(contract.saleAmount)+' ج.م · المسدد: '+money(contract.paidAmount)+' ج.م · المتبقي: '+money(contract.remainingAmount)+' ج.م</small></div>';
+          const detail=[contract.product,contract.model,contract.referenceOne,contract.referenceTwo,contract.branch].filter(Boolean).join(' — ');
+          return '<div class="fully-paid-contract-state"><div><strong>فاتورة '+esc(contract.invoiceNo)+'</strong><span class="'+statusClass+'">'+esc(contract.status)+'</span></div><small>'+esc(detail||'تفاصيل المنتج والوحدة غير مسجلة')+'</small><small>قيمة العقد: '+money(contract.saleAmount)+' ج.م · المسدد: '+money(contract.paidAmount)+' ج.م · المتبقي: '+money(contract.remainingAmount)+' ج.م</small></div>';
         }).join('');
         return '<tr><td><strong>'+esc(row.customerName)+'</strong><small>'+esc(row.customerCode)+'</small></td><td>'+esc(row.phone||'—')+'</td><td>'+esc(row.nid||'—')+'</td><td>'+row.contractsCount+'</td><td><span class="fully-paid-contract-done">'+row.completedContractsCount+'</span></td><td><span class="fully-paid-contract-open">'+row.remainingContractsCount+'</span></td><td class="fully-paid-contracts-cell">'+contractHtml+'</td><td>'+money(row.saleAmount)+' ج.م</td><td>'+money(row.paidAmount)+' ج.م</td><td>'+esc(dateValue(row.lastPaidDate))+'</td><td><button class="btn btn-secondary btn-sm" type="button" onclick="App.Customers.openCard('+row.customerId+')">عرض الكارت</button></td></tr>';
       }).join(''):'<tr><td colspan="11" class="text-center text-muted">لا توجد نتائج في هذا التبويب.</td></tr>';
