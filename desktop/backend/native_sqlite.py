@@ -334,6 +334,107 @@ class NativeSQLiteEngine:
         )
         return {"profileId": profile_id, "activities": activities, "saleMode": sale_mode, "created": True}
 
+    @staticmethod
+    def _table_exists(conn: sqlite3.Connection, table_name: str) -> bool:
+        row = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+            (table_name,)
+        ).fetchone()
+        return row is not None
+
+    @staticmethod
+    def _column_exists(conn: sqlite3.Connection, table_name: str, column_name: str) -> bool:
+        rows = conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()
+        return any(str(row["name"]) == column_name for row in rows)
+
+    @staticmethod
+    def _without_traffic_reference(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {key: NativeSQLiteEngine._without_traffic_reference(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [NativeSQLiteEngine._without_traffic_reference(item) for item in value if item != "traffic"]
+        return value
+
+    def _apply_activity_schema(self, conn: sqlite3.Connection, profile_identity: dict) -> dict:
+        activities = list(profile_identity.get("activities") or [])
+        if "motorcycles" in activities or profile_identity.get("profileBinding") is False:
+            return {"profileSpecific": False, "removedMotorcycleSchema": False}
+        # New non-motorcycle activity files are independent databases. Remove
+        # motorcycle-only storage and metadata before any page can use them.
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            for index_name in (
+                "idx_units_chassis_key", "idx_units_motor_key",
+                "idx_outgoing_chassis", "idx_outgoing_motor",
+                "idx_traffic_sale_id", "idx_traffic_unit_id", "idx_traffic_branch_id"
+            ):
+                conn.execute(f'DROP INDEX IF EXISTS "{index_name}"')
+
+            metadata_tables = {
+                "bakry_sqlite_index_registry",
+                "bakry_sqlite_field_registry",
+                "bakry_sqlite_relationship_registry",
+                "bakry_sqlite_delete_policy",
+                "bakry_sqlite_module_registry",
+                "bakry_sqlite_store_registry"
+            }
+            for table in metadata_tables:
+                if not self._table_exists(conn, table):
+                    continue
+                if table == "bakry_sqlite_index_registry":
+                    conn.execute(
+                        "DELETE FROM bakry_sqlite_index_registry WHERE store_name='traffic' "
+                        "OR (store_name='units' AND index_name IN ('byChassis','byMotor')) "
+                        "OR (store_name='outgoing_records' AND index_name IN ('byChassis','byMotor'))"
+                    )
+                elif table == "bakry_sqlite_field_registry":
+                    conn.execute(
+                        "DELETE FROM bakry_sqlite_field_registry WHERE store_name='traffic' "
+                        "OR (store_name='units' AND field_name IN ('chassisKey','motorKey')) "
+                        "OR (store_name='outgoing_records' AND field_name IN ('chassisKey','motorKey'))"
+                    )
+                elif table == "bakry_sqlite_relationship_registry":
+                    conn.execute(
+                        "DELETE FROM bakry_sqlite_relationship_registry WHERE source_store='traffic' OR target_store='traffic'"
+                    )
+                elif table == "bakry_sqlite_delete_policy":
+                    conn.execute("DELETE FROM bakry_sqlite_delete_policy WHERE store_name='traffic'")
+                elif table == "bakry_sqlite_module_registry":
+                    rows = conn.execute("SELECT module_id, definition_json FROM bakry_sqlite_module_registry").fetchall()
+                    for row in rows:
+                        module_id = str(row["module_id"])
+                        if module_id == "traffic":
+                            conn.execute("DELETE FROM bakry_sqlite_module_registry WHERE module_id='traffic'")
+                            continue
+                        try:
+                            definition = json.loads(str(row["definition_json"] or "{}"))
+                        except (TypeError, ValueError):
+                            continue
+                        cleaned = self._without_traffic_reference(definition)
+                        if cleaned != definition:
+                            conn.execute(
+                                "UPDATE bakry_sqlite_module_registry SET definition_json=? WHERE module_id=?",
+                                (json_dump(cleaned), module_id)
+                            )
+                elif table == "bakry_sqlite_store_registry":
+                    conn.execute("DELETE FROM bakry_sqlite_store_registry WHERE store_name='traffic'")
+
+            if self._table_exists(conn, "traffic"):
+                conn.execute("DROP TABLE traffic")
+
+            for table_name in ("units", "outgoing_records"):
+                if not self._table_exists(conn, table_name):
+                    continue
+                for column_name in ("chassis_key", "motor_key"):
+                    if self._column_exists(conn, table_name, column_name):
+                        conn.execute(f'ALTER TABLE "{table_name}" DROP COLUMN "{column_name}"')
+
+            conn.execute("COMMIT")
+            return {"profileSpecific": True, "removedMotorcycleSchema": True}
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+
     def open_business(self, database_name: str = CLEAN_DATABASE_NAME) -> dict:
         database_name = str(database_name or CLEAN_DATABASE_NAME)
         path = self._database_path(database_name)
@@ -348,6 +449,7 @@ class NativeSQLiteEngine:
             try:
                 schema_version = self._initialize_schema(conn)
                 profile_identity = self._ensure_business_profile_identity(conn, database_name)
+                profile_schema = self._apply_activity_schema(conn, profile_identity)
                 # Historical imports with intentionally unresolved legacy references are
                 # permitted only when existing FK diagnostics show violations. New writes
                 # still go through the same delete/relationship policies.
@@ -358,6 +460,7 @@ class NativeSQLiteEngine:
                 self.db_name = database_name
                 result = self._open_result(schema_version=schema_version, fk_warnings=len(fk))
                 result["businessProfile"] = profile_identity
+                result["activitySchema"] = profile_schema
                 return result
             except Exception:
                 conn.close()
