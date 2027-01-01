@@ -470,6 +470,14 @@
         catalogHost.innerHTML = '<label for="mobile-model-catalog-select">اختيار موديل جاهز من المكتبة (أو اتركه للإدخال اليدوي)</label><select id="mobile-model-catalog-select" class="form-control"><option value="">إدخال يدوي / موديل غير موجود</option></select><small class="text-muted">المكتبة محلية وقابلة للتعديل، ويمكن إضافة أي موديل يدويًا.</small>';
         mobile.parentNode?.insertBefore(catalogHost, mobile);
       }
+      let stockHost = form.querySelector('#product-stock-quantity-wrap');
+      if (!stockHost) {
+        stockHost = document.createElement('div');
+        stockHost.id = 'product-stock-quantity-wrap';
+        stockHost.className = 'form-group';
+        stockHost.innerHTML = '<label for="prod-stock-quantity">رصيد المخزون الحالي (الكمية)</label><input id="prod-stock-quantity" type="number" min="0" step="1" value="0" class="form-control" inputmode="numeric"><small class="text-muted">يستخدم للأصناف الكمية مثل الإكسسوارات والملابس والأدوات المنزلية. الهواتف تُدار كوحدات مستقلة بأرقامها التعريفية.</small>';
+        catalogHost.after(stockHost);
+      }
       const catalogSelect = catalogHost.querySelector('#mobile-model-catalog-select');
       if (catalogSelect && catalogSelect.dataset.catalogLoaded !== '1') {
         const catalog = window.BakryMobileModelCatalog;
@@ -494,8 +502,10 @@
       const updateMobileModelFields = () => {
         const selectedCategory = categorySelect?.value || profile.activities[0] || '';
         const isMobileModel = selectedCategory === 'mobiles' && !this.isMotorcycle;
+        const usesQuantityStock = !this.isMotorcycle && !isMobileModel;
         mobile.hidden = !isMobileModel;
         catalogHost.hidden = !isMobileModel;
+        stockHost.hidden = !usesQuantityStock;
         mobile.setAttribute('aria-hidden', mobile.hidden ? 'true' : 'false');
         ['prod-manufacturer','prod-model-name'].forEach(id => {
           const input = document.getElementById(id);
