@@ -316,7 +316,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.4.23-r67-hf67",
-        "sha256": "b3390dbdedbb43a5387c0d00051d434507c9153cf5c66291d61ee0ee2c7f1789",
+        "sha256": "61991870f99dbd39c72135937295f8a8ecf8635244b642ab7e3513b73e21fc91",
         "required": true
       },
       {
@@ -856,7 +856,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.4.23-r67-hf67",
-        "sha256": "5ceaafa9b0924d303b3ab749688549caa86664fe85032174f404ff309e61417c",
+        "sha256": "1576594df7021d6886156dc6a12968f55e3fa242dbe343f3564b9e7094cc46be",
         "required": true
       },
       {
@@ -981,7 +981,7 @@
       },
       {
         "url": "./js/data/sqlite-storage-engine.js?v=9.4.23-r67-hf67",
-        "sha256": "c8b34ea8ae0860aea321ae9fc3c8cc877665fb8b6d13a4f40221c4fac5f2b46b",
+        "sha256": "475a95c0e90a281318bf1045756ba656d8068259afed22b8110681ae1f09838c",
         "required": true
       },
       {
@@ -1911,7 +1911,7 @@
       },
       {
         "url": "./js/core/business-profile.js?v=9.4.23-r67-hf67",
-        "sha256": "c3d9bf7b4a7ffc6fb59b66c3f8d1a65ec76d75dacc22dbc26b76cb3c2a950a50",
+        "sha256": "2666c309b0b58646afdb44d637fddb7df7fa00b7a8f98ce864317df1cd539c73",
         "required": true
       },
       {
