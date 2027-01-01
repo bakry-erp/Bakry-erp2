@@ -1041,35 +1041,47 @@ App.Products = {
         openEditUnitModal: async function(id) {
             const unit = await MotoDB.getById('units', id);
             if (!unit) return;
-
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
             document.getElementById('unit-form').reset();
             document.getElementById('unit-id').value = unit.id;
-            
-            const prodSelect = document.getElementById('unit-prod-id');
-            prodSelect.innerHTML = '';
-            allProducts.forEach(p => {
-                prodSelect.innerHTML += `<option value="${p.id}" ${p.id === unit.productId ? 'selected' : ''}>${p.brand} (${p.year}) - ${p.cc}</option>`;
+            const productSelect = document.getElementById('unit-prod-id');
+            productSelect.replaceChildren();
+            (allProducts || []).filter(product => {
+                const category = String(product.businessCategory || product.category || '').toLowerCase();
+                return category ? profile?.current?.activities?.includes(category) : motorcycle;
+            }).forEach(product => {
+                const category = String(product.businessCategory || product.category || (motorcycle ? 'motorcycles' : '')).toLowerCase();
+                const label = motorcycle
+                    ? `${product.type ? product.type + ' — ' : ''}${product.brand} (${product.year || '—'}) - ${product.cc || '—'}`
+                    : (category === 'mobiles'
+                        ? `${product.manufacturer || ''} ${product.modelName || product.brand}${product.storage ? ' — ' + product.storage : ''}`
+                        : (product.productName || product.brand || product.code));
+                const option = new Option(label, String(product.id));
+                option.dataset.businessCategory = category;
+                option.selected = Number(product.id) === Number(unit.productId);
+                productSelect.add(option);
             });
-
             const branchSelect = document.getElementById('unit-branch');
-            branchSelect.innerHTML = '';
-            BRANCHES.forEach(b => {
-                branchSelect.innerHTML += `<option value="${b}" ${b === unit.branch ? 'selected' : ''}>${b}</option>`;
-            });
-
-            // Populate and set suppliers
-            const supSelect = document.getElementById('unit-supplier-id');
-            if (supSelect) {
-                supSelect.innerHTML = '<option value="">-- اختر المورد المرتبط --</option>';
-                allSuppliers.forEach(s => {
-                    supSelect.innerHTML += `<option value="${s.id}" ${s.id === unit.supplierId ? 'selected' : ''}>${s.name} (${s.type})</option>`;
-                });
+            branchSelect.replaceChildren();
+            BRANCHES.forEach(branch => branchSelect.add(new Option(branch, branch, false, branch === unit.branch)));
+            const supplierSelect = document.getElementById('unit-supplier-id');
+            if (supplierSelect) {
+                supplierSelect.replaceChildren(new Option('-- اختر المورد (اختياري) --', ''));
+                allSuppliers.forEach(supplier => supplierSelect.add(new Option(
+                    `${supplier.name}${supplier.type ? ' (' + supplier.type + ')' : ''}`,
+                    String(supplier.id),
+                    false,
+                    Number(supplier.id) === Number(unit.supplierId)
+                )));
             }
-
             window.BakryBusinessProfile?.ensureMobileUnitFields?.();
-            document.getElementById('unit-type').value = unit.type || (allProducts.find(p => Number(p.id) === Number(unit.productId))?.type) || '';
-            document.getElementById('unit-chassis').value = unit.chassis || '';
-            document.getElementById('unit-motor').value = unit.motor || '';
+            const unitType = document.getElementById('unit-type');
+            const chassis = document.getElementById('unit-chassis');
+            const motor = document.getElementById('unit-motor');
+            if (unitType) unitType.value = unit.type || (allProducts.find(product => Number(product.id) === Number(unit.productId))?.type) || '';
+            if (chassis) chassis.value = unit.chassis || '';
+            if (motor) motor.value = unit.motor || '';
             document.getElementById('unit-color').value = unit.color || '';
             const serial = document.getElementById('unit-serial-number');
             const imeiOne = document.getElementById('unit-imei1');
@@ -1077,27 +1089,30 @@ App.Products = {
             if (serial) serial.value = unit.serialNumber || '';
             if (imeiOne) imeiOne.value = unit.imei1 || '';
             if (imeiTwo) imeiTwo.value = unit.imei2 || '';
-            document.getElementById('unit-cost').value = unit.cost;
-
-            document.getElementById('unit-modal-title').textContent = 'تعديل قطعة شاسيه وموتور بالمخزن';
+            document.getElementById('unit-cost').value = unit.cost || '';
+            document.getElementById('unit-modal-title').textContent = motorcycle
+                ? 'تعديل بيانات مركبة بالمخزون'
+                : (String(unit.businessCategory || '') === 'mobiles' ? 'تعديل بيانات جهاز فعلي' : 'تعديل وحدة بالمخزون');
             document.getElementById('unit-modal').classList.remove('hidden');
         },
 
-        // Transfer unit to another branch
         openTransferUnitModal: async function(id) {
             const unit = await MotoDB.getById('units', id);
             if (!unit) return;
-
+            const profile = window.BakryBusinessProfile;
+            const product = allProducts.find(row => Number(row.id) === Number(unit.productId));
+            const motorcycle = profile?.isMotorcycle === true;
+            const label = motorcycle
+                ? unit.chassis || unit.motor || unit.id
+                : (unit.serialNumber || unit.imei1 || product?.modelName || product?.brand || unit.id);
             document.getElementById('transfer-unit-id').value = unit.id;
-            document.getElementById('transfer-chassis-lbl').textContent = unit.chassis;
+            document.getElementById('transfer-chassis-lbl').textContent = label;
+            const labelNode = document.querySelector('label[for="transfer-chassis-lbl"]');
+            if (labelNode) labelNode.textContent = motorcycle ? 'معرّف المركبة' : 'معرّف الوحدة / المنتج';
             document.getElementById('transfer-current-branch-lbl').textContent = unit.branch || 'الفرع الرئيسي';
-
             const branchSelect = document.getElementById('transfer-target-branch');
-            branchSelect.innerHTML = '';
-            BRANCHES.forEach(b => {
-                branchSelect.innerHTML += `<option value="${b}" ${b === unit.branch ? 'selected' : ''}>${b}</option>`;
-            });
-
+            branchSelect.replaceChildren();
+            BRANCHES.forEach(branch => branchSelect.add(new Option(branch, branch, false, branch === unit.branch)));
             document.getElementById('transfer-unit-modal').classList.remove('hidden');
         },
 
