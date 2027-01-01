@@ -647,6 +647,8 @@
           if (group) group.hidden = !mobile;
           input.required = mobile && input.id === 'unit-imei1';
         });
+        const serial = document.getElementById('unit-serial-number');
+        if (serial) serial.required = mobile;
         const chassis = document.getElementById('unit-chassis');
         const motor = document.getElementById('unit-motor');
         if (chassis) chassis.required = this.isMotorcycle;
