@@ -118,6 +118,7 @@ App.Sales = {
         },
 
         setUnitMode: function(mode) {
+            if (mode === 'direct' && window.BakryBusinessProfile?.isMotorcycle !== true) mode = 'select';
             this.unitMode = mode;
             const selectContainer = document.getElementById('sale-unit-select-container');
             const directContainer = document.getElementById('sale-unit-direct-container');
@@ -429,7 +430,10 @@ App.Sales = {
                 if (credit) { credit.innerHTML = ''; credit.classList.add('hidden'); }
             });
 
-            document.getElementById('sale-unit-select').innerHTML = '<option value="">-- اختر رقم الشاسيه والموتور المتاحين --</option>';
+            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true && !motorcycle;
+            const unitPlaceholder = motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : mobile ? '-- اختر الهاتف المتاح (Serial / IMEI) --' : '-- اختر الوحدة المتاحة --';
+            document.getElementById('sale-unit-select').innerHTML = `<option value="">${unitPlaceholder}</option>`;
             document.getElementById('selected-unit-details').innerHTML = '';
             document.getElementById('selected-unit-details').classList.add('hidden');
 
@@ -2757,7 +2761,10 @@ App.Sales = {
             }
 
             const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
-            const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true && !motorcycle;
+            const selectedProduct = allProducts.find(product => Number(product.id) === Number(unit.productId));
+            const selectedCategory = String(unit.businessCategory || selectedProduct?.businessCategory || selectedProduct?.category || (window.BakryBusinessProfile?.current?.activities?.length === 1 ? window.BakryBusinessProfile.current.activities[0] : '')).trim().toLowerCase();
+            const mobile = !motorcycle && selectedCategory === 'mobiles';
+            window.BakryBusinessProfile?.ensureEditSaleDeviceFields?.(selectedCategory);
             const chassisInput = document.getElementById('edit-sale-chassis');
             const motorInput = document.getElementById('edit-sale-motor');
             const imeiTwoInput = document.getElementById('edit-sale-imei2');
@@ -2772,7 +2779,7 @@ App.Sales = {
                 supplierSelect.value = String(unit.supplierId || productForSupplier?.supplierId || '');
             }
 
-            const prod = allProducts.find(p => p.id === unit.productId);
+            const prod = selectedProduct;
             const prodName = prod ? (prod.modelName || prod.brand || prod.productName || prod.name || '-') : '-';
             const detailRows = motorcycle
                 ? [['الشاسيه',unit.chassis],['الموتور',unit.motor]]
@@ -2815,12 +2822,15 @@ App.Sales = {
             if (!sale) return;
             const originalSaleDownpayment = Number(sale.downpayment) || 0;
             const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
-            const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true && !motorcycleActivity;
 
             const saleDate = document.getElementById('edit-sale-date').value;
             const salePrice = Number(document.getElementById('edit-sale-price').value) || 0;
             const notes = document.getElementById('edit-sale-general-notes').value.trim();
             const newUnitId = Number(document.getElementById('edit-sale-unit-select').value);
+            const selectedEditUnit = allUnits.find(unit => Number(unit.id) === newUnitId);
+            const selectedEditProduct = selectedEditUnit ? allProducts.find(product => Number(product.id) === Number(selectedEditUnit.productId)) : null;
+            const selectedEditCategory = String(selectedEditUnit?.businessCategory || selectedEditProduct?.businessCategory || selectedEditProduct?.category || (window.BakryBusinessProfile?.current?.activities?.length === 1 ? window.BakryBusinessProfile.current.activities[0] : '')).trim().toLowerCase();
+            const mobileActivity = !motorcycleActivity && selectedEditCategory === 'mobiles';
             const firstDeviceIdentity = (document.getElementById('edit-sale-chassis')?.value || '').trim();
             const secondDeviceIdentity = (document.getElementById('edit-sale-motor')?.value || '').trim();
             const newImei2 = mobileActivity ? (document.getElementById('edit-sale-imei2')?.value || '').replace(/\s+/g,'') : '';
