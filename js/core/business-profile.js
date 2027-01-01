@@ -319,7 +319,14 @@
     async saveFromSettings() {
       const activities = [...document.querySelectorAll('input[name="business-activity"]:checked')].map(input => input.value);
       const saleMode = document.getElementById('business-sale-mode')?.value || 'cashier';
-      await this.switchProfile({ activities, saleMode });
+      try {
+        await this.switchProfile({ activities, saleMode });
+      } catch (error) {
+        this._renderActiveSummary();
+        const message = error?.message || 'تعذر حفظ إعداد النشاط. لم يتم تغيير قاعدة البيانات الحالية.';
+        if (typeof window.App?.showToast === 'function') window.App.showToast(message, 'warning');
+        else window.alert(message);
+      }
     },
 
     async switchProfile(nextValue) {
@@ -369,14 +376,37 @@
       if (!bridge?.closeDatabase || !oldDatabaseName) {
         throw new Error('جسر SQLite لا يدعم إغلاق قاعدة النشاط بأمان؛ تم إلغاء التبديل مع الاحتفاظ بالقاعدة والنسخة الاحتياطية.');
       }
-      const closed = await bridge.closeDatabase(oldDatabaseName);
-      if (closed?.closed !== true && closed?.alreadyClosed !== true) {
-        throw new Error('تعذر إغلاق قاعدة النشاط السابق بعد النسخ الاحتياطي. تم إلغاء التبديل دون حذف أو نقل قاعدة البيانات.');
-      }
+
+      // Persist the requested profile before closing the source database. If the close
+      // fails, restore the exact prior preference so the still-open source DB remains
+      // the selected profile on this page and after any subsequent reload.
+      const previousStoredProfile = localStorage.getItem(STORAGE_KEY);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       } catch (_) {
-        throw new Error('تعذر حفظ إعداد النشاط محليًا. لم يتم تغيير قاعدة البيانات.');
+        throw new Error('تعذر حفظ إعداد النشاط محليًا. قاعدة النشاط الحالية ما زالت مفتوحة ولم يتم تبديلها.');
+      }
+
+      try {
+        const closed = await bridge.closeDatabase(oldDatabaseName);
+        if (closed?.closed !== true) {
+          throw new Error('لم يؤكد محرك SQLite إغلاق قاعدة النشاط الحالية؛ أُلغي التبديل.');
+        }
+      } catch (closeError) {
+        try {
+          if (previousStoredProfile === null) localStorage.removeItem(STORAGE_KEY);
+          else localStorage.setItem(STORAGE_KEY, previousStoredProfile);
+        } catch (rollbackError) {
+          console.error('تعذر استرجاع إعداد النشاط السابق بعد فشل الإغلاق:', rollbackError);
+        }
+        try {
+          if (typeof window.MotoDB._isDatabaseUsable === 'function' && !window.MotoDB._isDatabaseUsable()) {
+            await window.MotoDB.init();
+          }
+        } catch (reopenError) {
+          console.error('تعذر إعادة التحقق من قاعدة النشاط بعد فشل الإغلاق:', reopenError);
+        }
+        throw new Error(`تعذر إغلاق قاعدة النشاط السابق بعد النسخ الاحتياطي. تم استرجاع إعداد النشاط السابق ولم تُحذف أي قاعدة. ${closeError?.message || ''}`);
       }
       profile = next;
       window.location.reload();
