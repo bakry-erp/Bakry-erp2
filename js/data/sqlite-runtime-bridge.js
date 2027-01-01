@@ -66,7 +66,7 @@
     return detail;
   }
   function isWriteAction(action, payload = {}) {
-    if (String(payload.databaseName || '') !== 'bakry_erp_clean_local_v1.sqlite') return false;
+    if (!/^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,54})\.sqlite$/i.test(String(payload.databaseName || ''))) return false;
     if (['database-commit-batch', 'database-clear-operational-data', 'database-acknowledge-outbox', 'database-meta-lease', 'database-restore-sqlite-batched'].includes(action)) return true;
     if (action !== 'database-execute') return false;
     const writes = new Set(['add', 'put', 'delete', 'clear']);
@@ -383,7 +383,7 @@
         bridgeProtocol: workerInfo?.bridgeProtocol || clientStatus.bridgeProtocol || null,
         opfsSyncAccessHandle: (workerInfo?.opfsSyncAccessHandle ?? clientStatus.opfsSyncAccessHandle) === true,
         originLockHeld: mode === 'owner' && Boolean(lockHeld), liveWritesEnabled: online,
-        businessDatabaseOpen: online && dbName === 'bakry_erp_clean_local_v1.sqlite', operationalDatabaseName: online ? dbName : null,
+        businessDatabaseOpen: online && /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,54})\.sqlite$/i.test(String(dbName || '')), operationalDatabaseName: online ? dbName : null,
         sourceEngine: 'SQLite WASM/OPFS', engineVersion: workerInfo?.engineVersion || clientStatus.engineVersion || null,
         storageBackend: workerInfo?.storageBackend || clientStatus.storageBackend || null,
         storageBackends: workerInfo?.storageBackends || clientStatus.storageBackends || []
