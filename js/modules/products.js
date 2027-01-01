@@ -219,29 +219,35 @@ App.Products = {
             
             const id = document.getElementById('prod-id').value;
             const code = document.getElementById('prod-code').value;
-            const brand = document.getElementById('prod-brand').value.trim();
             const profile = window.BakryBusinessProfile;
             const motorcycle = profile?.isMotorcycle === true;
+            const businessCategory = document.getElementById('prod-business-category')?.value || profile?.current?.activities?.[0] || 'general';
+            const manufacturer = document.getElementById('prod-manufacturer')?.value.trim() || '';
+            const modelName = document.getElementById('prod-model-name')?.value.trim() || '';
+            const typedBrand = document.getElementById('prod-brand').value.trim();
+            const brand = typedBrand || (businessCategory === 'mobiles' ? `${manufacturer} ${modelName}`.trim() : modelName);
             const type = motorcycle ? (document.getElementById('prod-type')?.value || '') : '';
             const year = motorcycle ? (Number(document.getElementById('prod-year')?.value) || null) : null;
             const cc = motorcycle ? (document.getElementById('prod-cc')?.value.trim() || '') : '';
             const price = Number(document.getElementById('prod-price').value);
             const supplierId = Number(document.getElementById('prod-supplier-id').value) || null;
             const notes = document.getElementById('prod-notes').value.trim();
-            const businessCategory = document.getElementById('prod-business-category')?.value || profile?.current?.activities?.[0] || 'general';
-            const manufacturer = document.getElementById('prod-manufacturer')?.value.trim() || '';
-            const modelName = document.getElementById('prod-model-name')?.value.trim() || brand;
+            const savedModelName = modelName || brand;
             const storage = document.getElementById('prod-storage')?.value.trim() || '';
             const ram = document.getElementById('prod-ram')?.value.trim() || '';
             const screenSize = document.getElementById('prod-screen-size')?.value.trim() || '';
             const os = document.getElementById('prod-os')?.value.trim() || '';
-            if (businessCategory === 'mobiles' && (!manufacturer || !modelName)) {
+            if (!brand) {
+                alert('يرجى إدخال اسم المنتج أو الموديل.');
+                return;
+            }
+            if (businessCategory === 'mobiles' && (!manufacturer || !savedModelName)) {
                 alert('يرجى إدخال الشركة المصنعة واسم موديل الهاتف.');
                 return;
             }
             const prodObj = {
                 code, brand, type, year, cc, price, supplierId, notes,
-                businessCategory, manufacturer, modelName, storage, ram, screenSize, os
+                businessCategory, manufacturer, modelName: savedModelName, storage, ram, screenSize, os
             };
             if (id) prodObj.id = Number(id);
 
