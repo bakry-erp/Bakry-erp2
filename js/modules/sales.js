@@ -2447,6 +2447,26 @@ App.Sales = {
             }
             printStyle.innerHTML = '@media print { @page { size: A4 portrait; margin: 5mm 8mm 5mm 8mm; } }';
 
+            const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || '').trim().toLowerCase();
+            const isMotorcycleSale = saleCategory === 'motorcycles' || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const isMobileSale = saleCategory === 'mobiles';
+            const miniInvoiceCustomerName = cust?.name || sale.customerName || 'عميل نقدي';
+            const miniDetailsHtml = isMotorcycleSale ? `
+                <div>الماركة/النوع: <strong>${prod?.brand || 'موتوسيكل'} (${prod?.year || '-'})</strong></div>
+                <div>السعة: <strong>${prod?.cc || '-'} CC</strong></div>
+                <div>الشاسيه: <strong style="font-family:monospace;color:#0088cc;">${unit?.chassis || '-'}</strong></div>
+                <div>الموتور: <strong style="font-family:monospace;">${unit?.motor || '-'}</strong></div>
+                <div>اللون: <strong>${unit?.color || '-'}</strong></div>` : isMobileSale ? `
+                <div>الشركة المصنعة: <strong>${prod?.manufacturer || '-'}</strong></div>
+                <div>الموديل: <strong>${prod?.modelName || prod?.brand || sale.productName || '-'}</strong></div>
+                <div>Serial Number: <strong style="font-family:monospace;">${unit?.serialNumber || sale.serialNumber || '-'}</strong></div>
+                <div>IMEI 1: <strong style="font-family:monospace;">${unit?.imei1 || sale.imei1 || '-'}</strong></div>
+                <div>IMEI 2: <strong style="font-family:monospace;">${unit?.imei2 || sale.imei2 || '-'}</strong></div>
+                <div>اللون: <strong>${unit?.color || '-'}</strong></div>` : `
+                <div>المنتج: <strong>${prod?.modelName || prod?.brand || sale.productName || 'منتج'}</strong></div>
+                <div>كود المنتج: <strong>${prod?.code || sale.productCode || '-'}</strong></div>
+                <div>الرقم التسلسلي: <strong style="font-family:monospace;">${unit?.serialNumber || '-'}</strong></div>
+                <div>اللون: <strong>${unit?.color || '-'}</strong></div>`;
             const printBody = document.getElementById('receipt-print-body');
             
             printBody.innerHTML = `
@@ -2458,18 +2478,8 @@ App.Sales = {
                     </div>
 
                     <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
-                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">بيانات العميل المشتري:</h4>
-                        <div>الاسم: <strong>${cust ? cust.name : 'غير مسجل'}</strong></div>
-                        <div>الهاتف: <strong>${cust ? cust.phone : '-'}</strong></div>
-                    </div>
-
-                    <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
-                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">تفاصيل المركبة المباعة:</h4>
-                        <div>الماركة/النوع: <strong>${prod ? prod.brand : 'موتوسيكل'} (${prod ? prod.year : '-'})</strong></div>
-                        <div>السعة: <strong>${prod ? prod.cc : '-'} CC</strong></div>
-                        <div>الشاسيه: <strong style="font-family: monospace; color: #0088cc;">${unit ? unit.chassis : '-'}</strong></div>
-                        <div>الموتور: <strong style="font-family: monospace;">${unit ? unit.motor : '-'}</strong></div>
-                        <div>اللون: <strong>${unit ? unit.color : '-'}</strong></div>
+                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">${isMotorcycleSale ? 'تفاصيل المركبة المباعة:' : isMobileSale ? 'بيانات الهاتف المباع:' : 'بيانات المنتج المباع:'}</h4>
+                        ${miniDetailsHtml}
                     </div>
 
                     <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
