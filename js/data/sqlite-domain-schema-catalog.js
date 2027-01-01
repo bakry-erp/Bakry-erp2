@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const CURRENT_SCHEMA_VERSION = 8;
+  const CURRENT_SCHEMA_VERSION = 9;
   const NAME = /^[a-z][a-z0-9_]{1,63}$/;
   const MODULE_ID = /^[a-z][a-z0-9-]{1,63}$/;
   const MIGRATION_KEY = /^[a-z][a-z0-9-]{1,80}-v[0-9]+$/;
@@ -157,7 +157,7 @@
   }
 
   window.BakrySQLiteDomainSchemaCatalog = Object.freeze({
-    version: '3.1.0', currentSchemaVersion: CURRENT_SCHEMA_VERSION,
+    version: '3.2.0', currentSchemaVersion: CURRENT_SCHEMA_VERSION,
     hasStore, getStore, listStores, getRelationship, listRelationships,
     registerExtension, unregisterExtension, getExtension, isStoreInstalled
   });
