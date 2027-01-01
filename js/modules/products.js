@@ -27,35 +27,111 @@ App.Products = {
 
         prevModelsPage: function(){if(this.modelsCurrentPage>1){this.modelsCurrentPage--;this.renderModelsPage();}},
         nextModelsPage: function(){if(this.modelsCurrentPage<Math.ceil((this._filteredModels||[]).length/this.modelsPageSize)){this.modelsCurrentPage++;this.renderModelsPage();}},
-        renderModelsPage: function(){
-            const body=document.getElementById('models-table-body');if(!body)return;const rows=this._filteredModels||[];const total=rows.length,pages=Math.max(1,Math.ceil(total/this.modelsPageSize));this.modelsCurrentPage=Math.min(Math.max(1,this.modelsCurrentPage),pages);const start=(this.modelsCurrentPage-1)*this.modelsPageSize,items=rows.slice(start,start+this.modelsPageSize);body.replaceChildren();
-            items.forEach(p=>{const sup=allSuppliers.find(x=>Number(x.id)===Number(p.supplierId));const supName=sup?sup.name:'مورد غير معروف';const savedLocalBranch=(window.BakryTenantStorage?.get('motomax_local_branch')||'');const localBranch=BRANCHES.includes(savedLocalBranch)?savedLocalBranch:(BRANCHES[0]||'');const units=allUnits.filter(u=>Number(u.productId)===Number(p.id)&&(!localBranch||u.branch===localBranch));const available=units.filter(u=>u.status==='متاح').length;const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${p.code}</strong></td><td>${p.brand}</td><td>${p.year}</td><td>${p.cc}</td><td class="font-bold text-orange">${Number(p.price||0).toLocaleString('ar-EG')} ج.م</td><td><span class="text-xs text-muted">${supName}</span></td><td><strong>${available} متاح</strong> (من ${units.length})</td><td><span class="badge-status ${available>0?'success':'danger'}">${available>0?'متوفر بالمخزن':'غير متوفر (نافد)'}</span></td><td class="actions-col"><div class="action-buttons"><button class="btn btn-secondary btn-icon-only btn-edit-row" onclick="App.Products.openEditProductModal(${p.id})" title="تعديل الموديل" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Products.openModelCard(${p.id})" title="عرض تفاصيل المخزون"><i class="fa-solid fa-eye text-cyan"></i></button><button class="btn btn-danger btn-icon-only btn-delete-row" onclick="App.Products.deleteProduct(${p.id})" title="حذف الموديل" data-permission="write"><i class="fa-solid fa-trash"></i></button></div></td>`;body.appendChild(tr);});
-            const info=document.getElementById('models-pagination-info');if(info)info.textContent=total?`عرض ${start+1}-${Math.min(start+items.length,total)} من ${total} موديل — صفحة ${this.modelsCurrentPage} من ${pages}`:'عرض 0 من 0 موديل';const prev=document.getElementById('models-btn-prev'),next=document.getElementById('models-btn-next');if(prev)prev.disabled=this.modelsCurrentPage===1;if(next)next.disabled=this.modelsCurrentPage===pages;App.applyPermissions();
-        },
-        searchModels: async function() {
-            const term = document.getElementById('prod-search-term').value.trim().toLowerCase();
-            const tableBody = document.getElementById('models-table-body');
-            tableBody.innerHTML = '';
+        renderModelsPage: function() {
+            const body = document.getElementById('models-table-body');
+            if (!body) return;
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
+            const mobileActivity = profile?.hasActivity?.('mobiles') === true;
+            const activities = profile?.current?.activities || [];
+            const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            })[char]);
+            const rows = (this._filteredModels || []).filter(product => {
+                const category = String(product.businessCategory || product.category || '').trim().toLowerCase();
+                return category ? activities.includes(category) : motorcycle;
+            });
+            const total = rows.length;
+            const pages = Math.max(1, Math.ceil(total / this.modelsPageSize));
+            this.modelsCurrentPage = Math.min(Math.max(1, this.modelsCurrentPage), pages);
+            const start = (this.modelsCurrentPage - 1) * this.modelsPageSize;
+            const items = rows.slice(start, start + this.modelsPageSize);
+            body.replaceChildren();
 
-            let filtered = [...allProducts];
-            if (term) {
-                const productMotors = new Map();
-                for (const unit of (allUnits || [])) {
-                    const motor = String(unit.motor || '').toLowerCase();
-                    if (!motor) continue;
-                    const key = Number(unit.productId);
-                    const list = productMotors.get(key) || [];
-                    list.push(motor);
-                    productMotors.set(key, list);
-                }
-                filtered = filtered.filter(p =>
-                    String(p.code || '').toLowerCase().includes(term) ||
-                    String(p.brand || '').toLowerCase().includes(term) ||
-                    String(p.cc || '').toLowerCase().includes(term) ||
-                    (productMotors.get(Number(p.id)) || []).some(motor => motor.includes(term))
-                );
+            const table = body.closest('table');
+            const head = table?.querySelector('thead');
+            if (head) {
+                head.innerHTML = motorcycle
+                    ? '<tr><th>كود الموديل</th><th>الماركة / النوع</th><th>سنة الموديل</th><th>السعة (CC)</th><th>السعر الافتراضي</th><th>المورد المرتبط</th><th>الكمية المتاحة</th><th>حالة التوافر</th><th class="actions-col">إجراءات</th></tr>'
+                    : mobileActivity
+                        ? '<tr><th>كود المنتج</th><th>الشركة المصنعة</th><th>الموديل والمواصفات</th><th>السعر</th><th>المورد</th><th>المتاح</th><th>حالة التوافر</th><th class="actions-col">إجراءات</th></tr>'
+                        : '<tr><th>كود المنتج</th><th>اسم المنتج</th><th>الوصف والمواصفات</th><th>السعر</th><th>المورد</th><th>المتاح</th><th>حالة التوافر</th><th class="actions-col">إجراءات</th></tr>';
             }
 
+            items.forEach(product => {
+                const supplier = allSuppliers.find(row => Number(row.id) === Number(product.supplierId));
+                const supplierName = supplier?.name || '—';
+                const savedBranch = window.BakryTenantStorage?.get('motomax_local_branch') || '';
+                const localBranch = BRANCHES.includes(savedBranch) ? savedBranch : (BRANCHES[0] || '');
+                const units = allUnits.filter(unit => Number(unit.productId) === Number(product.id)
+                    && (!localBranch || unit.branch === localBranch));
+                const available = units.filter(unit => unit.status === 'متاح').length;
+                const specifications = motorcycle
+                    ? `${product.year || '—'} — ${product.cc || '—'}`
+                    : mobileActivity
+                        ? [product.storage, product.ram, product.screenSize, product.os].filter(Boolean).join(' • ') || '—'
+                        : String(product.notes || '—');
+                const name = mobileActivity
+                    ? (product.modelName || product.brand || '—')
+                    : (product.brand || product.productName || '—');
+                const tr = document.createElement('tr');
+                const detailCells = motorcycle
+                    ? `<td>${escape(product.brand)}</td><td>${escape(product.year || '—')}</td><td>${escape(product.cc || '—')}</td>`
+                    : mobileActivity
+                        ? `<td>${escape(product.manufacturer || '—')}</td><td><strong>${escape(name)}</strong><small class="d-block text-muted">${escape(specifications)}</small></td>`
+                        : `<td><strong>${escape(name)}</strong></td><td>${escape(specifications)}</td>`;
+                tr.innerHTML = `
+                    <td><strong>${escape(product.code || '—')}</strong></td>
+                    ${detailCells}
+                    <td class="font-bold text-orange">${Number(product.price || 0).toLocaleString('ar-EG')} ج.م</td>
+                    <td><span class="text-xs text-muted">${escape(supplierName)}</span></td>
+                    <td><strong>${available} متاح</strong> (من ${units.length})</td>
+                    <td><span class="badge-status ${available > 0 ? 'success' : 'danger'}">${available > 0 ? 'متوفر بالمخزن' : 'غير متوفر (نافد)'}</span></td>
+                    <td class="actions-col"><div class="action-buttons">
+                        <button class="btn btn-secondary btn-icon-only btn-edit-row" onclick="App.Products.openEditProductModal(${Number(product.id)})" title="تعديل المنتج" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button>
+                        <button class="btn btn-secondary btn-icon-only" onclick="App.Products.openModelCard(${Number(product.id)})" title="عرض تفاصيل المخزون"><i class="fa-solid fa-eye text-cyan"></i></button>
+                        <button class="btn btn-danger btn-icon-only btn-delete-row" onclick="App.Products.deleteProduct(${Number(product.id)})" title="حذف المنتج" data-permission="write"><i class="fa-solid fa-trash"></i></button>
+                    </div></td>`;
+                body.appendChild(tr);
+            });
+            const info = document.getElementById('models-pagination-info');
+            if (info) info.textContent = total
+                ? `عرض ${start + 1}-${Math.min(start + items.length, total)} من ${total} ${motorcycle ? 'موديل' : 'منتج'} — صفحة ${this.modelsCurrentPage} من ${pages}`
+                : `عرض 0 من 0 ${motorcycle ? 'موديل' : 'منتج'}`;
+            const previous = document.getElementById('models-btn-prev');
+            const next = document.getElementById('models-btn-next');
+            if (previous) previous.disabled = this.modelsCurrentPage === 1;
+            if (next) next.disabled = this.modelsCurrentPage === pages;
+            App.applyPermissions();
+        },
+
+        searchModels: async function() {
+            const term = String(document.getElementById('prod-search-term')?.value || '').trim().toLowerCase();
+            const profile = window.BakryBusinessProfile;
+            const activities = profile?.current?.activities || [];
+            const motorcycle = profile?.isMotorcycle === true;
+            let filtered = (allProducts || []).filter(product => {
+                const category = String(product.businessCategory || product.category || '').trim().toLowerCase();
+                return category ? activities.includes(category) : motorcycle;
+            });
+            if (term) {
+                const unitTextByProduct = new Map();
+                for (const unit of (allUnits || [])) {
+                    const key = Number(unit.productId);
+                    const values = [
+                        unit.serialNumber, unit.imei1, unit.imei2,
+                        motorcycle ? unit.chassis : '', motorcycle ? unit.motor : ''
+                    ].filter(Boolean).join(' ').toLowerCase();
+                    if (!values) continue;
+                    unitTextByProduct.set(key, [unitTextByProduct.get(key) || '', values].join(' '));
+                }
+                filtered = filtered.filter(product => [
+                    product.code, product.brand, product.productName, product.manufacturer,
+                    product.modelName, product.storage, product.ram, product.screenSize, product.os,
+                    motorcycle ? product.type : '', motorcycle ? product.year : '', motorcycle ? product.cc : '',
+                    product.notes, unitTextByProduct.get(Number(product.id))
+                ].filter(Boolean).join(' ').toLowerCase().includes(term));
+            }
             this._filteredModels = filtered;
             this.modelsCurrentPage = 1;
             this.renderModelsPage();
