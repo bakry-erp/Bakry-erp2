@@ -449,10 +449,40 @@
         if (notes?.parentNode) notes.parentNode.insertBefore(mobile, notes);
         else brandGroup.parentNode?.insertBefore(mobile, categoryHost.nextSibling);
       }
+      let catalogHost = form.querySelector('#mobile-model-catalog-wrap');
+      if (!catalogHost) {
+        catalogHost = document.createElement('div');
+        catalogHost.id = 'mobile-model-catalog-wrap';
+        catalogHost.className = 'form-group col-span-2';
+        catalogHost.innerHTML = '<label for="mobile-model-catalog-select">اختيار موديل جاهز من المكتبة (أو اتركه للإدخال اليدوي)</label><select id="mobile-model-catalog-select" class="form-control"><option value="">إدخال يدوي / موديل غير موجود</option></select><small class="text-muted">المكتبة محلية وقابلة للتعديل، ويمكن إضافة أي موديل يدويًا.</small>';
+        mobile.parentNode?.insertBefore(catalogHost, mobile);
+      }
+      const catalogSelect = catalogHost.querySelector('#mobile-model-catalog-select');
+      if (catalogSelect && catalogSelect.dataset.catalogLoaded !== '1') {
+        const catalog = window.BakryMobileModelCatalog;
+        const models = catalog?.list?.() || [];
+        const manufacturers = [...new Set(models.map(item => item.manufacturer))];
+        manufacturers.forEach(manufacturer => {
+          const group = document.createElement('optgroup');
+          group.label = manufacturer;
+          models.filter(item => item.manufacturer === manufacturer).forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = item.modelName;
+            group.append(option);
+          });
+          catalogSelect.append(group);
+        });
+        catalogSelect.dataset.catalogLoaded = '1';
+        catalogSelect.addEventListener('change', () => {
+          if (catalogSelect.value) catalog?.applyToForm?.(catalogSelect.value, form);
+        });
+      }
       const updateMobileModelFields = () => {
         const selectedCategory = categorySelect?.value || profile.activities[0] || '';
         const isMobileModel = selectedCategory === 'mobiles' && !this.isMotorcycle;
         mobile.hidden = !isMobileModel;
+        catalogHost.hidden = !isMobileModel;
         mobile.setAttribute('aria-hidden', mobile.hidden ? 'true' : 'false');
         ['prod-manufacturer','prod-model-name'].forEach(id => {
           const input = document.getElementById(id);
