@@ -979,8 +979,25 @@ App.Sales = {
                     } else {
                         const preProduct = allProducts.find(product => Number(product.id) === Number(preUnit.productId));
                         const category = String(preProduct?.businessCategory || preProduct?.category || preUnit.businessCategory || '').toLowerCase();
-                        if (category === 'mobiles' && !/^\d{15}$/.test(String(preUnit.imei1 || ''))) {
-                            rejectBeforeSave('جهاز الهاتف المختار لا يحمل IMEI 1 صحيحًا. أكمل بيانات الجهاز قبل البيع.'); return;
+                        if (category === 'mobiles' && !String(preUnit.serialNumber || '').trim()) {
+                            rejectBeforeSave('جهاز الهاتف المختار لا يحمل الرقم التسلسلي. أكمل بيانات الجهاز قبل البيع.'); return;
+                        }
+                        const validImei = value => {
+                            const digits = String(value || '');
+                            if (!/^\d{15}$/.test(digits)) return false;
+                            let sum = 0;
+                            for (let index = digits.length - 1, parity = 0; index >= 0; index--, parity++) {
+                                let digit = Number(digits[index]);
+                                if (parity % 2 === 1) { digit *= 2; if (digit > 9) digit -= 9; }
+                                sum += digit;
+                            }
+                            return sum % 10 === 0;
+                        };
+                        if (category === 'mobiles' && !validImei(preUnit.imei1)) {
+                            rejectBeforeSave('الهاتف المختار لا يحمل IMEI 1 صالحًا. أكمل بيانات الجهاز قبل البيع.'); return;
+                        }
+                        if (category === 'mobiles' && preUnit.imei2 && !validImei(preUnit.imei2)) {
+                            rejectBeforeSave('IMEI 2 المسجل للهاتف غير صالح؛ راجع بيانات الجهاز قبل البيع.'); return;
                         }
                     }
                 }
