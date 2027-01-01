@@ -178,13 +178,20 @@
       if (quickLookup) quickLookup.hidden = true;
       const directAction = document.querySelector('#sale-unit-select-container .sale-unit-direct-action');
       if (directAction) directAction.hidden = true;
-      const exactBikeHeaders = /^(?:رقم الشاسيه(?:\s*\(.*\))?|رقم الموتور(?:\s*\(.*\))?|الموتور|الشاسيه|الدراجة المبيعة)$/i;
+      const exactBikeHeaders = /^(?:رقم الشاسيه(?:\s*\(.*\))?|رقم الموتور(?:\s*\(.*\))?|الموتور|الشاسيه|الدراجة المبيعة|موديل الدراجة)$/i;
       document.querySelectorAll('th, label, h1, h2, h3').forEach(element => {
         const text = String(element.textContent || '').replace(/\s+/g, ' ').trim();
-        if (exactBikeHeaders.test(text) || /الدراجات النارية|موديل الدراجة|بيانات المركبة|الشاسيه والموتور/i.test(text)) {
-          const target = element.closest('.form-group, .card, .page-title-row, .details-section, .table-responsive') || element;
+        if (exactBikeHeaders.test(text) || /الدراجات النارية|بيانات المركبة المباعة|تفاصيل المركبة المباعة|الشاسيه والموتور/i.test(text)) {
+          const target = element.closest('.form-group, .details-section, .table-responsive') || element;
           this._hideElement(target);
         }
+      });
+      ['batch-unit-modal', 'unified-inventory-modal'].forEach(id => {
+        const modal = document.getElementById(id);
+        if (modal) modal.hidden = true;
+      });
+      document.querySelectorAll('[onclick*="openBatchAddModal"], [onclick*="openUnifiedAddModal"]').forEach(button => {
+        button.hidden = true;
       });
       document.querySelectorAll('input[placeholder], input[id], select[id]').forEach(element => {
         const value = `${element.id || ''} ${element.placeholder || ''}`;
