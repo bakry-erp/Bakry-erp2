@@ -1358,10 +1358,13 @@ App.Sales = {
                     salePrice: salePrice,
                     saleDate: dateStr,
                     notes: document.getElementById('sale-general-notes').value.trim(),
-                    traffic_letter_status: 'pending',
-                    traffic_letter_date: '',
-                    traffic_letter_notes: ''
                 };
+
+                if (isMotorcycleActivity) {
+                    invoiceObj.traffic_letter_status = 'pending';
+                    invoiceObj.traffic_letter_date = '';
+                    invoiceObj.traffic_letter_notes = '';
+                }
 
                 if (type === 'installment') {
                     const downpayment = window.BakryInstallmentEngine.roundMoney(Number(document.getElementById('sale-downpayment').value) || 0);
