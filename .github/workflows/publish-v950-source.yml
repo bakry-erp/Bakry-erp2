@@ -26,6 +26,17 @@ jobs:
       RELEASE_TAG: V9.5.0-R6.8-HF68
       RELEASE_TITLE: "Bakry ERP 2 V9.5.0 R6.8 HF68"
     steps:
+      - name: Configure SHA-256 Git object format before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global init.defaultObjectFormat sha256
+          probe="$(mktemp -d)"
+          git init --bare "$probe/repo" >/dev/null
+          format="$(git -C "$probe/repo" rev-parse --show-object-format)"
+          rm -rf "$probe"
+          test "$format" = "sha256" || { echo "This runner cannot initialize SHA-256 Git repositories." >&2; exit 1; }
+
       - name: Checkout the exact current main source
         uses: actions/checkout@v4
         with:
