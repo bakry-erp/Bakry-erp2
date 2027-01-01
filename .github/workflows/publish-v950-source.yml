@@ -26,35 +26,53 @@ jobs:
       RELEASE_TAG: V9.5.0-R6.8-HF68
       RELEASE_TITLE: "Bakry ERP 2 V9.5.0 R6.8 HF68"
     steps:
-      - name: Configure SHA-256 Git object format before checkout
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config --global init.defaultObjectFormat sha256
-          probe="$(mktemp -d)"
-          git init --bare "$probe/repo" >/dev/null
-          format="$(git -C "$probe/repo" rev-parse --show-object-format)"
-          rm -rf "$probe"
-          test "$format" = "sha256" || { echo "This runner cannot initialize SHA-256 Git repositories." >&2; exit 1; }
-
-      - name: Checkout the exact current main source
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: Verify the release identity and source state
+      - name: Download the exact main source without Git SHA-1 checkout
         id: source
         shell: bash
         run: |
           set -euo pipefail
-          TARGET_SHA="$(git rev-parse HEAD)"
-          git fetch origin main --quiet
-          REMOTE_MAIN="$(git rev-parse origin/main)"
-          if [[ "$TARGET_SHA" != "$REMOTE_MAIN" ]]; then
-            echo "main moved during source checkout; refusing to publish a stale source archive." >&2
+          TARGET_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ -z "$TARGET_SHA" || "$TARGET_SHA" == "null" ]]; then
+            echo "Could not resolve the current main commit." >&2
             exit 1
           fi
+          ARCHIVE="$RUNNER_TEMP/bakry-v950-source.tar.gz"
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$TARGET_SHA" \
+            --output "$ARCHIVE"
+          if [[ ! -s "$ARCHIVE" ]]; then
+            echo "GitHub returned an empty source archive." >&2
+            exit 1
+          fi
+          tar -xzf "$ARCHIVE" -C "$GITHUB_WORKSPACE" --strip-components=1
+          for required in index.html release.json desktop/main.py database/sqlite/schema-migrations.json tools/build_project_archive.py; do
+            if [[ ! -f "$GITHUB_WORKSPACE/$required" ]]; then
+              echo "Source archive is missing: $required" >&2
+              exit 1
+            fi
+          done
+          CURRENT_MAIN="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$CURRENT_MAIN" != "$TARGET_SHA" ]]; then
+            echo "main moved while the source archive was downloaded; refusing a stale release." >&2
+            exit 1
+          fi
+          cd "$GITHUB_WORKSPACE"
+          git init --quiet
+          git add -A
+          git -c user.name="Bakry ERP CI" -c user.email="ci@users.noreply.github.com" commit --quiet --allow-empty -m "CI source archive snapshot"
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+          echo "Downloaded exact main source $TARGET_SHA and indexed it for the project packager."
+
+      - name: Verify release identity and identify matching Windows build commits
+        id: identity
+        shell: bash
+        env:
+          TARGET_SHA: ${{ steps.source.outputs.target_sha }}
+        run: |
+          set -euo pipefail
           python - <<'PY'
           import json
           from pathlib import Path
@@ -71,24 +89,23 @@ jobs:
           print("V9.5.0 R6.8 HF68 release identity verified.")
           PY
           node scripts/release/prepare-release-manifest.mjs --check
-          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
-          MODERN_SHA="$(git log -1 --format=%H "$TARGET_SHA" -- .github/workflows/build-windows-exe.yml)"
-          WIN7_SHA="$(git log -1 --format=%H "$TARGET_SHA" -- .github/workflows/build-windows7-exe.yml)"
-          if [[ -z "$MODERN_SHA" || -z "$WIN7_SHA" ]]; then
-            echo "Could not identify both verified Windows build source commits." >&2
+
+          MODERN_SHA="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build-windows-exe.yml --branch main --limit 30 --json headSha,event,createdAt --jq '[.[] | select(.event == "push")] | sort_by(.createdAt) | last | .headSha // empty')"
+          if [[ -z "$MODERN_SHA" || "$MODERN_SHA" == "null" ]]; then
+            echo "Could not identify the latest Windows 10/11 build commit." >&2
             exit 1
           fi
-          if ! git merge-base --is-ancestor "$MODERN_SHA" "$TARGET_SHA" || ! git merge-base --is-ancestor "$WIN7_SHA" "$TARGET_SHA"; then
-            echo "Windows build commits are not ancestors of the selected source." >&2
-            exit 1
-          fi
-          if ! git diff --quiet "$MODERN_SHA" "$TARGET_SHA" -- . ':!.github/workflows/build-windows7-exe.yml'; then
-            echo "Application source changed after the Windows 10/11 build; refusing to combine different builds." >&2
+          COMPARE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/compare/$MODERN_SHA...$TARGET_SHA")"
+          CHANGED_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON")"
+          if [[ "$CHANGED_FILES" != ".github/workflows/build-windows7-exe.yml" ]]; then
+            echo "The source changed after the Windows 10/11 build; refusing to mix binaries from different application sources." >&2
+            printf '%s\n' "$CHANGED_FILES" >&2
             exit 1
           fi
           echo "modern_sha=$MODERN_SHA" >> "$GITHUB_OUTPUT"
-          echo "win7_sha=$WIN7_SHA" >> "$GITHUB_OUTPUT"
-          echo "Selected main source: $TARGET_SHA"
+          echo "win7_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+          echo "Modern build source: $MODERN_SHA"
+          echo "Windows 7 build source: $TARGET_SHA"
 
       - name: Wait for Offline Validation on the exact main source
         shell: bash
@@ -117,11 +134,11 @@ jobs:
           echo "Timed out waiting for Offline Validation on $TARGET_SHA." >&2
           exit 1
 
-      - name: Wait for both successful Windows installer builds
+      - name: Wait for successful Windows 10/11 and Windows 7 builds
         shell: bash
         env:
-          MODERN_SHA: ${{ steps.source.outputs.modern_sha }}
-          WIN7_SHA: ${{ steps.source.outputs.win7_sha }}
+          MODERN_SHA: ${{ steps.identity.outputs.modern_sha }}
+          WIN7_SHA: ${{ steps.identity.outputs.win7_sha }}
         run: |
           set -euo pipefail
           wait_for_build() {
@@ -150,10 +167,10 @@ jobs:
             echo "Timed out waiting for $workflow at $sha." >&2
             return 1
           }
-          wait_for_build .github/workflows/build-windows-exe.yml "$MODERN_SHA"
-          wait_for_build .github/workflows/build-windows7-exe.yml "$WIN7_SHA"
+          wait_for_build build-windows-exe.yml "$MODERN_SHA"
+          wait_for_build build-windows7-exe.yml "$WIN7_SHA"
 
-      - name: Wait for all four installer packages in the GitHub Release
+      - name: Wait for all sixteen Windows installer assets
         shell: bash
         run: |
           set -euo pipefail
