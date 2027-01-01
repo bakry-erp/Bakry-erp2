@@ -431,8 +431,21 @@
         if (notes?.parentNode) notes.parentNode.insertBefore(mobile, notes);
         else brandGroup.parentNode?.insertBefore(mobile, categoryHost.nextSibling);
       }
-      mobile.hidden = !this.hasActivity('mobiles') || this.isMotorcycle;
-      mobile.setAttribute('aria-hidden', mobile.hidden ? 'true' : 'false');
+      const updateMobileModelFields = () => {
+        const selectedCategory = categorySelect?.value || profile.activities[0] || '';
+        const isMobileModel = selectedCategory === 'mobiles' && !this.isMotorcycle;
+        mobile.hidden = !isMobileModel;
+        mobile.setAttribute('aria-hidden', mobile.hidden ? 'true' : 'false');
+        ['prod-manufacturer','prod-model-name'].forEach(id => {
+          const input = document.getElementById(id);
+          if (input) input.required = isMobileModel;
+        });
+      };
+      if (categorySelect && categorySelect.dataset.mobileFieldsBound !== '1') {
+        categorySelect.addEventListener('change', updateMobileModelFields);
+        categorySelect.dataset.mobileFieldsBound = '1';
+      }
+      updateMobileModelFields();
     },
     ensureMobileUnitFields() {
       const form = document.getElementById('unit-form');
