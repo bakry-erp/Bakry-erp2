@@ -3153,15 +3153,21 @@ App.Sales = {
             }
 
             try {
-                const unitToEdit = await MotoDB.getById('units', newUnitId);
-                if (!unitToEdit) throw new Error('القطعة المختارة غير موجودة بالمخزون.');
+                const unitToEdit = quantityInvoice ? null : await MotoDB.getById('units', newUnitId);
+                if (!quantityInvoice && !unitToEdit) throw new Error('القطعة المختارة غير موجودة بالمخزون.');
                 const stagedUnitUpdates = [];
-                const supplierValue = document.getElementById('edit-sale-unit-supplier')?.value || '';
+                const supplierValue = quantityInvoice ? '' : (document.getElementById('edit-sale-unit-supplier')?.value || '');
                 const selectedSupplierId = supplierValue ? Number(supplierValue) : null;
                 if (selectedSupplierId && !(await MotoDB.getById('suppliers', selectedSupplierId))) throw new Error('المورد المحدد لم يعد موجودًا؛ أعد فتح الفاتورة.');
+                if (quantityInvoice) {
+                    // Quantity invoices are tied to products, not physical stock-unit rows.
+                    // Keep productId and quantity unchanged; edits here affect contract/financial fields only.
+                    sale.unitId = null;
+                } else {
+                    sale.unitCreatedFromSale = unitToEdit.createdFromSale === true;
+                }
                 // Keep the individual stock unit identity independent for the selected activity.
-                sale.unitCreatedFromSale = unitToEdit.createdFromSale === true;
-                if (motorcycleActivity) {
+                if (!quantityInvoice && motorcycleActivity) {
                     unitToEdit.chassisKey = newChassis;
                     unitToEdit.chassis = newChassis;
                     unitToEdit.chassisNo = newChassis;
@@ -3174,7 +3180,7 @@ App.Sales = {
                     delete unitToEdit.imei1;
                     delete unitToEdit.imei2;
                     delete unitToEdit.referenceNumber;
-                } else {
+                } else if (!quantityInvoice) {
                     ['chassisKey','chassis','chassisNo','chassis_key','motorKey','motor','engineNo','motor_key'].forEach(key => delete unitToEdit[key]);
                     unitToEdit.serialNumber = newSerialNumber;
                     if (mobileActivity) {
@@ -3187,11 +3193,13 @@ App.Sales = {
                         delete unitToEdit.imei2;
                     }
                 }
-                unitToEdit.color = newColor;
-                unitToEdit.supplierId = selectedSupplierId;
-                if (duplicateSerialUnits.length) unitToEdit.legacySerialCollision = true;
-                stagedUnitUpdates.push({ store: 'units', row: unitToEdit, expectedCloudRevision: Number(unitToEdit._cloudRevision || 0) });
-                const cachedEditedUnit = allUnits.find(u => Number(u.id) === newUnitId);
+                if (!quantityInvoice) {
+                    unitToEdit.color = newColor;
+                    unitToEdit.supplierId = selectedSupplierId;
+                    if (duplicateSerialUnits.length) unitToEdit.legacySerialCollision = true;
+                    stagedUnitUpdates.push({ store: 'units', row: unitToEdit, expectedCloudRevision: Number(unitToEdit._cloudRevision || 0) });
+                }
+                const cachedEditedUnit = quantityInvoice ? null : allUnits.find(u => Number(u.id) === newUnitId);
 
                 sale.saleDate = saleDate;
                 sale.notes = notes;
@@ -3205,9 +3213,9 @@ App.Sales = {
 
                 // Handle unit / product changes
                 const oldUnitId = sale.unitId;
-                const isUnitChanged = oldUnitId !== newUnitId;
+                const isUnitChanged = quantityInvoice ? false : Number(oldUnitId || 0) !== newUnitId;
 
-                if (isUnitChanged) {
+                if (!quantityInvoice && isUnitChanged) {
                     // 1. Release old unit back to inventory
                     if (oldUnitId) {
                         const oldUnit = await MotoDB.getById('units', oldUnitId);
@@ -3229,8 +3237,8 @@ App.Sales = {
                     if (newProduct) {
                         sale.originalPrice = newProduct.price;
                     }
-                } else {
-                    // Update current unit's soldPrice and soldDate
+                } else if (!quantityInvoice) {
+                    // Update current physical unit's soldPrice and soldDate.
                     const currentUnit = { ...unitToEdit, soldPrice: salePrice, soldDate: saleDate };
                     const stagedIndex = stagedUnitUpdates.findIndex(item => Number(item.row.id) === Number(currentUnit.id));
                     if (stagedIndex >= 0) stagedUnitUpdates[stagedIndex] = { store: 'units', row: currentUnit, expectedCloudRevision: Number(currentUnit._cloudRevision || 0) };
@@ -3350,14 +3358,18 @@ App.Sales = {
                     }
                 }
                 const txs = await MotoDB.getAll('transactions');
-                const saleUnitForDesc = stagedUnitUpdates.find(item => Number(item.row.id) === Number(sale.unitId))?.row || await MotoDB.getById('units', sale.unitId);
-                const unitProduct = saleUnitForDesc ? await MotoDB.getById('products', saleUnitForDesc.productId) : null;
-                const supplierForDesc = saleUnitForDesc?.supplierId ? await MotoDB.getById('suppliers', saleUnitForDesc.supplierId) : null;
-                sale.businessCategory = saleUnitForDesc?.businessCategory || unitProduct?.businessCategory || unitProduct?.category || window.BakryBusinessProfile?.current?.activities?.[0] || 'general';
-                sale.productName = unitProduct?.modelName || unitProduct?.brand || unitProduct?.productName || 'منتج';
-                sale.productCode = unitProduct?.code || '';
-                sale.productManufacturer = unitProduct?.manufacturer || '';
-                sale.productModel = unitProduct?.modelName || unitProduct?.brand || '';
+                const saleUnitForDesc = quantityInvoice ? null : (stagedUnitUpdates.find(item => Number(item.row.id) === Number(sale.unitId))?.row || await MotoDB.getById('units', sale.unitId));
+                const resolvedProductId = Number(sale.productId || saleUnitForDesc?.productId || 0);
+                const unitProduct = resolvedProductId
+                    ? (allProducts.find(item => Number(item.id) === resolvedProductId) || await MotoDB.getById('products', resolvedProductId))
+                    : null;
+                const supplierIdForDesc = saleUnitForDesc?.supplierId || unitProduct?.supplierId;
+                const supplierForDesc = supplierIdForDesc ? await MotoDB.getById('suppliers', supplierIdForDesc) : null;
+                sale.businessCategory = sale.businessCategory || saleUnitForDesc?.businessCategory || unitProduct?.businessCategory || unitProduct?.category || window.BakryBusinessProfile?.current?.activities?.[0] || 'general';
+                sale.productName = unitProduct?.modelName || unitProduct?.brand || unitProduct?.productName || sale.productName || 'منتج';
+                sale.productCode = unitProduct?.code || sale.productCode || '';
+                sale.productManufacturer = unitProduct?.manufacturer || sale.productManufacturer || '';
+                sale.productModel = unitProduct?.modelName || unitProduct?.brand || sale.productModel || '';
                 if (mobileActivity) {
                     sale.serialNumber = saleUnitForDesc?.serialNumber || newSerialNumber;
                     sale.imei1 = saleUnitForDesc?.imei1 || newImei1;
@@ -3373,8 +3385,10 @@ App.Sales = {
                     delete sale.imei2;
                     delete sale.referenceNumber;
                 }
-                const priorUnitForDesc = allUnits.find(item => Number(item.id) === Number(sale.unitId));
-                const priorProductForDesc = priorUnitForDesc ? await MotoDB.getById('products', priorUnitForDesc.productId) : null;
+                const priorUnitForDesc = quantityInvoice ? null : allUnits.find(item => Number(item.id) === Number(sale.unitId));
+                const priorProductForDesc = priorUnitForDesc
+                    ? await MotoDB.getById('products', priorUnitForDesc.productId)
+                    : (resolvedProductId ? unitProduct : null);
                 const paymentMethod = document.getElementById('edit-sale-payment-method')?.value || 'نقدي';
                 const additionalTransactions = [];
                 if (sale.type === 'installment' && window.BakryInstallmentEngine.toMinor(originalSaleDownpayment) !== window.BakryInstallmentEngine.toMinor(sale.downpayment || 0)) {
@@ -3445,11 +3459,13 @@ App.Sales = {
                 const linkedMap = new Map();
                 for (const item of linkedUpdates) linkedMap.set(`${item.store}:${Number(item.row.id)}`, item);
                 const atomicExtras = [...linkedMap.values()];
-                const identitySummary = motorcycleActivity
-                    ? [`الشاسيه: ${saleUnitForDesc?.chassis || ''}`, `الموتور: ${saleUnitForDesc?.motor || ''}`]
-                    : mobileActivity
-                        ? [`Serial: ${saleUnitForDesc?.serialNumber || ''}`, `IMEI 1: ${saleUnitForDesc?.imei1 || ''}`, `IMEI 2: ${saleUnitForDesc?.imei2 || ''}`]
-                        : [`معرّف الوحدة: ${saleUnitForDesc?.serialNumber || saleUnitForDesc?.referenceNumber || ''}`];
+                const identitySummary = quantityInvoice
+                    ? [`الصنف: ${sale.productName || 'منتج'}`, `الكمية الثابتة: ${sale.quantity}`]
+                    : motorcycleActivity
+                        ? [`الشاسيه: ${saleUnitForDesc?.chassis || ''}`, `الموتور: ${saleUnitForDesc?.motor || ''}`]
+                        : mobileActivity
+                            ? [`Serial: ${saleUnitForDesc?.serialNumber || ''}`, `IMEI 1: ${saleUnitForDesc?.imei1 || ''}`, `IMEI 2: ${saleUnitForDesc?.imei2 || ''}`]
+                            : [`معرّف الوحدة: ${saleUnitForDesc?.serialNumber || saleUnitForDesc?.referenceNumber || ''}`];
                 const changedFields = [
                     `تاريخ البيع: ${saleDate}`, `قيمة الفاتورة: ${salePrice.toLocaleString('ar-EG')} ج.م`,
                     `العميل: ${selectedCustomer.name}`, ...identitySummary,
