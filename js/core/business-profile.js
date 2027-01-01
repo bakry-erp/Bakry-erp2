@@ -431,6 +431,8 @@
           this._hideElement(group);
         }
       });
+      const supplierField = document.getElementById('prod-supplier-id');
+      if (supplierField) supplierField.required = this.isMotorcycle;
       let mobile = form.querySelector('#mobile-product-model-fields');
       if (!mobile) {
         mobile = document.createElement('div');
@@ -478,16 +480,26 @@
           <div class="form-group"><label for="unit-imei2">IMEI 2</label><input id="unit-imei2" type="text" maxlength="24" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2 (اختياري)"></div>`;
         colorGroup.parentNode?.insertBefore(host, colorGroup.nextSibling);
       }
-      const mobile = this.hasActivity('mobiles') && !this.isMotorcycle;
-      host.hidden = false;
-      host.querySelectorAll('#unit-imei1, #unit-imei2').forEach(input => {
-        const group = input.closest('.form-group');
-        if (group) group.hidden = !mobile;
-      });
-      const chassis = document.getElementById('unit-chassis');
-      const motor = document.getElementById('unit-motor');
-      if (chassis) chassis.required = this.isMotorcycle;
-      if (motor) motor.required = this.isMotorcycle;
+      const select = document.getElementById('unit-prod-id');
+      const update = () => {
+        const selectedCategory = String(select?.selectedOptions?.[0]?.dataset?.businessCategory || '').toLowerCase();
+        const mobile = !this.isMotorcycle && selectedCategory === 'mobiles';
+        host.hidden = false;
+        host.querySelectorAll('#unit-imei1, #unit-imei2').forEach(input => {
+          const group = input.closest('.form-group');
+          if (group) group.hidden = !mobile;
+          input.required = mobile && input.id === 'unit-imei1';
+        });
+        const chassis = document.getElementById('unit-chassis');
+        const motor = document.getElementById('unit-motor');
+        if (chassis) chassis.required = this.isMotorcycle;
+        if (motor) motor.required = this.isMotorcycle;
+      };
+      if (select && select.dataset.mobileIdentifierBound !== '1') {
+        select.addEventListener('change', update);
+        select.dataset.mobileIdentifierBound = '1';
+      }
+      update();
       host.setAttribute('aria-label', 'الرقم التسلسلي وأرقام تعريف الجهاز');
     },
     renderCashierPage() {
