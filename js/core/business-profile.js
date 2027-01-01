@@ -138,6 +138,12 @@
       const cashierPage = document.getElementById('cashier-page');
       if (cashierMenu) cashierMenu.hidden = !this.isCashier;
       if (cashierPage) cashierPage.hidden = !this.isCashier;
+      const saleTitle = document.querySelector('#sales-page .page-title-row h1');
+      if (saleTitle) this._setText(saleTitle, this.isMotorcycle ? 'إدارة المبيعات والفواتير' : 'المبيعات والعقود والفواتير');
+      const saleProduct = document.getElementById('sale-product-select');
+      if (saleProduct?.options?.length) saleProduct.options[0].textContent = this.isMotorcycle ? '-- اختر موديل الدراجة النارية --' : '-- اختر المنتج / موديل الجهاز --';
+      const saleUnit = document.getElementById('sale-unit-select');
+      if (saleUnit?.options?.length) saleUnit.options[0].textContent = this.isMotorcycle ? '-- اختر الشاسيه المتاح --' : (this.hasActivity('mobiles') ? '-- اختر الهاتف المتاح (Serial / IMEI) --' : '-- اختر الوحدة المتاحة --');
       const menuProducts = document.querySelector('.menu-item[data-tab="products"] span');
       this._setText(menuProducts, 'المنتجات والمخزون');
       const unitsTab = document.querySelector('#products-page [data-subtab="units"]');
