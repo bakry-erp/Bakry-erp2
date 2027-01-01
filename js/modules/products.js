@@ -32,8 +32,8 @@ App.Products = {
             if (!body) return;
             const profile = window.BakryBusinessProfile;
             const motorcycle = profile?.isMotorcycle === true;
-            const mobileActivity = profile?.hasActivity?.('mobiles') === true;
             const activities = profile?.current?.activities || [];
+            const mobileOnly = activities.length === 1 && activities[0] === 'mobiles';
             const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
                 '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
             })[char]);
@@ -53,39 +53,43 @@ App.Products = {
             if (head) {
                 head.innerHTML = motorcycle
                     ? '<tr><th>كود الموديل</th><th>الماركة / النوع</th><th>سنة الموديل</th><th>السعة (CC)</th><th>السعر الافتراضي</th><th>المورد المرتبط</th><th>الكمية المتاحة</th><th>حالة التوافر</th><th class="actions-col">إجراءات</th></tr>'
-                    : mobileActivity
+                    : mobileOnly
                         ? '<tr><th>كود المنتج</th><th>الشركة المصنعة</th><th>الموديل والمواصفات</th><th>السعر</th><th>المورد</th><th>المتاح</th><th>حالة التوافر</th><th class="actions-col">إجراءات</th></tr>'
-                        : '<tr><th>كود المنتج</th><th>اسم المنتج</th><th>الوصف والمواصفات</th><th>السعر</th><th>المورد</th><th>المتاح</th><th>حالة التوافر</th><th class="actions-col">إجراءات</th></tr>';
+                        : '<tr><th>كود المنتج</th><th>فئة النشاط</th><th>اسم المنتج</th><th>المواصفات</th><th>السعر</th><th>المورد</th><th>المتاح</th><th>حالة التوافر</th><th class="actions-col">إجراءات</th></tr>';
             }
 
             items.forEach(product => {
+                const category = String(product.businessCategory || product.category || '').trim().toLowerCase();
+                const mobileProduct = category === 'mobiles';
                 const supplier = allSuppliers.find(row => Number(row.id) === Number(product.supplierId));
                 const supplierName = supplier?.name || '—';
                 const savedBranch = window.BakryTenantStorage?.get('motomax_local_branch') || '';
                 const localBranch = BRANCHES.includes(savedBranch) ? savedBranch : (BRANCHES[0] || '');
                 const units = allUnits.filter(unit => Number(unit.productId) === Number(product.id)
                     && (!localBranch || unit.branch === localBranch));
-                const available = units.filter(unit => unit.status === 'متاح').length;
+                const availableUnits = units.filter(unit => unit.status === 'متاح').length;
+                const available = motorcycle || mobileProduct ? availableUnits : Math.max(0, Number(product.stockQuantity || 0));
+                const totalStock = motorcycle || mobileProduct ? units.length : Math.max(0, Number(product.stockQuantity || 0));
+                const name = motorcycle
+                    ? (product.brand || '—')
+                    : (mobileProduct ? (product.modelName || product.brand || '—') : (product.brand || product.productName || '—'));
                 const specifications = motorcycle
-                    ? `${product.year || '—'} — ${product.cc || '—'}`
-                    : mobileActivity
-                        ? [product.storage, product.ram, product.screenSize, product.os].filter(Boolean).join(' • ') || '—'
-                        : String(product.notes || '—');
-                const name = mobileActivity
-                    ? (product.modelName || product.brand || '—')
-                    : (product.brand || product.productName || '—');
-                const tr = document.createElement('tr');
+                    ? [product.year, product.cc].filter(Boolean).join(' — ')
+                    : mobileProduct
+                        ? [product.storage, product.ram, product.screenSize, product.os].filter(Boolean).join(' • ')
+                        : String(product.notes || product.description || '—');
                 const detailCells = motorcycle
-                    ? `<td>${escape(product.brand)}</td><td>${escape(product.year || '—')}</td><td>${escape(product.cc || '—')}</td>`
-                    : mobileActivity
-                        ? `<td>${escape(product.manufacturer || '—')}</td><td><strong>${escape(name)}</strong><small class="d-block text-muted">${escape(specifications)}</small></td>`
-                        : `<td><strong>${escape(name)}</strong></td><td>${escape(specifications)}</td>`;
+                    ? `<td>${escape(name)}</td><td>${escape(product.year || '—')}</td><td>${escape(product.cc || '—')}</td>`
+                    : mobileOnly
+                        ? `<td>${escape(product.manufacturer || '—')}</td><td><strong>${escape(name)}</strong><small class="d-block text-muted">${escape(specifications || '—')}</small></td>`
+                        : `<td>${escape(profile?.categoryLabel?.(category) || category || '—')}</td><td><strong>${escape(name)}</strong></td><td>${escape(mobileProduct ? [product.manufacturer, specifications].filter(Boolean).join(' • ') : specifications)}</td>`;
+                const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td><strong>${escape(product.code || '—')}</strong></td>
                     ${detailCells}
                     <td class="font-bold text-orange">${Number(product.price || 0).toLocaleString('ar-EG')} ج.م</td>
                     <td><span class="text-xs text-muted">${escape(supplierName)}</span></td>
-                    <td><strong>${available} متاح</strong> (من ${units.length})</td>
+                    <td><strong>${available} ${motorcycle || mobileProduct ? 'متاح' : 'وحدة'}</strong> (من ${totalStock})</td>
                     <td><span class="badge-status ${available > 0 ? 'success' : 'danger'}">${available > 0 ? 'متوفر بالمخزن' : 'غير متوفر (نافد)'}</span></td>
                     <td class="actions-col"><div class="action-buttons">
                         <button class="btn btn-secondary btn-icon-only btn-edit-row" onclick="App.Products.openEditProductModal(${Number(product.id)})" title="تعديل المنتج" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button>
