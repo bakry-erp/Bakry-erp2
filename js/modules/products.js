@@ -402,9 +402,9 @@ App.Products = {
         searchUnits: async function(keepPage = false) {
             if (!keepPage) this.unitsCurrentPage = 1;
             const profile = window.BakryBusinessProfile;
-            const motorcycle = profile?.isMotorcycle === true;
-            const mobileActivity = profile?.hasActivity?.('mobiles') === true && !motorcycle;
-            const activities = profile?.current?.activities || [];
+            const selectedCategory = String(profile?.productCategory || profile?.current?.activities?.[0] || '').toLowerCase();
+            const motorcycle = selectedCategory === 'motorcycles';
+            const mobileActivity = selectedCategory === 'mobiles';
             const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
                 '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
             })[char]);
@@ -425,7 +425,7 @@ App.Products = {
             const rows = (allUnits || []).filter(unit => {
                 const product = productMap.get(Number(unit.productId));
                 const category = String(unit.businessCategory || product?.businessCategory || product?.category || '').trim().toLowerCase();
-                return category ? activities.includes(category) : motorcycle;
+                return category ? category === selectedCategory : motorcycle;
             });
             const matchesSearchTerm = term ? rows.filter(unit => {
                 const product = productMap.get(Number(unit.productId));
