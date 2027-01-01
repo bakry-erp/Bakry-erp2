@@ -16,11 +16,11 @@ from desktop.backend.api import create_api_app, EXPECTED_ORIGIN
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_native_database_migrates_to_existing_schema_v7(tmp_path: Path):
+def test_native_database_migrates_to_current_schema_v9(tmp_path: Path):
     engine = NativeSQLiteEngine(ROOT, tmp_path)
     opened = engine.dispatch("open-clean-database", {})
     assert opened["opened"] is True
-    assert opened["schemaVersion"] == SCHEMA_VERSION == 8
+    assert opened["schemaVersion"] == SCHEMA_VERSION == 9
     startup = engine.dispatch("database-startup-check", {"databaseName": CLEAN_DATABASE_NAME})
     assert startup["passed"] is True
     assert startup["quickCheck"] == "ok"
@@ -45,9 +45,56 @@ def test_schema_migration_checksums_accept_windows_crlf_checkout(tmp_path: Path)
     engine = NativeSQLiteEngine(copied_root, tmp_path / "data")
     opened = engine.dispatch("open-clean-database", {})
     assert opened["opened"] is True
-    assert opened["schemaVersion"] == SCHEMA_VERSION == 8
+    assert opened["schemaVersion"] == SCHEMA_VERSION == 9
     assert engine.dispatch("database-startup-check", {"databaseName": CLEAN_DATABASE_NAME})["passed"] is True
     engine.dispatch("close-clean-database", {})
+
+
+def test_activity_profiles_use_isolated_native_sqlite_files_and_identity(tmp_path: Path):
+    engine = NativeSQLiteEngine(ROOT, tmp_path)
+    accessories_mobile = "bakry_erp_activity_accessories_mobiles_cashier.sqlite"
+    opened = engine.dispatch("open-database", {"databaseName": accessories_mobile})
+    assert opened["opened"] is True
+    assert opened["databaseName"] == accessories_mobile
+    assert opened["businessProfile"]["profileId"] == "accessories_mobiles_cashier"
+    assert opened["businessProfile"]["activities"] == ["accessories", "mobiles"]
+    assert opened["businessProfile"]["saleMode"] == "cashier"
+    assert opened["activitySchema"]["profileSpecific"] is True
+    assert opened["activitySchema"]["removedMotorcycleSchema"] is True
+    tables = {row[0] for row in engine.db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert "traffic" not in tables
+    for table_name in ("units", "outgoing_records"):
+        columns = {row["name"] for row in engine.db.execute(f'PRAGMA table_info("{table_name}")').fetchall()}
+        assert "chassis_key" not in columns
+        assert "motor_key" not in columns
+    engine.dispatch("database-execute", {
+        "databaseName": accessories_mobile,
+        "operations": [{"store": "products", "method": "add", "value": {
+            "id": 990001, "brand": "Galaxy A", "businessCategory": "mobiles"
+        }}],
+        "options": {"mode": "readwrite"},
+    })
+    engine.dispatch("close-database", {"databaseName": accessories_mobile})
+    source_path = tmp_path / accessories_mobile
+    assert source_path.is_file() and source_path.stat().st_size > 1024
+
+    # A copied SQLite file cannot be opened under a different activity identity.
+    mismatched_name = "bakry_erp_activity_mobiles_cashier.sqlite"
+    (tmp_path / mismatched_name).write_bytes(source_path.read_bytes())
+    with pytest.raises(RuntimeError, match="لا تطابق النشاط"):
+        engine.dispatch("open-database", {"databaseName": mismatched_name})
+    (tmp_path / mismatched_name).unlink()
+
+    # A genuinely new activity profile gets a different, empty SQLite file.
+    new_profile = engine.dispatch("open-database", {"databaseName": mismatched_name})
+    assert new_profile["businessProfile"]["created"] is True
+    assert new_profile["businessProfile"]["activities"] == ["mobiles"]
+    assert engine.dispatch("database-execute", {
+        "databaseName": mismatched_name,
+        "operations": [{"store": "products", "method": "getAll"}],
+        "options": {"mode": "readonly"},
+    })[0] == []
+    engine.dispatch("close-database", {"databaseName": mismatched_name})
 
 
 def test_native_sale_invoice_financial_cascade_is_scoped_atomic_and_journaled(tmp_path: Path):

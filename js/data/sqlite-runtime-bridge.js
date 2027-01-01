@@ -1,4 +1,4 @@
-/* Bakry ERP SQLite bridge — V9.4.23 R6.7.
+/* Bakry ERP SQLite bridge — V9.5.0 R6.8.
  * One OPFS owner per origin, with BroadcastChannel RPC for sibling tabs.
  * A client tab never opens a second SQLite Worker or touches the database file.
  */
@@ -10,11 +10,11 @@
     return;
   }
 
-  const VERSION = '9.4.23-r67';
+  const VERSION = '9.5.0-r68';
   const PROTOCOL_VERSION = 13;
   const LOCK_NAME = 'bakry-erp-sqlite-opfs-owner-v1';
   const CHANNEL_NAME = 'bakry-erp-sqlite-tabs-v2';
-  const WORKER_URL = new URL('./sqlite-db.dedicated-worker.js?v=' + VERSION + '-hf67', document.currentScript?.src || window.location.href);
+  const WORKER_URL = new URL('./sqlite-db.dedicated-worker.js?v=' + VERSION + '-hf68', document.currentScript?.src || window.location.href);
   const CLIENT_ID = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const OWNER_STALE_AFTER_MS = 30000;
   const OWNER_DISCOVERY_TIMEOUT_MS = 35000;
@@ -66,7 +66,7 @@
     return detail;
   }
   function isWriteAction(action, payload = {}) {
-    if (String(payload.databaseName || '') !== 'bakry_erp_clean_local_v1.sqlite') return false;
+    if (!/^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(payload.databaseName || ''))) return false;
     if (['database-commit-batch', 'database-clear-operational-data', 'database-acknowledge-outbox', 'database-meta-lease', 'database-restore-sqlite-batched'].includes(action)) return true;
     if (action !== 'database-execute') return false;
     const writes = new Set(['add', 'put', 'delete', 'clear']);
@@ -79,7 +79,7 @@
       status: {
         connected: true, workerType: 'DedicatedWorker', workerVersion: workerInfo?.workerVersion || null,
         bridgeProtocol: workerInfo?.bridgeProtocol || null, opfsSyncAccessHandle: workerInfo?.opfsSyncAccessHandle === true,
-        liveWritesEnabled: true, businessDatabaseOpen: operationalDatabaseName === 'bakry_erp_clean_local_v1.sqlite',
+        liveWritesEnabled: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(operationalDatabaseName || '')), businessDatabaseOpen: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(operationalDatabaseName || '')),
         operationalDatabaseName, sourceEngine: 'SQLite WASM/OPFS', engineVersion: workerInfo?.engineVersion || null,
         storageBackend: workerInfo?.storageBackend || null, storageBackends: workerInfo?.storageBackends || []
       }
@@ -131,7 +131,10 @@
         if (isWriteAction(message.action, message.payload || {})) {
           const detail = dispatchChange(message.action, message.payload || {}, from);
           safePost({ type: 'sqlite-change', ownerId: CLIENT_ID, detail });
-          try { window.BakrySQLiteBackupEngine?.scheduleAutomatic?.({ databaseName: 'bakry_erp_clean_local_v1.sqlite', delayMs: 30000 }); } catch (_) {}
+          const changedDatabaseName = String(message.payload?.databaseName || operationalDatabaseName || '').trim();
+          if (changedDatabaseName) {
+            try { window.BakrySQLiteBackupEngine?.scheduleAutomatic?.({ databaseName: changedDatabaseName, delayMs: 30000 }); } catch (_) {}
+          }
         }
         broadcastOwnerStatus();
       }).catch(error => {
@@ -383,7 +386,7 @@
         bridgeProtocol: workerInfo?.bridgeProtocol || clientStatus.bridgeProtocol || null,
         opfsSyncAccessHandle: (workerInfo?.opfsSyncAccessHandle ?? clientStatus.opfsSyncAccessHandle) === true,
         originLockHeld: mode === 'owner' && Boolean(lockHeld), liveWritesEnabled: online,
-        businessDatabaseOpen: online && dbName === 'bakry_erp_clean_local_v1.sqlite', operationalDatabaseName: online ? dbName : null,
+        businessDatabaseOpen: online && /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(dbName || '')), operationalDatabaseName: online ? dbName : null,
         sourceEngine: 'SQLite WASM/OPFS', engineVersion: workerInfo?.engineVersion || clientStatus.engineVersion || null,
         storageBackend: workerInfo?.storageBackend || clientStatus.storageBackend || null,
         storageBackends: workerInfo?.storageBackends || clientStatus.storageBackends || []

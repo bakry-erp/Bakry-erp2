@@ -3,19 +3,32 @@
   'use strict';
 
   const STORE = 'outgoing_records';
-  const fields = [
+  const baseFields = [
     ['name', 'الاسم', 'name'],
     ['nid', 'الرقم القومي', 'nid'],
     ['trader', 'اسم التاجر', 'trader'],
-    ['licenseNumber', 'رقم الرخصة', 'license'],
+    ['licenseNumber', 'رقم الرخصة', 'license']
+  ];
+  const motorcycleFields = [
     ['chassis', 'رقم الشاسيه', 'chassis'],
-    ['motor', 'رقم الموتور', 'motor'],
+    ['motor', 'رقم الموتور', 'motor']
+  ];
+  const genericFields = [
+    ['referenceNumber1', 'رقم التعريف الأول (Serial / IMEI)', 'chassis'],
+    ['referenceNumber2', 'رقم التعريف الثاني (اختياري)', 'motor']
+  ];
+  const tailFields = [
     ['outgoingNumber', 'رقم الصادر', 'number'],
     ['issueDate', 'تاريخ الصدور', 'date'],
     ['authority', 'جهة الصدور', 'authority']
   ];
-
-  const byKey = Object.fromEntries(fields.map(([key, , suffix]) => [key, `outgoing-${suffix}`]));
+  const isMotorcycle = () => window.BakryBusinessProfile?.isMotorcycle === true;
+  const fields = () => [...baseFields, ...(isMotorcycle() ? motorcycleFields : genericFields), ...tailFields];
+  const byKey = key => {
+    const row = [...baseFields, ...motorcycleFields, ...tailFields].find(item => item[0] === key)
+      || (key === 'referenceNumber1' ? genericFields[0] : key === 'referenceNumber2' ? genericFields[1] : null);
+    return row ? `outgoing-${row[2]}` : null;
+  };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
@@ -31,8 +44,42 @@
     saving: false,
 
     async render() {
+      this.applyActivityFields();
       await this.load();
       this.search();
+    },
+
+    applyActivityFields() {
+      const motorcycle = isMotorcycle();
+      const chassis = document.getElementById('outgoing-chassis');
+      const motor = document.getElementById('outgoing-motor');
+      const chassisGroup = chassis?.closest('.form-group');
+      const motorGroup = motor?.closest('.form-group');
+      const chassisLabel = chassisGroup?.querySelector('label');
+      const motorLabel = motorGroup?.querySelector('label');
+      const chassisHelp = chassisGroup?.querySelector('small');
+      if (chassisGroup) chassisGroup.hidden = false;
+      if (motorGroup) motorGroup.hidden = false;
+      if (chassisLabel) chassisLabel.textContent = motorcycle ? 'رقم الشاسيه' : 'رقم التعريف الأول (Serial / IMEI)';
+      if (motorLabel) motorLabel.textContent = motorcycle ? 'رقم الموتور' : 'رقم التعريف الثاني (اختياري)';
+      if (chassis) {
+        chassis.required = motorcycle;
+        chassis.placeholder = motorcycle ? 'رقم الشاسيه' : 'Serial Number أو IMEI';
+      }
+      if (motor) {
+        motor.required = false;
+        motor.placeholder = motorcycle ? 'رقم الموتور' : 'IMEI إضافي أو معرّف آخر';
+      }
+      if (chassisHelp) chassisHelp.hidden = true;
+      const search = document.getElementById('outgoing-search');
+      if (search) search.placeholder = motorcycle
+        ? 'بحث بالاسم أو الرقم القومي أو الرخصة أو الشاسيه أو الموتور...'
+        : 'بحث بالاسم أو الرقم القومي أو رقم الرخصة أو Serial أو IMEI أو رقم الصادر...';
+      const table = document.getElementById('outgoing-table-body')?.closest('table');
+      const head = table?.querySelector('thead tr');
+      if (head) head.innerHTML = motorcycle
+        ? '<th>الاسم</th><th>الرقم القومي</th><th>اسم التاجر</th><th>رقم الرخصة</th><th>الشاسيه</th><th>الموتور</th><th>رقم الصادر</th><th>تاريخ الصدور</th><th>جهة الصدور</th><th>إجراءات</th>'
+        : '<th>الاسم</th><th>الرقم القومي</th><th>اسم التاجر</th><th>رقم الرخصة</th><th>معرّف الوحدة 1</th><th>معرّف الوحدة 2</th><th>رقم الصادر</th><th>تاريخ الصدور</th><th>جهة الصدور</th><th>إجراءات</th>';
     },
 
     async load() {
@@ -49,7 +96,7 @@
 
     search() {
       const term = normalize(document.getElementById('outgoing-search')?.value);
-      const searchableFields = ['name', 'nid', 'trader', 'licenseNumber', 'chassis', 'motor', 'outgoingNumber', 'authority'];
+      const searchableFields = ['name', 'nid', 'trader', 'licenseNumber', ...(isMotorcycle() ? ['chassis', 'motor'] : ['referenceNumber1', 'referenceNumber2']), 'outgoingNumber', 'authority'];
       this.filtered = term
         ? this.rows.filter(row => searchableFields.some(key => normalize(row[key]).includes(term)))
         : this.rows.slice();
@@ -89,13 +136,15 @@
       } else {
         items.forEach(record => {
           const row = document.createElement('tr');
+          const referenceOne = isMotorcycle() ? record.chassis : record.referenceNumber1;
+          const referenceTwo = isMotorcycle() ? record.motor : record.referenceNumber2;
           row.innerHTML = `
             <td>${esc(record.name)}</td>
             <td dir="ltr">${esc(record.nid)}</td>
             <td>${esc(record.trader)}</td>
             <td dir="auto">${esc(record.licenseNumber || '—')}</td>
-            <td dir="ltr">${esc(record.chassis)}</td>
-            <td dir="ltr">${esc(record.motor)}</td>
+            <td dir="ltr">${esc(referenceOne || '—')}</td>
+            <td dir="ltr">${esc(referenceTwo || '—')}</td>
             <td><strong>${esc(record.outgoingNumber)}</strong></td>
             <td>${esc(dateLabel(record.issueDate))}</td>
             <td>${esc(record.authority)}</td>
@@ -137,8 +186,8 @@
 
       document.getElementById('outgoing-form')?.reset();
       document.getElementById('outgoing-id').value = record.id;
-      fields.forEach(([key]) => {
-        const element = document.getElementById(byKey[key]);
+      fields().forEach(([key]) => {
+        const element = document.getElementById(byKey(key));
         if (element) element.value = record[key] ?? '';
       });
       document.getElementById('outgoing-modal-title').textContent = 'تعديل بيانات رقم الصادر';
@@ -158,16 +207,20 @@
 
       const id = document.getElementById('outgoing-id').value;
       const record = {};
-      fields.forEach(([key]) => {
-        const element = document.getElementById(byKey[key]);
+      fields().forEach(([key]) => {
+        const element = document.getElementById(byKey(key));
         record[key] = key === 'licenseNumber' && window.BakryDesktopRuntime?.isDesktop === true
           ? String(element?.value ?? '')
           : String(element?.value ?? '').trim();
       });
 
-      if (fields.some(([key]) => !record[key])) {
+      if (fields().some(([key]) => key !== 'referenceNumber2' && !record[key])) {
         alert('أكمل جميع بيانات سجل رقم الصادر قبل الحفظ.');
         return;
+      }
+      if (!isMotorcycle()) {
+        record.referenceNumber1 = String(record.referenceNumber1 || '').trim();
+        record.referenceNumber2 = String(record.referenceNumber2 || '').trim();
       }
       if (!/^\d{14}$/.test(record.nid)) {
         alert('الرقم القومي يجب أن يتكون من 14 رقماً.');
@@ -190,11 +243,17 @@
         const allRecords = await MotoDB.getAll(STORE);
         const duplicate = allRecords.find(item => Number(item.id) !== Number(id || 0) && (
           String(item.outgoingNumber || '').trim() === record.outgoingNumber ||
-          String(item.chassis || '').trim().toLowerCase() === record.chassis.toLowerCase() ||
-          String(item.motor || '').trim().toLowerCase() === record.motor.toLowerCase()
+          (isMotorcycle() && (
+            (record.chassis && String(item.chassis || '').trim().toLowerCase() === record.chassis.toLowerCase()) ||
+            (record.motor && String(item.motor || '').trim().toLowerCase() === record.motor.toLowerCase())
+          )) ||
+          (!isMotorcycle() && (
+            (record.referenceNumber1 && String(item.referenceNumber1 || '').trim().toLowerCase() === record.referenceNumber1.toLowerCase()) ||
+            (record.referenceNumber2 && String(item.referenceNumber2 || '').trim().toLowerCase() === record.referenceNumber2.toLowerCase())
+          ))
         ));
         if (duplicate) {
-          alert('رقم الصادر أو الشاسيه أو الموتور مسجل مسبقاً. راجع السجل قبل الحفظ.');
+          alert(isMotorcycle() ? 'رقم الصادر أو الشاسيه أو الموتور مسجل مسبقاً. راجع السجل قبل الحفظ.' : 'رقم الصادر أو أحد معرفات الوحدة مسجل مسبقاً. راجع السجل قبل الحفظ.');
           return;
         }
 

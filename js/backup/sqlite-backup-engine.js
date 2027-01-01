@@ -31,8 +31,12 @@
     }
     // Prune only after successful read-back verification. Keep several verified snapshots.
     const names = [];
-    for await (const [name, handle] of directory.entries()) {
-      if (handle.kind === 'file' && name.startsWith('Bakry_ERP_SQLite_Auto_') && name !== filename) names.push(name);
+    const autoMarker = filename.indexOf('_Auto_');
+    const autoPrefix = autoMarker >= 0 ? filename.slice(0, autoMarker + '_Auto_'.length) : '';
+    if (autoPrefix) {
+      for await (const [name, handle] of directory.entries()) {
+        if (handle.kind === 'file' && name.startsWith(autoPrefix) && name !== filename) names.push(name);
+      }
     }
     names.sort().reverse();
     for (const name of names.slice(Math.max(0, KEEP_INTERNAL - 1))) {
@@ -63,7 +67,8 @@
     }
     const blob = new Blob([data], { type: 'application/vnd.sqlite3' });
     const checksum = await digest(blob);
-    const prefix = automatic ? 'Bakry_ERP_SQLite_Auto_' : 'Bakry_ERP_SQLite_Manual_';
+    const profileStem = String(databaseName).replace(/\.sqlite$/i, '').replace(/[^A-Za-z0-9_-]/g, '_');
+    const prefix = automatic ? `Bakry_ERP_SQLite_${profileStem}_Auto_` : `Bakry_ERP_SQLite_${profileStem}_Manual_`;
     const filename = `${prefix}${stamp(createdAt instanceof Date ? createdAt : new Date(createdAt))}.sqlite`;
     const internalName = filename;
     // Commit and verify the private origin copy first. This is the automatic
@@ -75,7 +80,7 @@
       try {
         externalMirror = await window.BakryBackupDirectory.writeVerified(blob, filename, {
           handle: selected.handle,
-          prunePrefix: automatic ? 'Bakry_ERP_SQLite_Auto_' : '', keepLast: 5
+          prunePrefix: automatic ? prefix : '', keepLast: 5
         });
       } catch (error) {
         console.warn('SQLite backup is safe in OPFS; optional external mirror failed:', error);

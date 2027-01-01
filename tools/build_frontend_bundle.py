@@ -2,6 +2,7 @@
 """Build the offline frontend archive used by Bakry ERP desktop bundles."""
 from __future__ import print_function
 import argparse
+import json
 import os
 from pathlib import Path
 import zipfile
@@ -88,8 +89,11 @@ def build(output=None):
             raise RuntimeError("HF24.1 authorized treasury cleanup cascade missing from frontend bundle")
         if "للقسط" not in bundled_reconciliation or "!saleInstallments.length" not in bundled_reconciliation:
             raise RuntimeError("HF22 legacy receipt matching fixes missing from frontend bundle")
-        if "9.4.23-r67-hf67" not in bundled_worker or "9.4.23-r67" not in bundled_bridge or "-hf67" not in bundled_bridge:
-            raise RuntimeError("HF30 SQLite worker/bridge cache-busting references missing from frontend bundle")
+        release_identity = json.loads(archive.read("release.json").decode("utf-8"))
+        worker_build = str(release_identity.get("workerBuild") or "").strip()
+        hotfix_token = "-hf{}".format(int(release_identity.get("hotfixRevision") or 0))
+        if not worker_build or worker_build not in bundled_worker or worker_build not in bundled_bridge or hotfix_token == "-hf0" or hotfix_token not in bundled_worker or hotfix_token not in bundled_bridge:
+            raise RuntimeError("SQLite worker/bridge build identity does not match release.json")
         bundled_sales_full = archive.read("js/modules/sales.js").decode("utf-8")
         bundled_full_cancel_storage = archive.read("js/data/sqlite-storage-engine.js").decode("utf-8")
         bundled_full_cancel_records = archive.read("js/data/moto-db-records.js").decode("utf-8")

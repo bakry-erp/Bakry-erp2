@@ -1,4 +1,7 @@
 /* Bakry ERP V9.4.21 R6.5 HF65 — Traffic business module. Load after js/app.js. */
+if (window.BakryBusinessProfile?.isMotorcycle !== true) {
+  App.Traffic = null;
+} else {
 App.Traffic = {
         currentFilter: 'all',
         _allRows: [],
@@ -404,3 +407,4 @@ App.Traffic = {
             XLSX.writeFile(wb, `تقرير_جوابات_المرور_${dateStr}.xlsx`);
         }
     };
+}

@@ -83,6 +83,16 @@
       if (!customer) continue;
       const unit = unitsById.get(Number(sale.unitId ?? sale.unit_id));
       const product = unit ? productsById.get(Number(unit.productId ?? unit.product_id)) : null;
+      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+      const referenceOne = motorcycleActivity
+        ? (unit?.chassis || unit?.chassisNumber || '')
+        : (unit?.serialNumber || (mobileActivity ? unit?.imei1 : unit?.referenceNumber) || '');
+      const referenceTwo = motorcycleActivity
+        ? (unit?.motor || unit?.motorNumber || '')
+        : (mobileActivity ? unit?.imei2 || '' : unit?.referenceNumber || '');
+      const referenceLabelOne = motorcycleActivity ? 'رقم الشاسيه' : (mobileActivity ? 'Serial Number / IMEI 1' : 'معرّف الوحدة الأول');
+      const referenceLabelTwo = motorcycleActivity ? 'رقم الموتور' : (mobileActivity ? 'IMEI 2' : 'معرّف الوحدة الثاني');
       const guarantors = [];
       for (let slot=1;slot<=3;slot++) {
         const name=sale['g'+slot+'_name'];
@@ -96,8 +106,9 @@
         customerId:Number(customer.id),customerCode:customer.code||'',customerName:customer.name||'',
         phone:App.Security.decrypt(customer.phone)||customer.phone||'',nid:App.Security.decrypt(customer.nid)||customer.nid||'',
         address:customer.address||'',saleId,invoiceNo:sale.invoiceNo||String(sale.id),branch:sale.branch||'',
-        product:product?.brand||product?.name||'',chassis:unit?.chassis||unit?.chassisNumber||'',
-        motor:unit?.motor||unit?.motorNumber||'',firstDue:saleDateKey(firstUnpaid.due),
+        product:product?.modelName||product?.brand||product?.name||'',
+        referenceOne, referenceTwo, referenceLabelOne, referenceLabelTwo,
+        firstDue:saleDateKey(firstUnpaid.due),
         months:monthAge(firstUnpaid.due,today),
         remaining:outstanding.reduce((sum,item)=>sum+item.balance,0)/100,
         unpaidCount:outstanding.length,installmentCount:outstanding.length,guarantors
@@ -131,6 +142,7 @@
         if (seq !== this._seq) return;
         this.asOf = new Date();
         this.rows = computeSixMonthAudit(sales, installments, customers, units, products, this.asOf);
+        this.applyActivityColumns();
         this.search();
         const summary = document.getElementById('six-month-summary');
         if (summary) {
@@ -155,10 +167,23 @@
         if (seq === this._seq) this.loading = false;
       }
     },
+    applyActivityColumns() {
+      const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+      const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+      const head = document.getElementById('six-month-table-body')?.closest('table')?.querySelector('thead tr');
+      const search = document.getElementById('six-month-search');
+      if (head?.children?.length >= 10) {
+        head.children[8].textContent = motorcycle ? 'رقم الشاسيه' : (mobile ? 'Serial Number / IMEI 1' : 'معرّف الوحدة الأول');
+        head.children[9].textContent = motorcycle ? 'رقم الموتور' : (mobile ? 'IMEI 2' : 'معرّف الوحدة الثاني');
+      }
+      if (search) search.placeholder = motorcycle
+        ? 'بحث باسم العميل أو الهاتف أو الفاتورة أو الشاسيه أو الموتور...'
+        : 'بحث باسم العميل أو الهاتف أو الفاتورة أو Serial أو IMEI...';
+    },
     search() {
       const term = String(document.getElementById('six-month-search')?.value || '').trim().toLocaleLowerCase('ar');
       this.filtered = term ? this.rows.filter(row => [
-        row.customerName, row.phone, row.nid, row.invoiceNo, row.chassis, row.motor, row.branch, row.product
+        row.customerName, row.phone, row.nid, row.invoiceNo, row.referenceOne, row.referenceTwo, row.branch, row.product
       ].some(value => String(value || '').toLocaleLowerCase('ar').includes(term))) : this.rows.slice();
       this.page = 1;
       this.renderPage();
@@ -184,7 +209,7 @@
           '<td>' + esc(row.customerCode) + '</td><td><strong>' + esc(row.customerName) + '</strong></td>' +
           '<td dir="ltr">' + esc(row.phone) + '</td><td dir="ltr">' + esc(row.nid) + '</td>' +
           '<td>' + esc(row.address) + '</td><td>' + esc(row.branch) + '</td><td>' + esc(row.invoiceNo) + '</td>' +
-          '<td>' + esc(row.product) + '</td><td dir="ltr">' + esc(row.chassis) + '</td><td dir="ltr">' + esc(row.motor) + '</td>' +
+          '<td>' + esc(row.product) + '</td><td dir="ltr">' + esc(row.referenceOne) + '</td><td dir="ltr">' + esc(row.referenceTwo) + '</td>' +
           '<td>' + esc(dateLabel(row.firstDue)) + '</td><td><span class="badge-status danger">' +
           row.months.toLocaleString('ar-EG') + ' شهر</span></td><td class="text-crimson font-bold">' +
           row.remaining.toLocaleString('ar-EG') + ' ج.م</td><td>' + esc(guarantors) +
@@ -206,8 +231,9 @@
       return this.rows.map(row => ({
         'كود العميل':row.customerCode,'اسم العميل':row.customerName,'الهاتف':row.phone,
         'الرقم القومي':row.nid,'العنوان':row.address,'رقم العقد':row.saleId,
-        'الفاتورة':row.invoiceNo,'الفرع':row.branch,'الموديل':row.product,
-        'الشاسيه':row.chassis,'الموتور':row.motor,
+        'الفاتورة':row.invoiceNo,'الفرع':row.branch,'المنتج':row.product,
+        [row.referenceLabelOne || 'معرّف الوحدة الأول']:row.referenceOne,
+        [row.referenceLabelTwo || 'معرّف الوحدة الثاني']:row.referenceTwo,
         'تاريخ أقدم قسط مستحق غير مسدد':row.firstDue,'مدة التأخير الخاصة بالعقد بالشهور':row.months,
         'عدد الأقساط ذات الرصيد المتبقي':row.unpaidCount,
         'إجمالي المتبقي على العقد بما فيه الأقساط المستقبلية':row.remaining,

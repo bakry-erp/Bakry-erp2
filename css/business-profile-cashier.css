@@ -1,0 +1,135 @@
+/* Activity profile and point-of-sale surfaces. Uses the app's active theme variables. */
+.business-profile-card,
+#cashier-page .glass-card {
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.business-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+.business-activity-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-card, var(--card-bg, transparent));
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.business-activity-option:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-1px);
+}
+.business-activity-option input {
+  accent-color: var(--primary-color);
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+.business-activity-option span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.business-activity-option i {
+  color: var(--primary-color);
+  font-size: 17px;
+}
+.business-profile-active {
+  padding: 11px 13px;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.cashier-inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.cashier-item-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 96px;
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-card, var(--card-bg, transparent));
+  color: var(--text-primary);
+  text-align: right;
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.cashier-item-card:hover,
+.cashier-item-card.selected {
+  border-color: var(--primary-color);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, .09);
+  transform: translateY(-1px);
+}
+.cashier-item-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-color) 13%, transparent);
+  color: var(--primary-color);
+  font-size: 19px;
+}
+.cashier-item-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.cashier-item-copy strong,
+.cashier-item-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cashier-item-copy strong { font-size: 13px; }
+.cashier-item-copy small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.cashier-item-copy em {
+  color: var(--primary-color);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+}
+.cashier-stock-mark {
+  color: var(--success-color, #16a34a);
+  font-size: 14px;
+}
+#cashier-page .page-title-row { margin-bottom: 16px; }
+#cashier-page .page-title-row .subtitle {
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+#cashier-page #cashier-complete-sale { min-width: 210px; }
+#cashier-page #cashier-refresh-stock { margin-inline-end: 8px; }
+#cashier-page #cashier-feedback { min-height: 22px; }
+@media (max-width: 640px) {
+  .business-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .business-activity-option { padding: 10px; font-size: 12px; }
+  .cashier-inventory-grid { grid-template-columns: 1fr; }
+  #cashier-page #cashier-complete-sale,
+  #cashier-page #cashier-refresh-stock { width: 100%; margin: 0 0 8px; }
+}

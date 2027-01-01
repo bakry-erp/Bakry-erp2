@@ -18,7 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from .native_sqlite import NativeSQLiteEngine
 from .device_identity import get_device_fingerprint
 
-UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/bakry-erp/Bakry-erp/main/release.json"
+UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/bakry-erp/Bakry-erp2/main/release.json"
 MAX_RPC_BODY = 256 * 1024 * 1024
 EXPECTED_ORIGIN = "http://127.0.0.1:18080"
 
@@ -57,7 +57,7 @@ def create_api_app(app_root: Path, data_dir: Path, desktop_token: str | None = N
 
     @app.get("/health")
     async def health(request: Request):
-        return {"ok": True, "service": "bakry-local-sqlite-api", "engine": "SQLite Native/Python", "schemaVersion": 8}
+        return {"ok": True, "service": "bakry-local-sqlite-api", "engine": "SQLite Native/Python", "schemaVersion": 9}
 
     @app.get("/bootstrap")
     async def bootstrap(request: Request):

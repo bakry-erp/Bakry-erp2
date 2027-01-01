@@ -767,6 +767,18 @@ function executeSaleInvoiceReturn(db, plan) {
     if (!sqlOne(db, 'SELECT id FROM units WHERE id=?', [Number(plan.unitId)])) fail('قطعة المخزون غير موجودة؛ أوقفنا المرتجع لحماية الشاسيه والموتور.');
     if (sqlOne(db, 'SELECT id FROM sales WHERE unit_id=? AND id<>?', [Number(plan.unitId), saleId])) fail('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ لا يمكن إعادتها للمخزون بأمان.');
   }
+  if (plan.productId != null) {
+    const productId = Number(plan.productId), restockedQuantity = Number(plan.restockedQuantity || 0);
+    if (!Number.isSafeInteger(productId) || productId <= 0 || Number(sale.productId) !== productId ||
+        sale.unitId != null || !Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 ||
+        Number(sale.quantity) !== restockedQuantity) fail('خطة استعادة كمية المنتج لا تطابق الفاتورة المرتجعة.');
+    const product = parseRecord(sqlOne(db, 'SELECT payload_json FROM products WHERE id=?', [productId]));
+    if (!product || Number(product.stockQuantity) !== Number(plan.productStockBefore)) {
+      fail('تغير رصيد المنتج منذ فتح شاشة المرتجع؛ أعد تحميل الفاتورة قبل استعادة الكمية.');
+    }
+  } else if (Number(plan.restockedQuantity || 0) !== 0) {
+    fail('كمية الاستعادة محددة دون منتج مخزون صالح.');
+  }
 
   const expectedInstallmentIds = normalizeCascadeIds(plan.installmentIds, 'أقساط الفاتورة');
   const expectedTransactionIds = normalizeCascadeIds(plan.transactionIds, 'حركات الفاتورة');
@@ -935,6 +947,18 @@ function executeSaleInvoiceFullCancel(db, plan) {
   if (plan.unitId != null) {
     if (!sqlOne(db, 'SELECT id FROM units WHERE id=?', [Number(plan.unitId)])) fail('قطعة المخزون غير موجودة؛ أوقفنا المرتجع لحماية الشاسيه والموتور.');
     if (sqlOne(db, 'SELECT id FROM sales WHERE unit_id=? AND id<>?', [Number(plan.unitId), saleId])) fail('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ لا يمكن إعادتها للمخزون بأمان.');
+  }
+  if (plan.productId != null) {
+    const productId = Number(plan.productId), restockedQuantity = Number(plan.restockedQuantity || 0);
+    if (!Number.isSafeInteger(productId) || productId <= 0 || Number(sale.productId) !== productId ||
+        sale.unitId != null || !Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 ||
+        Number(sale.quantity) !== restockedQuantity) fail('خطة استعادة كمية المنتج لا تطابق الفاتورة الملغاة.');
+    const product = parseRecord(sqlOne(db, 'SELECT payload_json FROM products WHERE id=?', [productId]));
+    if (!product || Number(product.stockQuantity) !== Number(plan.productStockBefore)) {
+      fail('تغير رصيد المنتج منذ فتح شاشة الإلغاء؛ أعد تحميل الفاتورة قبل استعادة الكمية.');
+    }
+  } else if (Number(plan.restockedQuantity || 0) !== 0) {
+    fail('كمية الاستعادة محددة دون منتج مخزون صالح.');
   }
 
   const expectedInstallmentIds = normalizeCascadeIds(plan.installmentIds, 'أقساط الفاتورة');
@@ -1574,6 +1598,26 @@ function validateInvoiceReturnBundleWrites(writes, plan) {
     if (plan.unitId == null ? snapshot.unitAfter != null : Number(snapshot.unitAfter?.id) !== Number(plan.unitId)) {
       fail('قطعة المخزون في لقطة التدقيق لا تطابق الفاتورة المرتجعة.', Error);
     }
+    const productId = plan.productId == null ? null : Number(plan.productId);
+    const restockedQuantity = Number(plan.restockedQuantity || 0);
+    const productWrites = writes.filter(write => write.store === 'products' && write.method === 'put');
+    if (productId == null) {
+      if (snapshot.productBefore != null || snapshot.productAfter != null || restockedQuantity !== 0 || productWrites.length) {
+        fail('لقطة المنتج لا تطابق عملية مرتجع الفاتورة الكمية.', Error);
+      }
+    } else {
+      const before = snapshot.productBefore, after = snapshot.productAfter;
+      if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 ||
+          Number(before?.id) !== productId || Number(after?.id) !== productId ||
+          !Number.isSafeInteger(Number(before?.stockQuantity)) ||
+          Number(after?.stockQuantity) !== Number(before.stockQuantity) + restockedQuantity ||
+          productWrites.length !== 1 || Number(productWrites[0].value?.id) !== productId ||
+          Number(productWrites[0].value?.stockQuantity) !== Number(after.stockQuantity) ||
+          Number(snapshot.sale?.productId) !== productId || Number(snapshot.sale?.quantity) !== restockedQuantity ||
+          snapshot.sale?.unitId != null) {
+        fail('تحديث كمية المنتج في لقطة تدقيق المرتجع لا يطابق الفاتورة أو رصيد المخزون.', Error);
+      }
+    }
   } else if (plan.type === 'legacy-orphan-invoice-return-v1') {
     const snapshot = audit.legacyOrphanInvoiceReturnSnapshot;
     if (!snapshot || String(snapshot.returnToken || '') !== token ||
@@ -1638,6 +1682,26 @@ function validateInvoiceFullCancelBundleWrites(writes, plan) {
     if (!unitWrite || String(unitWrite.value?.status) !== 'متاح') fail('إعادة قطعة المخزون إلى الحالة متاح غير موجودة ضمن الحزمة.', Error);
     for (const field of ['chassis','chassisNumber','motor','motorNumber','productId']) {
       if (snapshot.unitBefore?.[field] !== unitWrite.value?.[field]) fail(`بيانات ${field} للدراجة لا تطابق النسخة المحفوظة قبل الإلغاء.`, Error);
+    }
+  }
+  const productId = plan.productId == null ? null : Number(plan.productId);
+  const restockedQuantity = Number(plan.restockedQuantity || 0);
+  const productWrites = writes.filter(write => write.store === 'products' && write.method === 'put');
+  if (productId == null) {
+    if (snapshot.productBefore != null || snapshot.productAfter != null || restockedQuantity !== 0 || productWrites.length) {
+      fail('لقطة المنتج لا تطابق عملية الإلغاء الكمي.', Error);
+    }
+  } else {
+    const before = snapshot.productBefore, after = snapshot.productAfter;
+    if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 ||
+        Number(before?.id) !== productId || Number(after?.id) !== productId ||
+        !Number.isSafeInteger(Number(before?.stockQuantity)) ||
+        Number(after?.stockQuantity) !== Number(before.stockQuantity) + restockedQuantity ||
+        productWrites.length !== 1 || Number(productWrites[0].value?.id) !== productId ||
+        Number(productWrites[0].value?.stockQuantity) !== Number(after.stockQuantity) ||
+        Number(snapshot.sale?.productId) !== productId || Number(snapshot.sale?.quantity) !== restockedQuantity ||
+        snapshot.sale?.unitId != null) {
+      fail('تحديث كمية المنتج في لقطة تدقيق الإلغاء الشامل لا يطابق الفاتورة أو رصيد المخزون.', Error);
     }
   }
 }
@@ -1896,7 +1960,7 @@ export function hasIndex(dbOrStore, storeOrIndex, maybeIndex) {
 }
 export function assertDatabaseName(name) {
   const value = String(name || '');
-  if (!( /^(?:bakry_erp_stage(?:3(?:c|f|g)|4|5)_[a-z0-9_-]{1,60}|bakry_erp_clean_local_v1)\.sqlite$/i.test(value)
+  if (!( /^(?:bakry_erp_stage(?:3(?:c|f|g)|4|5)_[a-z0-9_-]{1,60}|bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(value)
     || value === 'bakry_erp_stage_b5_core_probe.sqlite'
     || value === 'bakry_erp_json_import_stage_v1.sqlite')) fail('اسم قاعدة SQLite يجب أن يكون قاعدة اختبار معزولة أو قاعدة المحرك المحلي النظيفة المعتمدة.', TypeError);
   return value;

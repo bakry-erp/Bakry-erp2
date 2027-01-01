@@ -421,10 +421,17 @@ class DesktopNativeBridge:
             return {"saved": False, "reason": "directory-unavailable", "savedPath": status.get("path"), "message": status.get("message")}
         result = self._write_verified_external_backup(Path(status["path"]) / safe_name, raw, "application/vnd.sqlite3")
         result["format"] = "sqlite"
-        # Retain five verified automatic snapshots only; never prune manual or JSON exports.
-        if safe_name.startswith("Bakry_ERP_SQLite_Auto_"):
+        # Retain five verified automatic snapshots for this profile only.
+        marker = "_Auto_"
+        marker_index = safe_name.find(marker)
+        if marker_index > 0:
+            prefix = safe_name[:marker_index + len(marker)]
             try:
-                candidates = sorted(Path(status["path"]).glob("Bakry_ERP_SQLite_Auto_*.sqlite"), key=lambda item: item.name, reverse=True)
+                candidates = sorted(
+                    (item for item in Path(status["path"]).glob(f"{prefix}*.sqlite") if item.name.startswith(prefix)),
+                    key=lambda item: item.name,
+                    reverse=True
+                )
                 for stale in candidates[5:]:
                     try: stale.unlink()
                     except OSError: pass

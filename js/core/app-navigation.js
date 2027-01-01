@@ -87,13 +87,15 @@ _dataLoadSequence: 0,
 
 switchTab: async function(tabId) {
         const roleAllowed = {
-            admin: ['dashboard', 'customers', 'guarantors', 'suppliers', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'reports', 'inventory-audit', 'outgoing-register', 'six-month-audit', 'fully-paid-customers', 'settings', 'audit', 'defaults', 'cases', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
-            sales: ['dashboard', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'defaults', 'customer-credit', 'unclassified-customers'],
-            accounting: ['dashboard', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'inventory-audit', 'six-month-audit', 'fully-paid-customers', 'outgoing-register', 'defaults', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
-            viewer: ['dashboard', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'reports', 'defaults', 'customer-credit', 'unclassified-customers']
+            admin: ['dashboard', 'cashier', 'customers', 'guarantors', 'suppliers', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'reports', 'inventory-audit', 'outgoing-register', 'six-month-audit', 'fully-paid-customers', 'settings', 'audit', 'defaults', 'cases', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
+            sales: ['dashboard', 'cashier', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'defaults', 'customer-credit', 'unclassified-customers'],
+            accounting: ['dashboard', 'cashier', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'inventory-audit', 'six-month-audit', 'fully-paid-customers', 'outgoing-register', 'defaults', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
+            viewer: ['dashboard', 'cashier', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'reports', 'defaults', 'customer-credit', 'unclassified-customers']
         };
 
         if (tabId === 'cases' && window.BakryDesktopRuntime?.isDesktop !== true) tabId = 'dashboard';
+        if (tabId === 'traffic' && window.BakryBusinessProfile?.isMotorcycle !== true) tabId = 'dashboard';
+        if (tabId === 'cashier' && window.BakryBusinessProfile?.isCashier !== true) tabId = 'dashboard';
         const allowedList = roleAllowed[currentRole] || roleAllowed['viewer'];
         if (!allowedList.includes(tabId)) {
             tabId = 'dashboard';
@@ -182,6 +184,9 @@ switchTab: async function(tabId) {
                 break;
             case 'sales':
                 await this.Sales.render();
+                break;
+            case 'cashier':
+                await window.BakryCashier?.loadInventory?.();
                 break;
             case 'installments':
                 await this.Installments.render();

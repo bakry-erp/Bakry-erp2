@@ -23,8 +23,9 @@ from typing import Any
 from .device_identity import get_device_fingerprint
 
 CLEAN_DATABASE_NAME = "bakry_erp_clean_local_v1.sqlite"
+ACTIVITY_DATABASE_NAME = re.compile(r"^bakry_erp_activity_[a-z0-9_-]{1,72}\.sqlite$", re.I)
 LICENSE_DATABASE_NAME = "bakry_local_licenses_v1.sqlite"
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 RECORD_NAME = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 FIELD_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
 COLUMN_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
@@ -191,7 +192,8 @@ class NativeSQLiteEngine:
             return
         folder = self.data_dir / "migration-safety"
         folder.mkdir(exist_ok=True)
-        target = folder / f"Bakry_before_schema_{version}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite"
+        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", re.sub(r"\.sqlite$", "", self.db_name or CLEAN_DATABASE_NAME, flags=re.I))
+        target = folder / f"Bakry_{profile_stem}_before_schema_{version}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite"
         dst = self._new_connection(target)
         try:
             conn.backup(dst)
@@ -276,15 +278,264 @@ class NativeSQLiteEngine:
             raise RuntimeError(f"فشل فحص SQLite بعد التهيئة: {integrity}.")
         return current
 
+    @staticmethod
+    def is_business_database_name(database_name: Any) -> bool:
+        value = str(database_name or "")
+        return value == CLEAN_DATABASE_NAME or bool(ACTIVITY_DATABASE_NAME.fullmatch(value))
+
+    def _database_path(self, database_name: str) -> Path:
+        if not self.is_business_database_name(database_name):
+            raise ValueError("اسم قاعدة بيانات النشاط غير معتمد.")
+        path = self.data_dir / database_name
+        # A profile name must resolve to a direct child of the local data directory.
+        if path.resolve().parent != self.data_dir:
+            raise ValueError("مسار قاعدة بيانات النشاط خارج مجلد بيانات البرنامج.")
+        return path
+
+    @staticmethod
+    def _profile_identity_for_database(database_name: str) -> tuple[str, list[str], str]:
+        if database_name == CLEAN_DATABASE_NAME:
+            return "legacy_motorcycles_installment", ["motorcycles"], "installment"
+        if not ACTIVITY_DATABASE_NAME.fullmatch(database_name):
+            raise ValueError("اسم قاعدة النشاط غير معتمد.")
+        stem = database_name[len("bakry_erp_activity_"):-len(".sqlite")]
+        try:
+            activity_part, sale_mode = stem.rsplit("_", 1)
+        except ValueError as exc:
+            raise ValueError("معرّف نشاط قاعدة SQLite غير مكتمل.") from exc
+        if sale_mode not in ("cashier", "installment"):
+            raise ValueError("طريقة البيع داخل اسم قاعدة SQLite غير معتمدة.")
+        allowed = {"mobiles", "accessories", "homeware", "clothing", "gifts", "general", "motorcycles"}
+        activities = activity_part.split("_")
+        if not activities or any(item not in allowed for item in activities):
+            raise ValueError("قائمة الأنشطة داخل اسم قاعدة SQLite غير معتمدة.")
+        if activities != sorted(set(activities)) or ("motorcycles" in activities and len(activities) != 1):
+            raise ValueError("تركيبة الأنشطة داخل اسم قاعدة SQLite غير قياسية.")
+        return stem, activities, sale_mode
+
+    def _ensure_business_profile_identity(self, conn: sqlite3.Connection, database_name: str) -> dict:
+        profile_id, activities, sale_mode = self._profile_identity_for_database(database_name)
+        if SCHEMA_VERSION < 9:
+            return {"profileId": profile_id, "activities": activities, "saleMode": sale_mode, "created": False, "profileBinding": False}
+        activities_json = json_dump(activities)
+        now = utc_now()
+        existing = conn.execute(
+            "SELECT profile_id, activities_json, sale_mode, database_name FROM bakry_business_profile WHERE id=1"
+        ).fetchone()
+        if existing:
+            stored = (str(existing["profile_id"]), str(existing["activities_json"]), str(existing["sale_mode"]), str(existing["database_name"]))
+            expected = (profile_id, activities_json, sale_mode, database_name)
+            if stored != expected:
+                raise RuntimeError("هوية قاعدة SQLite لا تطابق النشاط المختار. أوقفنا فتحها لمنع خلط بيانات الأنشطة.")
+            return {"profileId": profile_id, "activities": activities, "saleMode": sale_mode, "created": False}
+        conn.execute(
+            "INSERT INTO bakry_business_profile(id, profile_id, activities_json, sale_mode, database_name, created_at, updated_at) VALUES(1,?,?,?,?,?,?)",
+            (profile_id, activities_json, sale_mode, database_name, now, now)
+        )
+        return {"profileId": profile_id, "activities": activities, "saleMode": sale_mode, "created": True}
+
+    @staticmethod
+    def _table_exists(conn: sqlite3.Connection, table_name: str) -> bool:
+        row = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+            (table_name,)
+        ).fetchone()
+        return row is not None
+
+    @staticmethod
+    def _column_exists(conn: sqlite3.Connection, table_name: str, column_name: str) -> bool:
+        rows = conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()
+        return any(str(row["name"]) == column_name for row in rows)
+
+    @staticmethod
+    def _without_traffic_reference(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {key: NativeSQLiteEngine._without_traffic_reference(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [NativeSQLiteEngine._without_traffic_reference(item) for item in value if item != "traffic"]
+        return value
+
+    @staticmethod
+    def _quote_sqlite_identifier(value: str) -> str:
+        return '"' + str(value).replace('"', '""') + '"'
+
+    def _rebuild_table_without_columns(self, conn: sqlite3.Connection, table_name: str, removed_columns: set[str]) -> None:
+        """Rebuild a small payload table without optional domain-specific columns.
+
+        This intentionally avoids ALTER TABLE DROP COLUMN, which is unavailable
+        in the SQLite library bundled with some supported Windows 7/Python 3.8
+        builds. The operation runs inside the caller's transaction.
+        """
+        quoted_table = self._quote_sqlite_identifier(table_name)
+        info = conn.execute(f"PRAGMA table_info({quoted_table})").fetchall()
+        retained = [row for row in info if str(row["name"]) not in removed_columns]
+        if len(retained) == len(info):
+            return
+        if not retained or not any(str(row["name"]) == "id" for row in retained):
+            raise RuntimeError(f"تعذر إعادة بناء جدول {table_name}: عمود المفتاح الأساسي غير موجود.")
+
+        indexes = conn.execute(
+            "SELECT type, sql FROM sqlite_master WHERE tbl_name=? AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
+            (table_name,)
+        ).fetchall()
+        keep_sql: list[str] = []
+        removed_pattern = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in removed_columns) + r")\b", re.I)
+        for row in indexes:
+            statement = str(row["sql"] or "").strip()
+            if statement and not removed_pattern.search(statement):
+                keep_sql.append(statement)
+
+        foreign_keys = conn.execute(f"PRAGMA foreign_key_list({quoted_table})").fetchall()
+        definitions: list[str] = []
+        for row in retained:
+            name = str(row["name"])
+            quoted_name = self._quote_sqlite_identifier(name)
+            column_type = str(row["type"] or "TEXT")
+            pieces = [quoted_name, column_type]
+            if int(row["notnull"] or 0):
+                pieces.append("NOT NULL")
+            if row["dflt_value"] is not None:
+                pieces.append("DEFAULT " + str(row["dflt_value"]))
+            if int(row["pk"] or 0):
+                pieces.append("PRIMARY KEY")
+            if name == "id":
+                pieces.append("CHECK (" + quoted_name + " > 0)")
+            if name == "payload_json":
+                pieces.append("CHECK (json_valid(" + quoted_name + "))")
+            definitions.append(" ".join(pieces))
+
+        for row in foreign_keys:
+            source = str(row["from"] or "")
+            if source in removed_columns or source not in {str(item["name"]) for item in retained}:
+                continue
+            target_table = self._quote_sqlite_identifier(str(row["table"]))
+            target_column = self._quote_sqlite_identifier(str(row["to"] or "id"))
+            source_column = self._quote_sqlite_identifier(source)
+            on_delete = str(row["on_delete"] or "NO ACTION").upper()
+            on_update = str(row["on_update"] or "NO ACTION").upper()
+            if on_delete not in {"NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"}:
+                on_delete = "NO ACTION"
+            if on_update not in {"NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"}:
+                on_update = "NO ACTION"
+            definitions.append(
+                f"FOREIGN KEY ({source_column}) REFERENCES {target_table} ({target_column}) "
+                f"ON UPDATE {on_update} ON DELETE {on_delete}"
+            )
+
+        temp_table_name = f"__bakry_activity_{table_name}"
+        quoted_temp = self._quote_sqlite_identifier(temp_table_name)
+        conn.execute(f"DROP TABLE IF EXISTS {quoted_temp}")
+        conn.execute(f"CREATE TABLE {quoted_temp} (" + ", ".join(definitions) + ")")
+        column_names = [str(row["name"]) for row in retained]
+        selected_columns = ", ".join(self._quote_sqlite_identifier(name) for name in column_names)
+        conn.execute(
+            f"INSERT INTO {quoted_temp} ({selected_columns}) SELECT {selected_columns} FROM {quoted_table}"
+        )
+        conn.execute(f"DROP TABLE {quoted_table}")
+        conn.execute(f"ALTER TABLE {quoted_temp} RENAME TO {quoted_table}")
+        for statement in keep_sql:
+            conn.execute(statement)
+
+    def _apply_activity_schema(self, conn: sqlite3.Connection, profile_identity: dict) -> dict:
+        activities = list(profile_identity.get("activities") or [])
+        if "motorcycles" in activities or profile_identity.get("profileBinding") is False:
+            return {"profileSpecific": False, "removedMotorcycleSchema": False}
+        # New non-motorcycle activity files are independent databases. Remove
+        # motorcycle-only storage and metadata before any page can use them.
+        foreign_keys_enabled = bool(conn.execute("PRAGMA foreign_keys").fetchone()[0])
+        if foreign_keys_enabled:
+            conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            for index_name in (
+                "idx_units_chassis_key", "idx_units_motor_key",
+                "idx_outgoing_chassis", "idx_outgoing_motor",
+                "idx_traffic_sale_id", "idx_traffic_unit_id", "idx_traffic_branch_id"
+            ):
+                conn.execute(f'DROP INDEX IF EXISTS "{index_name}"')
+
+            metadata_tables = {
+                "bakry_sqlite_index_registry",
+                "bakry_sqlite_field_registry",
+                "bakry_sqlite_relationship_registry",
+                "bakry_sqlite_delete_policy",
+                "bakry_sqlite_module_registry",
+                "bakry_sqlite_store_registry"
+            }
+            for table in metadata_tables:
+                if not self._table_exists(conn, table):
+                    continue
+                if table == "bakry_sqlite_index_registry":
+                    conn.execute(
+                        "DELETE FROM bakry_sqlite_index_registry WHERE store_name='traffic' "
+                        "OR sql_index_name IN ('idx_units_chassis_key','idx_units_motor_key','idx_outgoing_chassis','idx_outgoing_motor') "
+                        "OR (store_name='units' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key'))) "
+                        "OR (store_name='outgoing_records' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key')))"
+                    )
+                elif table == "bakry_sqlite_field_registry":
+                    conn.execute(
+                        "DELETE FROM bakry_sqlite_field_registry WHERE store_name='traffic' "
+                        "OR (store_name='units' AND field_name IN ('chassisKey','motorKey')) "
+                        "OR (store_name='outgoing_records' AND field_name IN ('chassisKey','motorKey'))"
+                    )
+                elif table == "bakry_sqlite_relationship_registry":
+                    conn.execute(
+                        "DELETE FROM bakry_sqlite_relationship_registry WHERE source_store='traffic' OR target_store='traffic'"
+                    )
+                elif table == "bakry_sqlite_delete_policy":
+                    conn.execute("DELETE FROM bakry_sqlite_delete_policy WHERE store_name='traffic'")
+                elif table == "bakry_sqlite_module_registry":
+                    rows = conn.execute("SELECT module_id, definition_json FROM bakry_sqlite_module_registry").fetchall()
+                    for row in rows:
+                        module_id = str(row["module_id"])
+                        if module_id == "traffic":
+                            conn.execute("DELETE FROM bakry_sqlite_module_registry WHERE module_id='traffic'")
+                            continue
+                        try:
+                            definition = json.loads(str(row["definition_json"] or "{}"))
+                        except (TypeError, ValueError):
+                            continue
+                        cleaned = self._without_traffic_reference(definition)
+                        if cleaned != definition:
+                            conn.execute(
+                                "UPDATE bakry_sqlite_module_registry SET definition_json=? WHERE module_id=?",
+                                (json_dump(cleaned), module_id)
+                            )
+                elif table == "bakry_sqlite_store_registry":
+                    conn.execute("DELETE FROM bakry_sqlite_store_registry WHERE store_name='traffic'")
+
+            if self._table_exists(conn, "traffic"):
+                conn.execute("DROP TABLE traffic")
+
+            for table_name in ("units", "outgoing_records"):
+                if self._table_exists(conn, table_name):
+                    self._rebuild_table_without_columns(conn, table_name, {"chassis_key", "motor_key"})
+
+            conn.execute("COMMIT")
+            return {"profileSpecific": True, "removedMotorcycleSchema": True}
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            if foreign_keys_enabled:
+                conn.execute("PRAGMA foreign_keys=ON")
+
     def open_business(self, database_name: str = CLEAN_DATABASE_NAME) -> dict:
-        if database_name != CLEAN_DATABASE_NAME:
-            raise ValueError("نسخة Windows تسمح بقاعدة الأعمال المحلية المعتمدة فقط.")
+        database_name = str(database_name or CLEAN_DATABASE_NAME)
+        path = self._database_path(database_name)
         with self._lock:
             if self.db is not None:
-                return self._open_result(already_open=True)
-            conn = self._connect(self.db_path)
+                if self.db_name == database_name:
+                    return self._open_result(already_open=True)
+                raise RuntimeError("قاعدة نشاط أخرى ما زالت مفتوحة. أغلق القاعدة الحالية بعد التحقق من نسختها الاحتياطية قبل فتح نشاط آخر.")
+            previous_path = self.db_path
+            self.db_path = path
+            conn = self._connect(path)
             try:
                 schema_version = self._initialize_schema(conn)
+                profile_identity = self._ensure_business_profile_identity(conn, database_name)
+                profile_schema = self._apply_activity_schema(conn, profile_identity)
                 # Historical imports with intentionally unresolved legacy references are
                 # permitted only when existing FK diagnostics show violations. New writes
                 # still go through the same delete/relationship policies.
@@ -293,9 +544,13 @@ class NativeSQLiteEngine:
                     conn.execute("PRAGMA foreign_keys=OFF")
                 self.db = conn
                 self.db_name = database_name
-                return self._open_result(schema_version=schema_version, fk_warnings=len(fk))
+                result = self._open_result(schema_version=schema_version, fk_warnings=len(fk))
+                result["businessProfile"] = profile_identity
+                result["activitySchema"] = profile_schema
+                return result
             except Exception:
                 conn.close()
+                self.db_path = previous_path
                 raise
 
     def _open_result(self, already_open: bool = False, schema_version: int | None = None, fk_warnings: int = 0) -> dict:
@@ -320,13 +575,15 @@ class NativeSQLiteEngine:
             self.db.close()
             self.db = None
             self.db_name = None
+            self.db_path = self.data_dir / CLEAN_DATABASE_NAME
             return {"closed": True, "databaseName": database_name}
 
     def require_db(self, database_name: str | None = None) -> sqlite3.Connection:
-        if database_name not in (None, CLEAN_DATABASE_NAME):
+        requested = self.db_name if database_name is None else str(database_name)
+        if not self.is_business_database_name(requested):
             raise ValueError("اسم قاعدة البيانات غير معتمد.")
-        if self.db is None or self.db_name != CLEAN_DATABASE_NAME:
-            raise RuntimeError("قاعدة SQLite الأصلية غير مفتوحة. افتح قاعدة التشغيل أولًا.")
+        if self.db is None or self.db_name != requested:
+            raise RuntimeError("قاعدة SQLite المطلوبة غير مفتوحة. افتح قاعدة النشاط المختارة أولًا.")
         return self.db
 
     def _tables(self, db: sqlite3.Connection) -> set[str]:
@@ -770,9 +1027,37 @@ class NativeSQLiteEngine:
             if unit_id <= 0 or int(sale.get("unitId") or 0) != unit_id:
                 raise RuntimeError("قطعة المخزون المحددة لا تطابق الفاتورة؛ أوقفنا المرتجع لحماية المخزون.")
             if not db.execute("SELECT id FROM units WHERE id=?", (unit_id,)).fetchone():
-                raise RuntimeError("قطعة المخزون غير موجودة؛ أوقفنا المرتجع لحماية الشاسيه والموتور.")
+                raise RuntimeError("قطعة المخزون غير موجودة؛ أوقفنا المرتجع لحماية المخزون.")
             if db.execute("SELECT id FROM sales WHERE unit_id=? AND id<>?", (unit_id, sale_id)).fetchone():
-                raise RuntimeError("قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ لا يمكن إعادتها للمخزون بأمان.")
+                raise RuntimeError("الوحدة مرتبطة بفاتورة بيع أخرى؛ لا يمكن إعادتها للمخزون بأمان.")
+
+        product_id = plan.get("productId")
+        restocked_quantity = int(plan.get("restockedQuantity") or 0)
+        if product_id is None:
+            sale_product_id = int(sale.get("productId") or 0)
+            sale_quantity = int(sale.get("quantity") or 0)
+            if restocked_quantity != 0 or (sale.get("unitId") is None and sale_product_id > 0 and sale_quantity > 0):
+                raise RuntimeError("خطة استعادة كمية المنتج غير مكتملة أو غير صالحة.")
+        else:
+            try:
+                product_id = int(product_id)
+                sale_product_id = int(sale.get("productId") or 0)
+                sale_quantity = int(sale.get("quantity") or 0)
+            except (TypeError, ValueError):
+                raise RuntimeError("هوية منتج الفاتورة أو كميتها غير صالحة ضمن المرتجع.")
+            if (product_id <= 0 or sale_product_id != product_id or unit_id is not None
+                    or sale_quantity <= 0 or restocked_quantity != sale_quantity
+                    or not bool(plan.get("productStockBefore") is not None)):
+                raise RuntimeError("خطة استعادة كمية المنتج لا تطابق الفاتورة المرتجعة.")
+            product_row = db.execute("SELECT payload_json FROM products WHERE id=?", (product_id,)).fetchone()
+            current_product = json_load(product_row["payload_json"]) if product_row else None
+            try:
+                stock_before = int(current_product.get("stockQuantity")) if isinstance(current_product, dict) else -1
+                planned_stock_before = int(plan.get("productStockBefore"))
+            except (TypeError, ValueError):
+                stock_before = planned_stock_before = -1
+            if current_product is None or stock_before != planned_stock_before or stock_before < 0:
+                raise RuntimeError("تغير رصيد المنتج منذ تجهيز المرتجع؛ أعد فتح الفاتورة قبل استعادة الكمية.")
 
         expected_installments = self._normalize_financial_cascade_ids(plan.get("installmentIds"), "أقساط الفاتورة")
         expected_transactions = self._normalize_financial_cascade_ids(plan.get("transactionIds"), "حركات الفاتورة")
@@ -2163,7 +2448,7 @@ class NativeSQLiteEngine:
         payload = payload or {}
         with self._lock:
             if action == "hello":
-                return {"workerVersion": "9.4.23-r67-native", "workerType": "LocalFastAPI", "runtimeVersion": "python-3.12", "engineVersion": "1.0.0-native", "sqliteVersion": sqlite3.sqlite_version, "bridgeProtocol": 13, "originLockRequired": False, "liveWritesEnabled": True, "sourceEngine": "SQLite Native/Python", "storageBackend": "Local File + WAL", "supportedStages": ["desktop-native-sqlite", "manual-update-check", "local-offline"]}
+                return {"workerVersion": "9.5.0-r68-native", "workerType": "LocalFastAPI", "runtimeVersion": "python-3.12", "engineVersion": "1.0.0-native", "sqliteVersion": sqlite3.sqlite_version, "bridgeProtocol": 13, "originLockRequired": False, "liveWritesEnabled": True, "sourceEngine": "SQLite Native/Python", "storageBackend": "Local File + WAL", "supportedStages": ["desktop-native-sqlite", "manual-update-check", "local-offline"]}
             if action == "open-clean-database" or action == "open-database":
                 return self.open_business(payload.get("databaseName", CLEAN_DATABASE_NAME))
             if action in ("close-clean-database", "close-database"):
@@ -2237,7 +2522,7 @@ class NativeSQLiteEngine:
             if action == "database-integrity-check":
                 value = db.execute("PRAGMA integrity_check").fetchone()[0]; return {"integrityCheck": value, "passed": value == "ok", "businessDatabase": True, "liveWritesEnabled": True}
             if action == "database-storage-stats":
-                p = self.db_path; return {"databaseName": CLEAN_DATABASE_NAME, "databaseBytes": p.stat().st_size if p.exists() else 0,
+                p = self.db_path; return {"databaseName": self.db_name or CLEAN_DATABASE_NAME, "databaseBytes": p.stat().st_size if p.exists() else 0,
                                            "sqliteVersion": sqlite3.sqlite_version, "schemaVersion": SCHEMA_VERSION, "journalMode": db.execute("PRAGMA journal_mode").fetchone()[0]}
             if action == "database-export-snapshot":
                 temp = self.data_dir / f"export-{uuid.uuid4().hex}.sqlite"
@@ -2268,7 +2553,8 @@ class NativeSQLiteEngine:
         automatic = bool(payload.get("automatic", False))
         folder = self.data_dir / "backups"
         folder.mkdir(parents=True, exist_ok=True)
-        prefix = "Bakry_ERP_SQLite_Auto_" if automatic else "Bakry_ERP_SQLite_Manual_"
+        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", re.sub(r"\.sqlite$", "", self.db_name or CLEAN_DATABASE_NAME, flags=re.I))
+        prefix = f"Bakry_ERP_SQLite_{profile_stem}_Auto_" if automatic else f"Bakry_ERP_SQLite_{profile_stem}_Manual_"
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         target = folder / f"{prefix}{stamp}.sqlite"
         temp = folder / f".{target.stem}.{uuid.uuid4().hex}.tmp"

@@ -97,7 +97,7 @@ test('trial activation banner is shown only when the local license is genuinely 
   assert.match(license, /local && !allowed && !trial/);
   for (const id of ['trial-mode-login-banner','trial-mode-banner']) assert.ok(html.includes('id="' + id + '"'));
   assert.match(html, /تفعيل النسخة الكاملة/);
-  assert.match(html, /معرض البكري — النسخة التجريبية/);
+  assert.match(html, /Bakry ERP 2 — النسخة التجريبية/);
   assert.match(html, /نسخة تجريبية محدودة للتقييم والدعاية لتفعيل النسخة الكاملة بدون قيود يرجى التواصل مع Hossam Hamaki/);
   assert.match(html, /local-license-device-code/);
   assert.doesNotMatch(html, /local-license-device-fingerprint/);

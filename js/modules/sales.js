@@ -1,4 +1,4 @@
-/* Bakry ERP V9.4.23 R6.7 HF67 — Sales business module. Load after js/app.js. */
+/* Bakry ERP V9.5.0 R6.8 HF68 — Sales business module. Load after js/app.js. */
 App.Sales = {
         activeSubTab: 'checkout',
         salesLogPage: 1, salesLogPageSize: 10, _salesLogRows: [], _salesLogMaps: null,
@@ -118,6 +118,7 @@ App.Sales = {
         },
 
         setUnitMode: function(mode) {
+            if (mode === 'direct' && window.BakryBusinessProfile?.isMotorcycle !== true) mode = 'select';
             this.unitMode = mode;
             const selectContainer = document.getElementById('sale-unit-select-container');
             const directContainer = document.getElementById('sale-unit-direct-container');
@@ -309,22 +310,61 @@ App.Sales = {
         },
 
         render: async function() {
-            this.switchSubTab(this.activeSubTab);
-
-            // Populate Products dropdown
-            const prodSelect = document.getElementById('sale-product-select');
-            if (prodSelect) {
-                const selectedProduct = prodSelect.value;
-                const signature = JSON.stringify(allProducts.map(product => [product.id, product.brand, product.year, product.cc]));
-                if (prodSelect.dataset.optionsSignature !== signature) {
-                    prodSelect.innerHTML = '<option value="">-- اختر موديل الدراجة النارية --</option>' +
-                        allProducts.map(product => `<option value="${product.id}">${product.brand} (${product.year}) - ${product.cc}</option>`).join('');
-                    prodSelect.dataset.optionsSignature = signature;
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
+            const activities = profile?.current?.activities || [];
+            const selectedProduct = document.getElementById('sale-product-select')?.value || '';
+            const productSelect = document.getElementById('sale-product-select');
+            if (productSelect) {
+                const products = (allProducts || []).filter(product => {
+                    const category = String(product.businessCategory || product.category || '').trim().toLowerCase();
+                    return category ? activities.includes(category) : motorcycle;
+                });
+                const signature = JSON.stringify(products.map(product => [
+                    product.id, product.brand, product.modelName, product.manufacturer,
+                    product.storage, product.ram, product.year, product.cc
+                ]));
+                if (productSelect.dataset.optionsSignature !== signature) {
+                    productSelect.replaceChildren(new Option(motorcycle ? '-- اختر موديل الدراجة النارية --' : '-- اختر المنتج أو الموديل --', ''));
+                    products.forEach(product => {
+                        const category = String(product.businessCategory || product.category || (motorcycle ? 'motorcycles' : '')).toLowerCase();
+                        const label = motorcycle
+                            ? `${product.brand} (${product.year || '—'}) - ${product.cc || '—'}`
+                            : (category === 'mobiles'
+                                ? `${product.manufacturer || ''} ${product.modelName || product.brand}${product.storage ? ' — ' + product.storage : ''}`
+                                : (product.productName || product.brand || product.code));
+                        const option = new Option(label, String(product.id));
+                        option.dataset.businessCategory = category;
+                        productSelect.add(option);
+                    });
+                    productSelect.dataset.optionsSignature = signature;
                 }
-                if (selectedProduct && Array.from(prodSelect.options).some(option => option.value === selectedProduct)) prodSelect.value = selectedProduct;
+                if (selectedProduct && Array.from(productSelect.options).some(option => option.value === selectedProduct)) {
+                    productSelect.value = selectedProduct;
+                }
             }
-
-            this.populateDirectUnitDropdowns();
+            const sectionHeading = document.querySelector('#sale-unit-select-container')?.closest('.card')?.querySelector('.card-header h3');
+            if (sectionHeading && !motorcycle) {
+                sectionHeading.innerHTML = '<i class="fa-solid fa-boxes-stacked header-icon"></i> 2. المنتج والوحدة والفرع';
+            }
+            const lookup = document.getElementById('sale-unit-lookup');
+            if (lookup) lookup.hidden = !motorcycle;
+            const direct = document.getElementById('sale-unit-direct-container');
+            if (direct && !motorcycle) direct.hidden = true;
+            const directAction = document.querySelector('#sale-unit-select-container .sale-unit-direct-action');
+            if (directAction) directAction.hidden = !motorcycle;
+            const lookupLabel = document.querySelector('label[for="sale-unit-lookup-search"]');
+            if (lookupLabel && !motorcycle) lookupLabel.textContent = 'بحث مباشر برقم الوحدة (للدراجات النارية فقط)';
+            const unitLabel = document.querySelector('label[for="sale-unit-select"]');
+            if (unitLabel && !motorcycle) unitLabel.textContent = 'اختر الوحدة / الجهاز المتاح في المخزون:';
+            const productLabel = document.querySelector('label[for="sale-product-select"]');
+            if (productLabel && !motorcycle) productLabel.textContent = 'اختر المنتج أو موديل الجهاز:';
+            const unitSelect = document.getElementById('sale-unit-select');
+            if (unitSelect && !this.selectedProductId) {
+                unitSelect.replaceChildren(new Option(motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : '-- اختر الوحدة المتاحة من المخزون --', ''));
+            }
+            this.switchSubTab(this.activeSubTab);
+            if (motorcycle) this.populateDirectUnitDropdowns();
         },
 
         switchSubTab: function(subTabId) {
@@ -390,7 +430,10 @@ App.Sales = {
                 if (credit) { credit.innerHTML = ''; credit.classList.add('hidden'); }
             });
 
-            document.getElementById('sale-unit-select').innerHTML = '<option value="">-- اختر رقم الشاسيه والموتور المتاحين --</option>';
+            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true && !motorcycle;
+            const unitPlaceholder = motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : mobile ? '-- اختر الهاتف المتاح (Serial / IMEI) --' : '-- اختر الوحدة المتاحة --';
+            document.getElementById('sale-unit-select').innerHTML = `<option value="">${unitPlaceholder}</option>`;
             document.getElementById('selected-unit-details').innerHTML = '';
             document.getElementById('selected-unit-details').classList.add('hidden');
 
@@ -520,55 +563,81 @@ App.Sales = {
         },
 
         onProductChange: function(prodId) {
-            this.selectedProductId = Number(prodId);
+            this.selectedProductId = Number(prodId) || null;
             this.selectedUnitId = null;
-            
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
             const unitSelect = document.getElementById('sale-unit-select');
-            unitSelect.innerHTML = '<option value="">-- اختر رقم الشاسيه والموتور المتاحين --</option>';
-            document.getElementById('selected-unit-details').classList.add('hidden');
+            if (!unitSelect) return;
+            unitSelect.replaceChildren(new Option(motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : '-- اختر الوحدة المتاحة من المخزون --', ''));
+            document.getElementById('selected-unit-details')?.classList.add('hidden');
+            if (!this.selectedProductId) return;
 
-            if (!prodId) return;
-
-            const prod = allProducts.find(p => p.id === this.selectedProductId);
-            if (prod) {
-                document.getElementById('sale-price-input').value = prod.price;
-                document.getElementById('sale-original-price-hint').textContent = `السعر الافتراضي: ${prod.price.toLocaleString('ar-EG')} ج.م`;
-                this.calculateInstallments();
+            const product = allProducts.find(row => Number(row.id) === this.selectedProductId);
+            if (!product) return;
+            const productCategory = String(product.businessCategory || product.category || '').trim().toLowerCase();
+            if (profile?.current?.activities?.length && productCategory && !profile.current.activities.includes(productCategory)) {
+                throw new Error('المنتج المحدد لا ينتمي إلى نشاط المنشأة الحالي.');
             }
+            const priceInput = document.getElementById('sale-price-input');
+            if (priceInput) priceInput.value = Number(product.price || 0);
+            const priceHint = document.getElementById('sale-original-price-hint');
+            if (priceHint) priceHint.textContent = `السعر الافتراضي: ${Number(product.price || 0).toLocaleString('ar-EG')} ج.م`;
+            this.calculateInstallments();
 
-            // Filter available units ONLY in the currently selected Branch!
-            const activeBranch = document.getElementById('sale-branch-select').value;
-            const availUnits = allUnits.filter(u => u.productId === this.selectedProductId && u.status === 'متاح' &&
-                (window.BakryBranchIdentity?.matchesBranch?.(u, activeBranch) || String(u.branch || '').trim() === activeBranch));
-            
-            if (availUnits.length === 0) {
-                unitSelect.innerHTML = '<option value="">⚠️ لا يوجد شاسيهات متاحة حالياً بهذا الفرع!</option>';
-            } else {
-                availUnits.forEach(u => {
-                    unitSelect.innerHTML += `<option value="${u.id}">شاسيه: ${u.chassis} | اللون: ${u.color}</option>`;
-                });
+            const activeBranch = String(document.getElementById('sale-branch-select')?.value || '').trim();
+            const availableUnits = (allUnits || []).filter(unit => Number(unit.productId) === this.selectedProductId
+                && unit.status === 'متاح'
+                && (!activeBranch || window.BakryBranchIdentity?.matchesBranch?.(unit, activeBranch)
+                    || String(unit.branch || '').trim() === activeBranch));
+            if (!availableUnits.length) {
+                unitSelect.replaceChildren(new Option(motorcycle
+                    ? '⚠️ لا توجد مركبات متاحة بهذا الفرع'
+                    : '⚠️ لا توجد وحدات متاحة لهذا المنتج بهذا الفرع', ''));
+                return;
             }
+            availableUnits.forEach(unit => {
+                const label = motorcycle
+                    ? `شاسيه: ${unit.chassis || '—'} | موتور: ${unit.motor || '—'} | اللون: ${unit.color || '—'}`
+                    : (productCategory === 'mobiles'
+                        ? `${unit.serialNumber || 'بلا Serial'} | IMEI: ${unit.imei1 || '—'} | ${unit.color || '—'}`
+                        : `${unit.serialNumber || unit.code || 'وحدة ' + unit.id} | ${unit.color || '—'} | ${unit.branch || ''}`);
+                unitSelect.add(new Option(label, String(unit.id)));
+            });
         },
 
         onUnitChange: function(unitId) {
-            this.selectedUnitId = Number(unitId);
-            const div = document.getElementById('selected-unit-details');
-            
-            if (!unitId) {
-                div.classList.add('hidden');
+            this.selectedUnitId = Number(unitId) || null;
+            const details = document.getElementById('selected-unit-details');
+            if (!details) return;
+            if (!this.selectedUnitId) {
+                details.classList.add('hidden');
+                details.replaceChildren();
                 return;
             }
-
-            const unit = allUnits.find(u => u.id === this.selectedUnitId);
-            if (unit) {
-                div.classList.remove('hidden');
-                div.innerHTML = `
-                    <div class="detail-label-value"><span>رقم الشاسيه الفعلي:</span> <strong class="text-cyan">${unit.chassis}</strong></div>
-                    <div class="detail-label-value"><span>رقم الموتور / المحرك:</span> <strong>${unit.motor}</strong></div>
-                    <div class="detail-label-value"><span>اللون الخارجي:</span> <strong>${unit.color}</strong></div>
-                    <div class="detail-label-value"><span>تكلفة التوريد (المعرض):</span> <strong>${unit.cost.toLocaleString('ar-EG')} ج.م</strong></div>
-                `;
-            }
+            const unit = allUnits.find(row => Number(row.id) === this.selectedUnitId);
+            if (!unit) return;
+            const product = allProducts.find(row => Number(row.id) === Number(unit.productId));
+            const category = String(unit.businessCategory || product?.businessCategory || product?.category || '').toLowerCase();
+            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const rows = motorcycle
+                ? [['رقم الشاسيه', unit.chassis], ['رقم الموتور', unit.motor]]
+                : category === 'mobiles'
+                    ? [['Serial Number', unit.serialNumber], ['IMEI 1', unit.imei1], ['IMEI 2', unit.imei2], ['الموديل', product?.modelName || product?.brand]]
+                    : [['الرقم التسلسلي', unit.serialNumber], ['المنتج', product?.brand || product?.productName]];
+            rows.push(['اللون', unit.color], ['الفرع', unit.branch], ['تكلفة التوريد', `${Number(unit.cost || 0).toLocaleString('ar-EG')} ج.م`]);
+            details.replaceChildren();
+            rows.filter(([, value]) => value !== undefined && value !== null && value !== '').forEach(([label, value]) => {
+                const row = document.createElement('div');
+                row.className = 'detail-label-value';
+                const title = document.createElement('span');
+                title.textContent = `${label}:`;
+                const strong = document.createElement('strong');
+                strong.textContent = String(value);
+                row.append(title, strong);
+                details.append(row);
+            });
+            details.classList.remove('hidden');
         },
 
         toggleSaleType: function(type) {
@@ -790,6 +859,9 @@ App.Sales = {
 
         submitInvoice: async function() {
             if (this.isSubmitting) return;
+            const businessProfile = window.BakryBusinessProfile;
+            const isMotorcycleActivity = businessProfile?.isMotorcycle === true;
+            if (!isMotorcycleActivity) this.unitMode = 'select';
 
             // Disable submit button & set flag at the very start
             this.isSubmitting = true;
@@ -900,9 +972,34 @@ App.Sales = {
                     }
                 } else {
                     const preUnit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
-                    if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave('يرجى تحديد دراجة متاحة وصالحة للبيع من المخزون.'); return; }
-                    if (!(String(preUnit.chassis || '').trim())) { rejectBeforeSave('رقم الشاسيه غير مسجل لهذه الوحدة؛ لم يتم حفظ الفاتورة. أكمل بيانات الشاسيه أولاً.'); return; }
-                    if (!(String(preUnit.motor || '').trim())) { rejectBeforeSave('رقم الموتور غير مسجل لهذه الوحدة؛ لم يتم حفظ الفاتورة. أكمل بيانات الموتور أولاً.'); return; }
+                    if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave(isMotorcycleActivity ? 'يرجى تحديد دراجة متاحة وصالحة للبيع من المخزون.' : 'يرجى تحديد وحدة متاحة وصالحة للبيع من المخزون.'); return; }
+                    if (isMotorcycleActivity) {
+                        if (!(String(preUnit.chassis || '').trim())) { rejectBeforeSave('رقم الشاسيه غير مسجل لهذه الوحدة؛ أكمل بيانات الشاسيه أولاً.'); return; }
+                        if (!(String(preUnit.motor || '').trim())) { rejectBeforeSave('رقم الموتور غير مسجل لهذه الوحدة؛ أكمل بيانات الموتور أولاً.'); return; }
+                    } else {
+                        const preProduct = allProducts.find(product => Number(product.id) === Number(preUnit.productId));
+                        const category = String(preProduct?.businessCategory || preProduct?.category || preUnit.businessCategory || '').toLowerCase();
+                        if (category === 'mobiles' && !String(preUnit.serialNumber || '').trim()) {
+                            rejectBeforeSave('جهاز الهاتف المختار لا يحمل الرقم التسلسلي. أكمل بيانات الجهاز قبل البيع.'); return;
+                        }
+                        const validImei = value => {
+                            const digits = String(value || '');
+                            if (!/^\d{15}$/.test(digits)) return false;
+                            let sum = 0;
+                            for (let index = digits.length - 1, parity = 0; index >= 0; index--, parity++) {
+                                let digit = Number(digits[index]);
+                                if (parity % 2 === 1) { digit *= 2; if (digit > 9) digit -= 9; }
+                                sum += digit;
+                            }
+                            return sum % 10 === 0;
+                        };
+                        if (category === 'mobiles' && !validImei(preUnit.imei1)) {
+                            rejectBeforeSave('الهاتف المختار لا يحمل IMEI 1 صالحًا. أكمل بيانات الجهاز قبل البيع.'); return;
+                        }
+                        if (category === 'mobiles' && preUnit.imei2 && !validImei(preUnit.imei2)) {
+                            rejectBeforeSave('IMEI 2 المسجل للهاتف غير صالح؛ راجع بيانات الجهاز قبل البيع.'); return;
+                        }
+                    }
                 }
 
                 if (preType === 'installment') {
@@ -1271,6 +1368,10 @@ App.Sales = {
                     customerId: finalCustomerId,
                     unitId: this.selectedUnitId,
                     unitCreatedFromSale: this.unitMode === 'direct',
+                    businessCategory: (allProducts.find(product => Number(product.id) === Number(this.selectedProductId))?.businessCategory
+                      || allProducts.find(product => Number(product.id) === Number(this.selectedProductId))?.category
+                      || allUnits.find(row => Number(row.id) === Number(this.selectedUnitId))?.businessCategory
+                      || (isMotorcycleActivity ? 'motorcycles' : businessProfile?.current?.activities?.[0] || 'general')),
                     type: type,
                     branch: branch,
                     branchUuid: window.BakryBranchIdentity?.uuidForName(branch) || null,
@@ -1278,10 +1379,13 @@ App.Sales = {
                     salePrice: salePrice,
                     saleDate: dateStr,
                     notes: document.getElementById('sale-general-notes').value.trim(),
-                    traffic_letter_status: 'pending',
-                    traffic_letter_date: '',
-                    traffic_letter_notes: ''
                 };
+
+                if (isMotorcycleActivity) {
+                    invoiceObj.traffic_letter_status = 'pending';
+                    invoiceObj.traffic_letter_date = '';
+                    invoiceObj.traffic_letter_notes = '';
+                }
 
                 if (type === 'installment') {
                     const downpayment = window.BakryInstallmentEngine.roundMoney(Number(document.getElementById('sale-downpayment').value) || 0);
@@ -1381,7 +1485,7 @@ App.Sales = {
                 const unit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
                 if (!unit) throw new Error('تعذر العثور على الوحدة المختارة قبل حفظ الفاتورة.');
                 const unitToSave = this.unitMode !== 'direct'
-                    ? { ...unit, status: 'مباع', soldPrice: salePrice, soldDate: dateStr }
+                    ? { ...unit, status: 'مباع', soldPrice: salePrice, soldDate: dateStr, soldInvoiceNo: invoiceObj.invoiceNo }
                     : unit;
                 if (this.unitMode !== 'direct') stageInvoiceRecord('units', unitToSave, 'put');
                 if (!cust) cust = allCustomers.find(c => Number(c.id) === Number(finalCustomerId));
@@ -1403,7 +1507,10 @@ App.Sales = {
                     if (scheduleTotal !== plannedBalance) throw new Error('مجموع جدول الأقساط لا يطابق رصيد العقد المحسوب؛ راجع الجدول قبل الحفظ.');
                 }
                 const txCustName = cust ? cust.name : 'المشتري';
-                const txDesc = `فاتورة بيع ${type === 'cash' ? 'كاش' : 'قسط'} رقم (${invoiceObj.invoiceNo}) للعميل (${txCustName}) - فرع (${branch}) - شاسيه: ${unit.chassis}`;
+                const unitIdentity = isMotorcycleActivity
+                    ? `شاسيه: ${unit.chassis || '-'} — موتور: ${unit.motor || '-'}`
+                    : [prod?.modelName || prod?.brand || 'منتج', unit.serialNumber, unit.imei1, unit.imei2].filter(Boolean).join(' — ');
+                const txDesc = `فاتورة بيع ${type === 'cash' ? 'كاش' : 'قسط'} رقم (${invoiceObj.invoiceNo}) للعميل (${txCustName}) - فرع (${branch}) - ${unitIdentity}`;
                 const nowTime = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
 
                 stageInvoiceRecord('sales', invoiceObj);
@@ -1441,7 +1548,12 @@ App.Sales = {
                 for (const activity of pendingInvoiceActivities) {
                     try { App.logActivity(activity[0], activity[1]); } catch (activityError) { console.warn('تعذر تسجيل نشاط إضافي بعد حفظ الفاتورة:', activityError); }
                 }
-                try { App.logActivity("تسجيل فاتورة بيع", `بيع دراجة بخارية (${prod ? prod.brand : ''}) شاسيه (${unit.chassis}) للعميل (${txCustName}) بمبلغ (${salePrice.toLocaleString('ar-EG')} ج.م)`); }
+                try {
+                    const activityText = isMotorcycleActivity
+                        ? `بيع دراجة بخارية (${prod ? prod.brand : ''}) شاسيه (${unit.chassis || '-'})`
+                        : `بيع منتج (${prod?.modelName || prod?.brand || invoiceObj.productName || 'منتج'}) رقم (${unit.serialNumber || unit.imei1 || unit.id})`;
+                    App.logActivity("تسجيل فاتورة بيع", `${activityText} للعميل (${txCustName}) بمبلغ (${salePrice.toLocaleString('ar-EG')} ج.م)`);
+                }
                 catch (activityError) { console.warn('تعذر تسجيل نشاط الفاتورة بعد حفظها:', activityError); }
                 Promise.resolve().then(() => App.saveAutoBackup()).catch(backupError => {
                     console.warn('الفاتورة محفوظة بنجاح، لكن النسخ الاحتياطي التلقائي لم يكتمل:', backupError);
@@ -1495,7 +1607,37 @@ App.Sales = {
         prevSalesLogPage: function(){if(this.salesLogPage>1){this.salesLogPage--;this.renderSalesLogPage();}},
         nextSalesLogPage: function(){if(this.salesLogPage<Math.ceil(this._salesLogRows.length/this.salesLogPageSize)){this.salesLogPage++;this.renderSalesLogPage();}},
         renderSalesLogPage: function(){
-            const tableBody=document.getElementById('sales-log-table-body');if(!tableBody)return;const maps=this._salesLogMaps||{};const total=this._salesLogRows.length,pages=Math.max(1,Math.ceil(total/this.salesLogPageSize));this.salesLogPage=Math.min(Math.max(1,this.salesLogPage),pages);const start=(this.salesLogPage-1)*this.salesLogPageSize,items=this._salesLogRows.slice(start,start+this.salesLogPageSize);tableBody.replaceChildren();if(!items.length)tableBody.innerHTML='<tr><td colspan="9" class="text-center text-muted">لا توجد فواتير مطابقة.</td></tr>';items.forEach(s=>{const cust=maps.customers.get(Number(s.customerId)),unit=maps.units.get(Number(s.unitId)),prod=unit?maps.products.get(Number(unit.productId)):null;const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${s.invoiceNo||''}</strong></td><td>${window.BakryDateFields?.formatDate(s.saleDate)||s.saleDate||''}</td><td>${cust?.name||'عميل غير مسجل'}</td><td><span class="text-xs">${s.branch||'-'}</span></td><td>${prod?.brand||'-'}</td><td><span class="text-xs text-cyan font-bold">${unit?.chassis||'-'}</span></td><td><span class="badge-status ${s.type==='cash'?'cyan':'success'}">${s.type==='cash'?'كاش نقدي':'تقسيط قسط'}</span></td><td class="font-bold text-orange">${Number(s.salePrice||0).toLocaleString('ar-EG')} ج.م</td><td class="actions-col"><div class="action-buttons"><button class="btn btn-secondary btn-icon-only btn-edit-row allow-acc-edit" onclick="App.Sales.openEditSaleModal(${s.id})" title="تعديل الفاتورة" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewMiniInvoice(${s.id})" title="طباعة الفاتورة المصغرة"><i class="fa-solid fa-receipt text-cyan"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewInvoice(${s.id})" title="عرض الفاتورة التفصيلية والطباعة"><i class="fa-solid fa-file-invoice text-orange"></i></button><button class="btn btn-danger btn-icon-only btn-delete-row allow-acc-delete" onclick="App.Sales.deleteInvoice(${s.id})" title="مرتجع الفاتورة وإلغاء العقد" data-permission="write"><i class="fa-solid fa-rotate-left"></i></button><button class="btn btn-danger btn-icon-only allow-acc-delete" onclick="App.Sales.cancelInvoiceCompletely(${s.id})" title="إلغاء شامل للفاتورة وجميع حركاتها" data-permission="admin"><i class="fa-solid fa-file-circle-xmark"></i></button></div></td>`;tableBody.appendChild(tr);});const info=document.getElementById('sales-log-pagination-info');if(info)info.textContent=total?`عرض ${start+1}-${Math.min(start+items.length,total)} من ${total} فاتورة — صفحة ${this.salesLogPage} من ${pages}`:'عرض 0 من 0 فاتورة';const p=document.getElementById('sales-log-prev'),n=document.getElementById('sales-log-next');if(p)p.disabled=this.salesLogPage===1;if(n)n.disabled=this.salesLogPage===pages;App.applyPermissions();
+            const tableBody=document.getElementById('sales-log-table-body');
+            if(!tableBody)return;
+            const maps=this._salesLogMaps||{};
+            const motorcycle=window.BakryBusinessProfile?.isMotorcycle===true;
+            const mobile=window.BakryBusinessProfile?.hasActivity?.('mobiles')===true;
+            const header=tableBody.closest('table')?.querySelector('thead tr');
+            const identityLabel=motorcycle?'رقم الشاسيه':mobile?'Serial / IMEI':'معرّف الوحدة';
+            if(header?.children?.length>=9) header.children[5].textContent=identityLabel;
+            const total=this._salesLogRows.length;
+            const pages=Math.max(1,Math.ceil(total/this.salesLogPageSize));
+            this.salesLogPage=Math.min(Math.max(1,this.salesLogPage),pages);
+            const start=(this.salesLogPage-1)*this.salesLogPageSize;
+            const items=this._salesLogRows.slice(start,start+this.salesLogPageSize);
+            tableBody.replaceChildren();
+            if(!items.length)tableBody.innerHTML='<tr><td colspan="9" class="text-center text-muted">لا توجد فواتير مطابقة.</td></tr>';
+            items.forEach(s=>{
+                const cust=maps.customers.get(Number(s.customerId));
+                const unit=maps.units.get(Number(s.unitId));
+                const prod=unit?maps.products.get(Number(unit.productId)):null;
+                const identity=motorcycle?(unit?.chassis||'-'):mobile?[unit?.serialNumber,unit?.imei1,unit?.imei2].filter(Boolean).join(' / ')||'-':(unit?.serialNumber||unit?.referenceNumber||'-');
+                const productName=prod?.modelName||prod?.brand||prod?.productName||s.productName||'-';
+                const tr=document.createElement('tr');
+                tr.innerHTML=`<td><strong>${s.invoiceNo||''}</strong></td><td>${window.BakryDateFields?.formatDate(s.saleDate)||s.saleDate||''}</td><td>${cust?.name||s.customerName||'عميل نقدي'}</td><td><span class="text-xs">${s.branch||'-'}</span></td><td>${productName}</td><td><span class="text-xs text-cyan font-bold" dir="ltr">${identity}</span></td><td><span class="badge-status ${s.type==='cash'?'cyan':'success'}">${s.type==='cash'?'كاش نقدي':'تقسيط قسط'}</span></td><td class="font-bold text-orange">${Number(s.salePrice||0).toLocaleString('ar-EG')} ج.م</td><td class="actions-col"><div class="action-buttons"><button class="btn btn-secondary btn-icon-only btn-edit-row allow-acc-edit" onclick="App.Sales.openEditSaleModal(${s.id})" title="تعديل الفاتورة" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewMiniInvoice(${s.id})" title="طباعة الفاتورة المصغرة"><i class="fa-solid fa-receipt text-cyan"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewInvoice(${s.id})" title="عرض الفاتورة التفصيلية والطباعة"><i class="fa-solid fa-file-invoice text-orange"></i></button><button class="btn btn-danger btn-icon-only btn-delete-row allow-acc-delete" onclick="App.Sales.deleteInvoice(${s.id})" title="مرتجع الفاتورة وإلغاء العقد" data-permission="write"><i class="fa-solid fa-rotate-left"></i></button><button class="btn btn-danger btn-icon-only allow-acc-delete" onclick="App.Sales.cancelInvoiceCompletely(${s.id})" title="إلغاء شامل للفاتورة وجميع حركاتها" data-permission="admin"><i class="fa-solid fa-file-circle-xmark"></i></button></div></td>`;
+                tableBody.appendChild(tr);
+            });
+            const info=document.getElementById('sales-log-pagination-info');
+            if(info)info.textContent=total?`عرض ${start+1}-${Math.min(start+items.length,total)} من ${total} فاتورة — صفحة ${this.salesLogPage} من ${pages}`:'عرض 0 من 0 فاتورة';
+            const p=document.getElementById('sales-log-prev'),n=document.getElementById('sales-log-next');
+            if(p)p.disabled=this.salesLogPage===1;
+            if(n)n.disabled=this.salesLogPage===pages;
+            App.applyPermissions();
         },
         searchSalesLog: async function() {
             const term = document.getElementById('sales-log-search-term').value.trim().toLowerCase();
@@ -1523,11 +1665,13 @@ App.Sales = {
                     const cust = customersById.get(Number(s.customerId));
                     const custName = cust ? String(cust.name || '').toLowerCase() : '';
                     const unit = unitsById.get(Number(s.unitId));
-                    const chassis = unit ? String(unit.chassis || '').toLowerCase() : '';
-                    const motor = unit ? String(unit.motor || '').toLowerCase() : '';
+                    const motorcycle=window.BakryBusinessProfile?.isMotorcycle===true;
+                    const identifiers=unit?(motorcycle?[unit.chassis,unit.motor]:[unit.serialNumber,unit.imei1,unit.imei2,unit.referenceNumber]).map(value=>String(value||'').toLowerCase()):[];
+                    const product=unit?productsById.get(Number(unit.productId)):null;
+                    const productName=String(product?.modelName||product?.brand||product?.productName||'').toLowerCase();
                     const invoiceNo = String(s.invoiceNo || '').toLowerCase();
                     const branchName = String(s.branch || '').toLowerCase();
-                    return invoiceNo.includes(term) || custName.includes(term) || branchName.includes(term) || chassis.includes(term) || motor.includes(term);
+                    return invoiceNo.includes(term) || custName.includes(term) || branchName.includes(term) || productName.includes(term) || identifiers.some(value=>value.includes(term));
                 });
             }
 
@@ -1801,10 +1945,12 @@ App.Sales = {
             try {
                 const sale=await MotoDB.getById('sales',normalizedSaleId);
                 if(!sale){alert('الفاتورة غير موجودة أو سبق إلغاؤها.');return;}
-                const [sales,installments,transactions,notes,saleGuarantors,traffic,cases,customers,unit]=await Promise.all([
+                const isMotorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+                const [sales,installments,transactions,notes,saleGuarantors,traffic,cases,customers,unit,product]=await Promise.all([
                     MotoDB.getAll('sales'),MotoDB.getAll('installments'),MotoDB.getAll('transactions'),MotoDB.getAll('collection_notes'),
-                    MotoDB.getAll('sale_guarantors'),MotoDB.getAll('traffic'),MotoDB.getAll('cases_records'),MotoDB.getAll('customers'),
-                    sale.unitId?MotoDB.getById('units',sale.unitId):Promise.resolve(null)
+                    MotoDB.getAll('sale_guarantors'),isMotorcycleActivity?MotoDB.getAll('traffic'):Promise.resolve([]),MotoDB.getAll('cases_records'),MotoDB.getAll('customers'),
+                    sale.unitId?MotoDB.getById('units',sale.unitId):Promise.resolve(null),
+                    !sale.unitId && Number(sale.productId)>0 ? MotoDB.getById('products',sale.productId) : Promise.resolve(null)
                 ]);
                 const duplicateNo=sales.filter(row=>String(row.invoiceNo||'').trim().toUpperCase()===String(sale.invoiceNo||'').trim().toUpperCase());
                 if(duplicateNo.length!==1||Number(duplicateNo[0].id)!==normalizedSaleId) throw new Error('رقم الفاتورة غير فريد؛ أوقفنا الإلغاء الشامل لحماية الحركات المالية.');
@@ -1814,8 +1960,8 @@ App.Sales = {
                 const saleGuarantorRows=saleGuarantors.filter(row=>Number(row.saleId)===normalizedSaleId);
                 const linkedTraffic=traffic.filter(row=>Number(row.saleId)===normalizedSaleId);
                 const linkedCases=cases.filter(row=>String(row.partyType||'')==='guarantor'&&Number(row.linkedSaleId)===normalizedSaleId);
-                if(sale.unitId&&!unit) throw new Error('الدراجة المرتبطة بالفاتورة غير موجودة؛ لم ننفذ الإلغاء لحماية المخزون.');
-                if(unit&&sales.some(row=>Number(row.id)!==normalizedSaleId&&Number(row.unitId)===Number(unit.id))) throw new Error('الدراجة مرتبطة بفاتورة أخرى؛ أوقفنا الإلغاء.');
+                if(sale.unitId&&!unit) throw new Error(isMotorcycleActivity?'الدراجة المرتبطة بالفاتورة غير موجودة؛ لم ننفذ الإلغاء لحماية المخزون.':'الوحدة المرتبطة بالفاتورة غير موجودة؛ لم ننفذ الإلغاء لحماية المخزون.');
+                if(unit&&sales.some(row=>Number(row.id)!==normalizedSaleId&&Number(row.unitId)===Number(unit.id))) throw new Error(isMotorcycleActivity?'الدراجة مرتبطة بفاتورة أخرى؛ أوقفنا الإلغاء.':'الوحدة مرتبطة بفاتورة أخرى؛ أوقفنا الإلغاء.');
                 const directTransactions=transactions.filter(tx=>{
                     const directSale=Number(tx.saleId)===normalizedSaleId||(['مبيعات كاش','مقدم قسط','عكس مقدم بيع','رد مقدم بيع','مرتجع تحصيل','استرداد عميل'].includes(String(tx.category||''))&&Number(tx.refId)===normalizedSaleId);
                     const directInstallment=installmentIds.has(Number(tx.installmentId))||(['قسط شهري','عكس تحصيل قسط'].includes(String(tx.category||''))&&installmentIds.has(Number(tx.refId)));
@@ -1837,7 +1983,7 @@ App.Sales = {
                 }
                 const paidInstallments=saleInsts.filter(row=>String(row.status||'').toLowerCase()==='paid'||Number(row.paidAmount||0)>0).length;
                 const customer=customers.find(row=>Number(row.id)===Number(sale.customerId));
-                const unitText=unit?`\nالدراجة: ${unit.chassis||unit.chassisNumber||'—'} — الموتور: ${unit.motor||unit.motorNumber||'—'}`:'\nلا توجد قطعة مخزون مرتبطة بالفاتورة.';
+                const unitText=unit?(isMotorcycleActivity?`\nالدراجة: ${unit.chassis||unit.chassisNumber||'—'} — الموتور: ${unit.motor||unit.motorNumber||'—'}`:`\nالوحدة: ${unit.serialNumber||unit.imei1||unit.id}`):(product&&Number(sale.quantity)>0?`\nالمنتج: ${product.modelName||product.brand||product.productName||product.name||'منتج'} — الكمية: ${sale.quantity}`:'\nلا توجد وحدة أو كمية مخزون مرتبطة بالفاتورة.');
                 const preview=[
                     `إلغاء شامل نهائي للفاتورة ${sale.invoiceNo||normalizedSaleId}`,
                     `العميل: ${customer?.name||'غير محدد'} — ${sale.type==='installment'?'تقسيط':'كاش'}`,
@@ -1847,11 +1993,11 @@ App.Sales = {
                     `الأقساط التي ستحذف: ${saleInsts.length} (منها ${paidInstallments} مسدد/مسدد جزئيًا)`,
                     `ملاحظات التحصيل ووعود السداد التي ستحذف: ${saleNotes.length}`,
                     `روابط الضامنين الخاصة بالفاتورة: ${saleGuarantorRows.length}`,
-                    `سجلات القضايا/المرور التي سيُفك ارتباطها مع الاحتفاظ ببياناتها: ${linkedCases.length+linkedTraffic.length}`,
+                    `السجلات المرتبطة التي سيُفك ارتباطها مع الاحتفاظ ببياناتها: ${linkedCases.length+linkedTraffic.length}`,
                     unitText,
                     '',
                     'سيتم حذف كل حركة خزينة مرتبطة بهذه الفاتورة بما فيها المقدم والتحصيلات وعكوساتها، وليس تسجيل سند رد جديد. لن يبقى للفواتير القديمة أثر مالي نشط في الخزينة.',
-                    'ستعود الدراجة إلى المخزون. ستبقى بيانات العميل والضامنين والدراجة والشاسيه والموتور محفوظة. وسيُحفظ سجل تدقيق داخلي كامل للعملية فقط.',
+                    isMotorcycleActivity ? 'ستعود الدراجة إلى المخزون. ستبقى بيانات العميل والضامنين والدراجة والشاسيه والموتور محفوظة. وسيُحفظ سجل تدقيق داخلي كامل للعملية فقط.' : 'ستعود الوحدة إلى المخزون. ستبقى بيانات العميل والضامنين والمنتج وأرقام تعريف الوحدة محفوظة. وسيُحفظ سجل تدقيق داخلي كامل للعملية فقط.',
                     'رقم الفاتورة الملغاة سيظل محجوزًا ولن يُعاد استخدامه.',
                     '',
                     'لا يمكن التراجع عن الإلغاء من هذه الشاشة. هل تريد المتابعة؟'
@@ -1863,12 +2009,12 @@ App.Sales = {
                 const cancelledAt=new Date().toISOString();
                 const cancelToken=`FC-${normalizedSaleId}-${MotoDB.makeRecordUuid()}`;
                 const unitForCancel=unit?{...unit,status:'متاح',soldPrice:null,soldDate:null,saleId:null,soldSaleId:null,soldInvoiceNo:null}:null;
-                const result=await MotoDB.cancelSaleInvoiceCompletely({sale,installments:saleInsts,transactions:directTransactions,legacyTransactions,collectionNotes:saleNotes,saleGuarantors:saleGuarantorRows,linkedCases,linkedTraffic,unit:unitForCancel,cancelToken,cancelledAt});
+                const result=await MotoDB.cancelSaleInvoiceCompletely({sale,installments:saleInsts,transactions:directTransactions,legacyTransactions,collectionNotes:saleNotes,saleGuarantors:saleGuarantorRows,linkedCases,linkedTraffic,unit:unitForCancel,product,cancelToken,cancelledAt});
                 if(unitForCancel){const cached=allUnits.find(row=>Number(row.id)===Number(unitForCancel.id));if(cached)Object.assign(cached,unitForCancel);}
-                App.logActivity('إلغاء شامل للفاتورة',`تم إلغاء ${sale.invoiceNo} بالكامل وحذف ${result.deletedTransactions} حركة خزينة و${result.deletedInstallments} قسط و${result.deletedCollectionNotes} ملاحظة/وعد سداد. حُفظت بيانات العميل والضامنين والدراجة في سجل التدقيق.`);
+                App.logActivity('إلغاء شامل للفاتورة',`تم إلغاء ${sale.invoiceNo} بالكامل وحذف ${result.deletedTransactions} حركة خزينة و${result.deletedInstallments} قسط و${result.deletedCollectionNotes} ملاحظة/وعد سداد. حُفظت بيانات العميل والضامنين والوحدة في سجل التدقيق.`);
                 // User-managed backups: no forced full backup during invoice cancellation.
                 await App.Accounting?.updateSafeMetrics?.();
-                alert(`تم الإلغاء الشامل بنجاح.\n\nحركات الخزينة المحذوفة: ${result.deletedTransactions}\nالأقساط المحذوفة: ${result.deletedInstallments}\nملاحظات ووعود السداد المحذوفة: ${result.deletedCollectionNotes}\nالدراجة: ${result.restoredUnitId?'أعيدت للمخزون ومتاحة':'لا توجد قطعة مرتبطة'}\nرقم الفاتورة ${sale.invoiceNo} محجوز ولن يُعاد استخدامه.\nتم حفظ سجل التدقيق والاحتفاظ بملف العميل والضامنين.`);
+                alert(`تم الإلغاء الشامل بنجاح.\n\nحركات الخزينة المحذوفة: ${result.deletedTransactions}\nالأقساط المحذوفة: ${result.deletedInstallments}\nملاحظات ووعود السداد المحذوفة: ${result.deletedCollectionNotes}\n${isMotorcycleActivity?'الدراجة':'الوحدة'}: ${result.restoredUnitId?'أعيدت للمخزون ومتاحة':'لا توجد وحدة مرتبطة'}\nرقم الفاتورة ${sale.invoiceNo} محجوز ولن يُعاد استخدامه.\nتم حفظ سجل التدقيق والاحتفاظ بملف العميل والضامنين.`);
                 if(document.getElementById('sales-page')?.classList.contains('active')) await this.searchSalesLog();
             } catch(error) {
                 alert('فشل الإلغاء الشامل: '+(error?.message||error)+'\nلم يتم اعتماد حذف أو تعديل جزئي؛ قاعدة البيانات بقيت على حالتها السابقة.');
@@ -1914,10 +2060,12 @@ App.Sales = {
                     if (!sale || Number(sale.customerId) !== customerId) throw new Error('تعذر التحقق من الفاتورة المختارة لهذا العميل.');
                 }
 
-                const [allInstallments, allTransactions, allCollectionNotes, allSaleGuarantors, allTraffic, allCases, allCustomers, unit, allSales] = await Promise.all([
+                const isMotorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+                const [allInstallments, allTransactions, allCollectionNotes, allSaleGuarantors, allTraffic, allCases, allCustomers, unit, product, allSales] = await Promise.all([
                     MotoDB.getAll('installments'), MotoDB.getAll('transactions'), MotoDB.getAll('collection_notes'),
-                    MotoDB.getAll('sale_guarantors'), MotoDB.getAll('traffic'), MotoDB.getAll('cases_records'),
+                    MotoDB.getAll('sale_guarantors'), isMotorcycleActivity ? MotoDB.getAll('traffic') : Promise.resolve([]), MotoDB.getAll('cases_records'),
                     MotoDB.getAll('customers'), sale.unitId ? MotoDB.getById('units', sale.unitId) : Promise.resolve(null),
+                    !sale.unitId && Number(sale.productId)>0 ? MotoDB.getById('products', sale.productId) : Promise.resolve(null),
                     MotoDB.getAll('sales')
                 ]);
                 const saleInsts = allInstallments.filter(item => Number(item.saleId) === normalizedSaleId);
@@ -1927,9 +2075,9 @@ App.Sales = {
                 const linkedTraffic = allTraffic.filter(row => Number(row.saleId) === normalizedSaleId);
                 const linkedCases = allCases.filter(row => String(row.partyType || '') === 'guarantor' && Number(row.linkedSaleId) === normalizedSaleId);
 
-                if (sale.unitId && !unit) throw new Error('الدراجة المرتبطة بالفاتورة غير موجودة في المخزون؛ لن نلغي الفاتورة حتى لا نفقد ربط الشاسيه والموتور.');
+                if (sale.unitId && !unit) throw new Error(isMotorcycleActivity ? 'الدراجة المرتبطة بالفاتورة غير موجودة في المخزون؛ لن نلغي الفاتورة حتى لا نفقد ربط الشاسيه والموتور.' : 'الوحدة المرتبطة بالفاتورة غير موجودة في المخزون؛ لن نلغي الفاتورة حتى لا نفقد ربطها.');
                 if (unit && allSales.some(row => Number(row.id) !== normalizedSaleId && Number(row.unitId) === Number(unit.id))) {
-                    throw new Error('الدراجة مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
+                    throw new Error(isMotorcycleActivity ? 'الدراجة مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.' : 'الوحدة مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
                 }
 
                 const saleTransactions = allTransactions.filter(tx => {
@@ -2037,7 +2185,7 @@ App.Sales = {
                 const downpaymentWarning = downpaymentMismatch
                     ? `\nتنبيه مراجعة: المقدم المسجل بالفاتورة ${Number(sale.downpayment || 0).toLocaleString('ar-EG')} ج.م، بينما صافي سند المقدم ${((downpaymentReceiptCents / 100)).toLocaleString('ar-EG')} ج.م؛ سيتم رد المقبوض الفعلي المثبت بالخزينة.`
                     : '';
-                const unitLabel = unit ? `\nالدراجة: ${unit.chassis || unit.chassisNumber || 'بدون شاسيه ظاهر'} — الموتور: ${unit.motor || unit.motorNumber || 'بدون موتور ظاهر'}` : '\nلا توجد قطعة مخزون مرتبطة بهذه الفاتورة.';
+                const unitLabel = unit ? (isMotorcycleActivity ? `\nالدراجة: ${unit.chassis || unit.chassisNumber || 'بدون شاسيه ظاهر'} — الموتور: ${unit.motor || unit.motorNumber || 'بدون موتور ظاهر'}` : `\nالوحدة: ${unit.serialNumber || unit.imei1 || unit.id}`) : (product && Number(sale.quantity)>0 ? `\nالمنتج: ${product.modelName||product.brand||product.productName||product.name||'منتج'} — الكمية: ${sale.quantity}` : '\nلا توجد وحدة أو كمية مخزون مرتبطة بهذه الفاتورة.');
                 const preview = [
                     `مرتجع الفاتورة وإلغاء العقد: ${sale.invoiceNo || normalizedSaleId}`,
                     `قيمة العقد المسجلة: ${contractValue.toLocaleString('ar-EG')} ج.م`,
@@ -2085,6 +2233,7 @@ App.Sales = {
                     linkedCases,
                     linkedTraffic,
                     unit: unitForReturn,
+                    product,
                     refundTransaction,
                     refundAmount,
                     returnToken,
@@ -2097,7 +2246,7 @@ App.Sales = {
                 }
                 App.logActivity(
                     'مرتجع فاتورة وإلغاء عقد',
-                    `تم إلغاء الفاتورة (${sale.invoiceNo})، وتسجيل مرتجع خزينة بقيمة ${refundAmount.toLocaleString('ar-EG')} ج.م، وإعادة الدراجة ${unitForReturn?.chassis || unitForReturn?.chassisNumber || ''} إلى المخزون. تم الاحتفاظ بحركات القبض التاريخية وملفات العميل والضامنين.`
+                    isMotorcycleActivity ? `تم إلغاء الفاتورة (${sale.invoiceNo})، وتسجيل مرتجع خزينة بقيمة ${refundAmount.toLocaleString('ar-EG')} ج.م، وإعادة الدراجة ${unitForReturn?.chassis || unitForReturn?.chassisNumber || ''} إلى المخزون. تم الاحتفاظ بحركات القبض التاريخية وملفات العميل والضامنين.` : `تم إلغاء الفاتورة (${sale.invoiceNo})، وتسجيل مرتجع خزينة بقيمة ${refundAmount.toLocaleString('ar-EG')} ج.م، وإعادة الوحدة ${unitForReturn?.serialNumber || unitForReturn?.imei1 || unitForReturn?.id || ''} إلى المخزون. تم الاحتفاظ بحركات القبض التاريخية وملفات العميل والضامنين.`
                 );
                 // User-managed backups: no forced full backup during invoice cancellation.
                 await App.Accounting?.updateSafeMetrics?.();
@@ -2106,7 +2255,7 @@ App.Sales = {
                     `المبلغ المرتجع للخزينة: ${refundAmount.toLocaleString('ar-EG')} ج.م\n` +
                     `حركات الخزينة الأصلية المحفوظة: ${returnResult.preservedTransactions}\n` +
                     `الأقساط الملغاة: ${returnResult.deletedInstallments}\n` +
-                    `الدراجة: ${returnResult.restoredUnitId ? 'عادت للمخزون وأصبحت متاحة' : 'لا توجد قطعة مرتبطة'}\n` +
+                    `${isMotorcycleActivity ? 'الدراجة' : 'الوحدة'}: ${returnResult.restoredUnitId ? 'عادت للمخزون وأصبحت متاحة' : 'لا توجد وحدة مرتبطة'}\n` +
                     'تم الاحتفاظ بملفات العميل والضامنين وسجل التدقيق.'
                 );
                 // Keep the operator on the page where the return was initiated.
@@ -2125,8 +2274,31 @@ App.Sales = {
             if (!sale) return;
 
             const cust = allCustomers.find(c => c.id === sale.customerId);
-            const unit = allUnits.find(u => u.id === sale.unitId);
-            const prod = unit ? allProducts.find(p => p.id === unit.productId) : null;
+            const unit = allUnits.find(u => Number(u.id) === Number(sale.unitId));
+            const productId = Number(sale.productId || unit?.productId || 0);
+            const prod = (productId ? allProducts.find(p => Number(p.id) === productId) : null)
+                || (unit ? allProducts.find(p => Number(p.id) === Number(unit.productId)) : null)
+                || (productId ? await MotoDB.getById('products', productId) : null);
+            const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || "").trim().toLowerCase();
+            const isMotorcycleSale = saleCategory === "motorcycles" || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const isMobileSale = saleCategory === "mobiles";
+            const invoiceCustomerName = cust?.name || sale.customerName || "عميل نقدي";
+            const itemDetailsHtml = isMotorcycleSale ? `
+                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">الدراجة المباعة وتفاصيل المركبة</div>
+                <table class="bakry-invoice-vehicle-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
+                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">نوع وماركة الدراجة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">سنة الصنع</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">السعة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الشاسيه</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الموتور</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
+                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.brand : "موتوسيكل"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.year : "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.cc : "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.chassis || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.motor || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
+                </table>` : isMobileSale ? `
+                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات الهاتف والجهاز المباع</div>
+                <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
+                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">الشركة المصنعة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الموديل</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">Serial Number</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">IMEI 1</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">IMEI 2</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
+                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.manufacturer || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei1 || sale.imei1 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei2 || sale.imei2 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
+                </table>` : `
+                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات المنتج المباع</div>
+                <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
+                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">كود المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الرقم التسلسلي</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الكمية</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
+                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || prod?.productName || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.code || sale.productCode || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${Math.max(1, Number(sale.quantity || 1))}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
+                </table>`;
             const invoiceBranchName = await (window.BakryBranchIdentity?.resolveName(sale.branchUuid, sale.invoiceBranch, sale.branch)
                 || Promise.resolve(sale.invoiceBranch || sale.branch || 'الفرع الرئيسي'));
             const saleInsts = (await MotoDB.getAllByIndex('installments', 'bySaleId', Number(saleId))).sort((a,b) => a.installmentNumber - b.installmentNumber);
@@ -2188,7 +2360,7 @@ App.Sales = {
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 12px;">
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">تاريخ الفاتورة:</span> <strong style="color: #0f172a;">${window.BakryDateFields?.formatDate(sale.saleDate) || sale.saleDate}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">الفرع المصدر:</span> <strong style="color: #0f172a;">${invoiceBranchName || '-'}</strong></div>
-                            <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">اسم المشتري:</span> <strong style="color: #0f172a;">${cust ? cust.name : 'عميل غير مسجل'}</strong></div>
+                            <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">اسم المشتري:</span> <strong style="color: #0f172a;">${invoiceCustomerName}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">طريقة السداد:</span> <strong style="color: #0f172a;">${sale.type === 'cash' ? 'نقدي (كاش)' : 'بيع بالتقسيط والضمان'}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">هاتف العميل:</span> <strong style="color: #0f172a;">${custPhone}</strong></div>
                             <div style="display: flex; gap: 6px; align-items: baseline;"><span style="color: #64748b; white-space: nowrap;">بطاقة الرقم القومي:</span> <strong style="font-family: monospace; color: #0f172a;">${custNid}</strong></div>
@@ -2198,32 +2370,7 @@ App.Sales = {
                         </div>
                     </div>
 
-                    <!-- Motorcycle Details Table -->
-                    <div class="bakry-invoice-section-heading" style="background: #e2e8f0; color: #0f172a; font-weight: 800; text-align: center; padding: 5px; border-radius: 4px; font-size: 12px; margin-bottom: 6px;">
-                        الدراجة المباعة وتفاصيل المركبة
-                    </div>
-                    <table class="bakry-invoice-vehicle-table" style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11px; margin-bottom: 12px; border: 1px solid #cbd5e1;">
-                        <thead>
-                            <tr style="background: #f1f5f9; border-bottom: 1.5px solid #cbd5e1; color: #334155; font-weight: bold;">
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">نوع وماركة الدراجة</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">سنة الصنع</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">السعة</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">رقم الشاسيه (Chassis)</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">رقم الموتور (Engine)</th>
-                                <th style="padding: 6px 4px; border: 1px solid #cbd5e1;">اللون الفعلي</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td style="padding: 8px 4px; font-weight: bold; border: 1px solid #cbd5e1;">${prod ? prod.brand : 'موتوسيكل'}</td>
-                                <td style="padding: 8px 4px; border: 1px solid #cbd5e1;">${prod ? prod.year : '-'}</td>
-                                <td style="padding: 8px 4px; border: 1px solid #cbd5e1;">${prod ? prod.cc : '-'}</td>
-                                <td style="padding: 8px 4px; font-family: monospace; font-weight: bold; color: #1e40af; border: 1px solid #cbd5e1;">${unit ? unit.chassis : '-'}</td>
-                                <td style="padding: 8px 4px; font-family: monospace; border: 1px solid #cbd5e1;">${unit ? unit.motor : '-'}</td>
-                                <td style="padding: 8px 4px; border: 1px solid #cbd5e1;">${unit ? unit.color : '-'}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    ${itemDetailsHtml}
 
                     <!-- Financial Summary Matrix -->
                     <div class="bakry-invoice-financial-box" style="border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; padding: 10px 16px; margin-bottom: 12px;">
@@ -2293,7 +2440,7 @@ App.Sales = {
 
                     <!-- Footer Note -->
                     <div class="bakry-invoice-footer" style="text-align: center; margin-top: 12px; font-size: 9.5px; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 5px; font-family: 'Cairo', sans-serif;">
-                        برمجة وتطوير: Hossam Hamaki | ${window.BakryAppRelease?.version || 'V9.4.23'}
+                        برمجة وتطوير: Hossam Hamaki | ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.5.0'}
                     </div>
                 </div>
             `;
@@ -2324,6 +2471,26 @@ App.Sales = {
             }
             printStyle.innerHTML = '@media print { @page { size: A4 portrait; margin: 5mm 8mm 5mm 8mm; } }';
 
+            const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || '').trim().toLowerCase();
+            const isMotorcycleSale = saleCategory === 'motorcycles' || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const isMobileSale = saleCategory === 'mobiles';
+            const miniInvoiceCustomerName = cust?.name || sale.customerName || 'عميل نقدي';
+            const miniDetailsHtml = isMotorcycleSale ? `
+                <div>الماركة/النوع: <strong>${prod?.brand || 'موتوسيكل'} (${prod?.year || '-'})</strong></div>
+                <div>السعة: <strong>${prod?.cc || '-'} CC</strong></div>
+                <div>الشاسيه: <strong style="font-family:monospace;color:#0088cc;">${unit?.chassis || '-'}</strong></div>
+                <div>الموتور: <strong style="font-family:monospace;">${unit?.motor || '-'}</strong></div>
+                <div>اللون: <strong>${unit?.color || '-'}</strong></div>` : isMobileSale ? `
+                <div>الشركة المصنعة: <strong>${prod?.manufacturer || '-'}</strong></div>
+                <div>الموديل: <strong>${prod?.modelName || prod?.brand || sale.productName || '-'}</strong></div>
+                <div>Serial Number: <strong style="font-family:monospace;">${unit?.serialNumber || sale.serialNumber || '-'}</strong></div>
+                <div>IMEI 1: <strong style="font-family:monospace;">${unit?.imei1 || sale.imei1 || '-'}</strong></div>
+                <div>IMEI 2: <strong style="font-family:monospace;">${unit?.imei2 || sale.imei2 || '-'}</strong></div>
+                <div>اللون: <strong>${unit?.color || '-'}</strong></div>` : `
+                <div>المنتج: <strong>${prod?.modelName || prod?.brand || sale.productName || 'منتج'}</strong></div>
+                <div>كود المنتج: <strong>${prod?.code || sale.productCode || '-'}</strong></div>
+                <div>الرقم التسلسلي: <strong style="font-family:monospace;">${unit?.serialNumber || '-'}</strong></div>
+                <div>اللون: <strong>${unit?.color || '-'}</strong></div>`;
             const printBody = document.getElementById('receipt-print-body');
             
             printBody.innerHTML = `
@@ -2335,18 +2502,8 @@ App.Sales = {
                     </div>
 
                     <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
-                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">بيانات العميل المشتري:</h4>
-                        <div>الاسم: <strong>${cust ? cust.name : 'غير مسجل'}</strong></div>
-                        <div>الهاتف: <strong>${cust ? cust.phone : '-'}</strong></div>
-                    </div>
-
-                    <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
-                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">تفاصيل المركبة المباعة:</h4>
-                        <div>الماركة/النوع: <strong>${prod ? prod.brand : 'موتوسيكل'} (${prod ? prod.year : '-'})</strong></div>
-                        <div>السعة: <strong>${prod ? prod.cc : '-'} CC</strong></div>
-                        <div>الشاسيه: <strong style="font-family: monospace; color: #0088cc;">${unit ? unit.chassis : '-'}</strong></div>
-                        <div>الموتور: <strong style="font-family: monospace;">${unit ? unit.motor : '-'}</strong></div>
-                        <div>اللون: <strong>${unit ? unit.color : '-'}</strong></div>
+                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">${isMotorcycleSale ? 'تفاصيل المركبة المباعة:' : isMobileSale ? 'بيانات الهاتف المباع:' : 'بيانات المنتج المباع:'}</h4>
+                        ${miniDetailsHtml}
                     </div>
 
                     <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
@@ -2404,7 +2561,7 @@ App.Sales = {
                         `}
                     </div>
                     <div style="text-align: center; margin-top: 25px; font-size: 10px; color: #9ca3af; border-top: 1px dashed #e5e7eb; padding-top: 8px; font-family: 'Cairo', sans-serif;">
-                        برمجة وتطوير: Hossam Hamaki | ${window.BakryAppRelease?.version || 'V9.4.23'}
+                        برمجة وتطوير: Hossam Hamaki | ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.5.0'}
                     </div>
                 </div>
             `;
@@ -2418,6 +2575,7 @@ App.Sales = {
 
         // Edit sales invoice modal (Admin only)
         openEditSaleModal: async function(saleId) {
+            window.BakryBusinessProfile?.ensureEditSaleDeviceFields?.();
             const sale = await MotoDB.getById('sales', saleId);
             if (!sale) return;
 
@@ -2449,9 +2607,14 @@ App.Sales = {
 
             const prodSelect = document.getElementById('edit-sale-product-select');
             if (prodSelect) {
-                prodSelect.innerHTML = '<option value="">-- اختر موديل المنتج / الدراجة --</option>';
-                allProducts.forEach(p => {
-                    prodSelect.innerHTML += `<option value="${p.id}" ${p.id === currentProductId ? 'selected' : ''}>${p.brand} (${p.year}) - ${p.cc}</option>`;
+                const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+                prodSelect.innerHTML = `<option value="">${motorcycle ? '-- اختر موديل الدراجة --' : '-- اختر المنتج / موديل الجهاز --'}</option>`;
+                allProducts.filter(p => {
+                    const category = String(p.businessCategory || p.category || (motorcycle ? 'motorcycles' : '')).toLowerCase();
+                    return !category || window.BakryBusinessProfile?.current?.activities?.includes(category);
+                }).forEach(p => {
+                    const label = motorcycle ? `${p.brand} (${p.year || '-'}) - ${p.cc || ''}` : (p.modelName || p.brand || p.productName || 'منتج');
+                    prodSelect.innerHTML += `<option value="${p.id}" ${Number(p.id) === Number(currentProductId) ? 'selected' : ''}>${label}</option>`;
                 });
             }
 
@@ -2541,8 +2704,9 @@ App.Sales = {
         populateEditSaleUnits: function(productId, currentSaleUnitId, saleBranch) {
             const unitSelect = document.getElementById('edit-sale-unit-select');
             if (!unitSelect) return;
-
-            unitSelect.innerHTML = '<option value="">-- اختر رقم الشاسيه والموتور المتاحين --</option>';
+            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+            unitSelect.innerHTML = `<option value="">${motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : mobile ? '-- اختر الهاتف المتاح (Serial / IMEI) --' : '-- اختر الوحدة المتاحة --'}</option>`;
 
             if (!productId) {
                 this.onEditSaleUnitChange(null);
@@ -2558,7 +2722,7 @@ App.Sales = {
             });
 
             if (matchingUnits.length === 0) {
-                unitSelect.innerHTML = '<option value="">⚠️ لا توجد شاسيهات متاحة لهذا الموديل بالفرع!</option>';
+                unitSelect.innerHTML = `<option value="">⚠️ ${motorcycle ? 'لا توجد شاسيهات متاحة لهذا الموديل بالفرع' : 'لا توجد وحدات متاحة لهذا المنتج بالفرع'}</option>`;
                 this.onEditSaleUnitChange(null);
                 return;
             }
@@ -2569,7 +2733,10 @@ App.Sales = {
                 const isSelected = isCurrent || (!currentSaleUnitId && !hasSelected);
                 if (isSelected) hasSelected = true;
                 const tag = isCurrent ? ' (الحالي للفاتورة)' : ' (متاح)';
-                unitSelect.innerHTML += `<option value="${u.id}" ${isSelected ? 'selected' : ''}>شاسيه: ${u.chassis} | موتور: ${u.motor || '-'} | لون: ${u.color || '-'}${tag}</option>`;
+                const identity = motorcycle ? `شاسيه: ${u.chassis || '-'} | موتور: ${u.motor || '-'}`
+                    : mobile ? `${u.serialNumber || 'بلا Serial'} | IMEI: ${u.imei1 || '-'}${u.imei2 ? ' / ' + u.imei2 : ''}`
+                    : (u.serialNumber || u.referenceNumber || 'وحدة ' + u.id);
+                unitSelect.innerHTML += `<option value="${u.id}" ${isSelected ? 'selected' : ''}>${identity} | ${u.color || '-'}${tag}</option>`;
             });
 
             const activeUnitId = unitSelect.value ? Number(unitSelect.value) : null;
@@ -2597,6 +2764,7 @@ App.Sales = {
         },
 
         onEditSaleUnitChange: function(unitId) {
+            window.BakryBusinessProfile?.ensureEditSaleDeviceFields?.();
             const detailsDiv = document.getElementById('edit-sale-unit-details');
             if (!detailsDiv) return;
 
@@ -2612,10 +2780,17 @@ App.Sales = {
                 return;
             }
 
+            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const selectedProduct = allProducts.find(product => Number(product.id) === Number(unit.productId));
+            const selectedCategory = String(unit.businessCategory || selectedProduct?.businessCategory || selectedProduct?.category || (window.BakryBusinessProfile?.current?.activities?.length === 1 ? window.BakryBusinessProfile.current.activities[0] : '')).trim().toLowerCase();
+            const mobile = !motorcycle && selectedCategory === 'mobiles';
+            window.BakryBusinessProfile?.ensureEditSaleDeviceFields?.(selectedCategory);
             const chassisInput = document.getElementById('edit-sale-chassis');
             const motorInput = document.getElementById('edit-sale-motor');
-            if (chassisInput) chassisInput.value = unit.chassis || '';
-            if (motorInput) motorInput.value = unit.motor || '';
+            const imeiTwoInput = document.getElementById('edit-sale-imei2');
+            if (chassisInput) chassisInput.value = motorcycle ? (unit.chassis || '') : (unit.serialNumber || '');
+            if (motorInput) motorInput.value = motorcycle ? (unit.motor || '') : (mobile ? (unit.imei1 || '') : (unit.referenceNumber || ''));
+            if (imeiTwoInput) imeiTwoInput.value = mobile ? (unit.imei2 || '') : '';
             const colorInput = document.getElementById('edit-sale-color');
             if (colorInput) colorInput.value = unit.color || '';
             const supplierSelect = document.getElementById('edit-sale-unit-supplier');
@@ -2624,19 +2799,21 @@ App.Sales = {
                 supplierSelect.value = String(unit.supplierId || productForSupplier?.supplierId || '');
             }
 
-            const prod = allProducts.find(p => p.id === unit.productId);
-            const prodName = prod ? `${prod.brand} (${prod.year}) - ${prod.cc} CC` : '-';
-
+            const prod = selectedProduct;
+            const prodName = prod ? (prod.modelName || prod.brand || prod.productName || prod.name || '-') : '-';
+            const detailRows = motorcycle
+                ? [['الشاسيه',unit.chassis],['الموتور',unit.motor]]
+                : mobile
+                    ? [['Serial Number',unit.serialNumber],['IMEI 1',unit.imei1],['IMEI 2',unit.imei2]]
+                    : [['معرّف الوحدة',unit.serialNumber || unit.referenceNumber]];
             detailsDiv.innerHTML = `
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
-                    <div><span class="text-muted">الموديل:</span> <strong>${prodName}</strong></div>
-                    <div><span class="text-muted">الشاسيه:</span> <strong class="text-cyan">${unit.chassis}</strong></div>
-                    <div><span class="text-muted">الموتور:</span> <strong>${unit.motor || '-'}</strong></div>
-                    <div><span class="text-muted">اللون:</span> <strong>${unit.color || '-'}</strong></div>
-                    <div><span class="text-muted">الفرع:</span> <strong>${unit.branch || '-'}</strong></div>
-                    <div><span class="text-muted">الحالة:</span> <span class="badge-status ${unit.status === 'متاح' ? 'success' : 'warning'}">${unit.status}</span></div>
-                </div>
-            `;
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+                    <div><span class="text-muted">المنتج:</span> <strong>${prodName}</strong></div>
+                    ${detailRows.map(([label,value])=>`<div><span class="text-muted">${label}:</span> <strong dir="ltr">${value||'-'}</strong></div>`).join('')}
+                    <div><span class="text-muted">اللون:</span> <strong>${unit.color||'-'}</strong></div>
+                    <div><span class="text-muted">الفرع:</span> <strong>${unit.branch||'-'}</strong></div>
+                    <div><span class="text-muted">الحالة:</span> <span class="badge-status ${unit.status==='متاح'?'success':'warning'}">${unit.status}</span></div>
+                </div>`;
         },
 
         _editSalePaidCents: function(inst) {
@@ -2664,13 +2841,24 @@ App.Sales = {
             const sale = await MotoDB.getById('sales', saleId);
             if (!sale) return;
             const originalSaleDownpayment = Number(sale.downpayment) || 0;
+            const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
 
             const saleDate = document.getElementById('edit-sale-date').value;
             const salePrice = Number(document.getElementById('edit-sale-price').value) || 0;
             const notes = document.getElementById('edit-sale-general-notes').value.trim();
             const newUnitId = Number(document.getElementById('edit-sale-unit-select').value);
-            const newChassis = (document.getElementById('edit-sale-chassis')?.value || '').trim();
-            const newMotor = (document.getElementById('edit-sale-motor')?.value || '').trim();
+            const selectedEditUnit = allUnits.find(unit => Number(unit.id) === newUnitId);
+            const selectedEditProduct = selectedEditUnit ? allProducts.find(product => Number(product.id) === Number(selectedEditUnit.productId)) : null;
+            const selectedEditCategory = String(selectedEditUnit?.businessCategory || selectedEditProduct?.businessCategory || selectedEditProduct?.category || (window.BakryBusinessProfile?.current?.activities?.length === 1 ? window.BakryBusinessProfile.current.activities[0] : '')).trim().toLowerCase();
+            const mobileActivity = !motorcycleActivity && selectedEditCategory === 'mobiles';
+            const firstDeviceIdentity = (document.getElementById('edit-sale-chassis')?.value || '').trim();
+            const secondDeviceIdentity = (document.getElementById('edit-sale-motor')?.value || '').trim();
+            const newImei2 = mobileActivity ? (document.getElementById('edit-sale-imei2')?.value || '').replace(/\s+/g,'') : '';
+            const newChassis = motorcycleActivity ? firstDeviceIdentity : '';
+            const newMotor = motorcycleActivity ? secondDeviceIdentity : '';
+            const newSerialNumber = motorcycleActivity ? '' : firstDeviceIdentity;
+            const newImei1 = mobileActivity ? secondDeviceIdentity.replace(/\s+/g,'') : '';
+            const newReferenceNumber = !motorcycleActivity && !mobileActivity ? secondDeviceIdentity : '';
             const newColor = (document.getElementById('edit-sale-color')?.value || '').trim();
             let preflightInstallments = [];
             let preflightTransactions = [];
@@ -2680,7 +2868,7 @@ App.Sales = {
             let rescheduleApproved = true;
 
             if (!newUnitId) {
-                alert("خطأ: يرجى اختيار منتج وشاسيه متاح وصالح للفاتورة.");
+                alert(motorcycleActivity ? "خطأ: يرجى اختيار مركبة صالحة للفاتورة." : "خطأ: يرجى اختيار وحدة مخزون صالحة للفاتورة.");
                 return;
             }
 
@@ -2688,15 +2876,32 @@ App.Sales = {
                 alert("سعر البيع يجب أن يكون أكبر من الصفر.");
                 return;
             }
-            if (!newChassis || !newMotor) {
+            const validImei = value => {
+                if (!/^\d{15}$/.test(String(value || ''))) return false;
+                let sum = 0;
+                for (let index = value.length - 1, parity = 0; index >= 0; index--, parity++) {
+                    let digit = Number(value[index]);
+                    if (parity % 2 === 1) { digit *= 2; if (digit > 9) digit -= 9; }
+                    sum += digit;
+                }
+                return sum % 10 === 0;
+            };
+            if (motorcycleActivity && (!newChassis || !newMotor)) {
                 alert("يرجى إدخال رقم الشاسيه ورقم الموتور قبل حفظ تعديل الفاتورة.");
                 return;
             }
+            if (mobileActivity && (!newSerialNumber || !validImei(newImei1) || (newImei2 && !validImei(newImei2)) || (newImei2 && newImei2 === newImei1))) {
+                alert("للهاتف يجب إدخال Serial Number وIMEI 1 صحيحين، وIMEI 2 صحيح عند إدخاله.");
+                return;
+            }
             const duplicateSerialUnits = allUnits.filter(u => Number(u.id) !== newUnitId && (
-                ((u.chassis || '').trim().toLowerCase() && (u.chassis || '').trim().toLowerCase() === newChassis.toLowerCase()) ||
-                ((u.motor || '').trim().toLowerCase() && (u.motor || '').trim().toLowerCase() === newMotor.toLowerCase())
+                motorcycleActivity
+                  ? ((newChassis && String(u.chassis || '').trim().toLowerCase() === newChassis.toLowerCase()) || (newMotor && String(u.motor || '').trim().toLowerCase() === newMotor.toLowerCase()))
+                  : ([u.serialNumber,u.referenceNumber,u.imei1,u.imei2].some(value => [newSerialNumber,newReferenceNumber,newImei1,newImei2].filter(Boolean).some(next => String(value || '').trim().toLowerCase() === next.toLowerCase())))
             ));
-            if (duplicateSerialUnits.length && !await BakryDialogs.confirm(`تنبيه: رقم الشاسيه أو الموتور موجود في ${duplicateSerialUnits.length} وحدة أخرى. سيتم الاحتفاظ بهوية هذه الوحدة مستقلة وعدم دمج أي فاتورة. هل تؤكد أن هذا التكرار مقصود؟`)) return;
+            if (duplicateSerialUnits.length && !await BakryDialogs.confirm(motorcycleActivity
+              ? `تنبيه: رقم الشاسيه أو الموتور موجود في ${duplicateSerialUnits.length} وحدة أخرى. هل تؤكد أن هذا التكرار مقصود؟`
+              : `تنبيه: رقم Serial أو IMEI أو معرف الوحدة موجود في ${duplicateSerialUnits.length} وحدة أخرى. هل تؤكد أن هذا التكرار مقصود؟`)) return;
             const targetUnitPreflight = await MotoDB.getById('units', newUnitId);
             if (!targetUnitPreflight) {
                 alert("القطعة المختارة غير موجودة بالمخزون. أعد اختيارها.");
@@ -2784,19 +2989,34 @@ App.Sales = {
                 const supplierValue = document.getElementById('edit-sale-unit-supplier')?.value || '';
                 const selectedSupplierId = supplierValue ? Number(supplierValue) : null;
                 if (selectedSupplierId && !(await MotoDB.getById('suppliers', selectedSupplierId))) throw new Error('المورد المحدد لم يعد موجودًا؛ أعد فتح الفاتورة.');
-                // Keep the unit identity independent, even when its chassis/motor text matches another unit.
+                // Keep the individual stock unit identity independent for the selected activity.
                 sale.unitCreatedFromSale = unitToEdit.createdFromSale === true;
-                // Keep canonical SQLite keys and every supported legacy alias synchronized.
-                // SQLite rejects conflicting alias values, so write the same normalized value
-                // into all supported names in this one unit update.
-                unitToEdit.chassisKey = newChassis;
-                unitToEdit.chassis = newChassis;
-                unitToEdit.chassisNo = newChassis;
-                unitToEdit.chassis_key = newChassis;
-                unitToEdit.motorKey = newMotor;
-                unitToEdit.motor = newMotor;
-                unitToEdit.engineNo = newMotor;
-                unitToEdit.motor_key = newMotor;
+                if (motorcycleActivity) {
+                    unitToEdit.chassisKey = newChassis;
+                    unitToEdit.chassis = newChassis;
+                    unitToEdit.chassisNo = newChassis;
+                    unitToEdit.chassis_key = newChassis;
+                    unitToEdit.motorKey = newMotor;
+                    unitToEdit.motor = newMotor;
+                    unitToEdit.engineNo = newMotor;
+                    unitToEdit.motor_key = newMotor;
+                    delete unitToEdit.serialNumber;
+                    delete unitToEdit.imei1;
+                    delete unitToEdit.imei2;
+                    delete unitToEdit.referenceNumber;
+                } else {
+                    ['chassisKey','chassis','chassisNo','chassis_key','motorKey','motor','engineNo','motor_key'].forEach(key => delete unitToEdit[key]);
+                    unitToEdit.serialNumber = newSerialNumber;
+                    if (mobileActivity) {
+                        unitToEdit.imei1 = newImei1;
+                        unitToEdit.imei2 = newImei2;
+                        delete unitToEdit.referenceNumber;
+                    } else {
+                        unitToEdit.referenceNumber = newReferenceNumber;
+                        delete unitToEdit.imei1;
+                        delete unitToEdit.imei2;
+                    }
+                }
                 unitToEdit.color = newColor;
                 unitToEdit.supplierId = selectedSupplierId;
                 if (duplicateSerialUnits.length) unitToEdit.legacySerialCollision = true;
@@ -2963,6 +3183,26 @@ App.Sales = {
                 const saleUnitForDesc = stagedUnitUpdates.find(item => Number(item.row.id) === Number(sale.unitId))?.row || await MotoDB.getById('units', sale.unitId);
                 const unitProduct = saleUnitForDesc ? await MotoDB.getById('products', saleUnitForDesc.productId) : null;
                 const supplierForDesc = saleUnitForDesc?.supplierId ? await MotoDB.getById('suppliers', saleUnitForDesc.supplierId) : null;
+                sale.businessCategory = saleUnitForDesc?.businessCategory || unitProduct?.businessCategory || unitProduct?.category || window.BakryBusinessProfile?.current?.activities?.[0] || 'general';
+                sale.productName = unitProduct?.modelName || unitProduct?.brand || unitProduct?.productName || 'منتج';
+                sale.productCode = unitProduct?.code || '';
+                sale.productManufacturer = unitProduct?.manufacturer || '';
+                sale.productModel = unitProduct?.modelName || unitProduct?.brand || '';
+                if (mobileActivity) {
+                    sale.serialNumber = saleUnitForDesc?.serialNumber || newSerialNumber;
+                    sale.imei1 = saleUnitForDesc?.imei1 || newImei1;
+                    sale.imei2 = saleUnitForDesc?.imei2 || newImei2;
+                } else if (!motorcycleActivity) {
+                    sale.serialNumber = saleUnitForDesc?.serialNumber || newSerialNumber;
+                    sale.referenceNumber = saleUnitForDesc?.referenceNumber || newReferenceNumber;
+                    delete sale.imei1;
+                    delete sale.imei2;
+                } else {
+                    delete sale.serialNumber;
+                    delete sale.imei1;
+                    delete sale.imei2;
+                    delete sale.referenceNumber;
+                }
                 const priorUnitForDesc = allUnits.find(item => Number(item.id) === Number(sale.unitId));
                 const priorProductForDesc = priorUnitForDesc ? await MotoDB.getById('products', priorUnitForDesc.productId) : null;
                 const paymentMethod = document.getElementById('edit-sale-payment-method')?.value || 'نقدي';
@@ -3005,17 +3245,27 @@ App.Sales = {
                     // Never rewrite posted installment receipts or their historic customer descriptions.
                     // The difference in downpayment, when any, is a separate treasury entry in the same transaction.
                     if (sale.type === 'cash' && Number(tx.refId) === saleId && tx.category === 'مبيعات كاش') {
-                        const description = `فاتورة بيع كاش رقم (${sale.invoiceNo}) للعميل (${selectedCustomer.name || ''}) - فرع (${sale.branch}) - شاسيه: ${saleUnitForDesc?.chassis || ''}`;
+                        const identityText = motorcycleActivity
+                          ? `شاسيه: ${saleUnitForDesc?.chassis || ''} — موتور: ${saleUnitForDesc?.motor || ''}`
+                          : mobileActivity
+                            ? [saleUnitForDesc?.serialNumber, saleUnitForDesc?.imei1, saleUnitForDesc?.imei2].filter(Boolean).join(' — ')
+                            : [saleUnitForDesc?.serialNumber, saleUnitForDesc?.referenceNumber].filter(Boolean).join(' — ');
+                        const description = `فاتورة بيع كاش رقم (${sale.invoiceNo}) للعميل (${selectedCustomer.name || ''}) - فرع (${sale.branch}) - ${identityText}`;
                         linkedUpdates.push({ store: 'transactions', row: { ...tx, amount: salePrice, date: `${saleDate} ${(String(tx.date || '').split(' ')[1] || '12:00')}`, description, paymentMethod }, expectedCloudRevision: Number(tx._cloudRevision || 0) });
                     }
                     if (tx.category === 'شراء بضاعة' && Number(tx.refId) === Number(sale.unitId)) {
                         let description = String(tx.description || '');
                         const originalUnit = allUnits.find(item => Number(item.id) === Number(sale.unitId));
                         if (originalUnit) {
-                            if (originalUnit.chassis) description = description.split(String(originalUnit.chassis)).join(String(saleUnitForDesc?.chassis || ''));
-                            if (originalUnit.motor) description = description.split(String(originalUnit.motor)).join(String(saleUnitForDesc?.motor || ''));
+                            const beforeIds = motorcycleActivity ? [originalUnit.chassis, originalUnit.motor]
+                              : [originalUnit.serialNumber, originalUnit.imei1, originalUnit.imei2, originalUnit.referenceNumber];
+                            const afterIds = motorcycleActivity ? [saleUnitForDesc?.chassis, saleUnitForDesc?.motor]
+                              : [saleUnitForDesc?.serialNumber, saleUnitForDesc?.imei1, saleUnitForDesc?.imei2, saleUnitForDesc?.referenceNumber];
+                            beforeIds.forEach((value,index) => { if (value) description = description.split(String(value)).join(String(afterIds[index] || '')); });
                         }
-                        if (priorProductForDesc?.brand && unitProduct?.brand) description = description.split(String(priorProductForDesc.brand)).join(String(unitProduct.brand));
+                        const beforeProduct = priorProductForDesc?.modelName || priorProductForDesc?.brand;
+                        const afterProduct = unitProduct?.modelName || unitProduct?.brand;
+                        if (beforeProduct && afterProduct) description = description.split(String(beforeProduct)).join(String(afterProduct));
                         description = description.replace(/\s*من المورد \([^)]*\)/, '');
                         if (supplierForDesc?.name) description += ` من المورد (${supplierForDesc.name})`;
                         linkedUpdates.push({ store: 'transactions', row: { ...tx, description }, expectedCloudRevision: Number(tx._cloudRevision || 0) });
@@ -3025,10 +3275,15 @@ App.Sales = {
                 const linkedMap = new Map();
                 for (const item of linkedUpdates) linkedMap.set(`${item.store}:${Number(item.row.id)}`, item);
                 const atomicExtras = [...linkedMap.values()];
+                const identitySummary = motorcycleActivity
+                    ? [`الشاسيه: ${saleUnitForDesc?.chassis || ''}`, `الموتور: ${saleUnitForDesc?.motor || ''}`]
+                    : mobileActivity
+                        ? [`Serial: ${saleUnitForDesc?.serialNumber || ''}`, `IMEI 1: ${saleUnitForDesc?.imei1 || ''}`, `IMEI 2: ${saleUnitForDesc?.imei2 || ''}`]
+                        : [`معرّف الوحدة: ${saleUnitForDesc?.serialNumber || saleUnitForDesc?.referenceNumber || ''}`];
                 const changedFields = [
                     `تاريخ البيع: ${saleDate}`, `قيمة الفاتورة: ${salePrice.toLocaleString('ar-EG')} ج.م`,
-                    `العميل: ${selectedCustomer.name}`, `الشاسيه: ${saleUnitForDesc?.chassis || ''}`,
-                    `الموتور: ${saleUnitForDesc?.motor || ''}`, `المورد: ${supplierForDesc?.name || 'بدون مورد'}`,
+                    `العميل: ${selectedCustomer.name}`, ...identitySummary,
+                    `المورد: ${supplierForDesc?.name || 'بدون مورد'}`,
                     `طريقة السداد: ${paymentMethod}`
                 ];
                 const adjustmentSummary = additionalTransactions.length ? `\n\nتسوية الخزينة التي ستُسجل مع التعديل: ${additionalTransactions.map(item => `${item.row.type} ${Number(item.row.amount).toLocaleString('ar-EG')} ج.م — ${item.row.description}`).join('\n')}\nلن يتم تعديل إيصالات المقدم القديمة.` : '';
@@ -3093,7 +3348,9 @@ App.Sales = {
   const getProduct=unit=>products().find(row=>Number(row.id)===Number(unit?.productId));
   async function purchaseIndex(){if(!purchaseLookupPromise)purchaseLookupPromise=Promise.all([MotoDB.getAll('purchase_items'),MotoDB.getAll('purchases')]).then(([items,purchases])=>({items,purchases})).catch(error=>{purchaseLookupPromise=null;throw error;});return purchaseLookupPromise;}
   async function renderVehicleDetails(unit){
-    const host=document.getElementById('sale-unit-lookup-details');if(!host||!unit)return;
+    const host=document.getElementById('sale-unit-lookup-details');
+    if(window.BakryBusinessProfile?.isMotorcycle!==true){if(host)host.innerHTML='';return;}
+    if(!host||!unit)return;
     await ensureLookupInventory();
     const product=getProduct(unit);let purchase=null;
     try{const index=await purchaseIndex();const item=index.items.find(row=>Number(row.unitId)===Number(unit.id));purchase=item?index.purchases.find(row=>Number(row.id)===Number(item.purchaseId)):null;}catch(error){console.warn('تعذر قراءة تاريخ توريد المركبة:',error);}
@@ -3148,6 +3405,7 @@ App.Sales = {
     if(wasLookupSelected){const unitSelect=document.getElementById('sale-unit-select'),productSelect=document.getElementById('sale-product-select');if(unitSelect)unitSelect.value='';if(productSelect){productSelect.value='';if(typeof App.Sales?.onProductChange==='function')App.Sales.onProductChange('');}if(typeof App.Sales?.onUnitChange==='function')App.Sales.onUnitChange('');}
   }
   function initVehicleLookup(){
+    if(window.BakryBusinessProfile?.isMotorcycle!==true)return;
     const container=document.getElementById('sale-unit-select-container');if(!container||container.dataset.hf59LookupReady==='1')return;container.dataset.hf59LookupReady='1';
     let wrapper=document.getElementById('sale-unit-lookup');
     if(!wrapper){wrapper=document.createElement('section');wrapper.className='sale-unit-lookup';wrapper.id='sale-unit-lookup';wrapper.innerHTML='<label for="sale-unit-lookup-search">بحث مباشر برقم الشاسيه أو رقم الموتور</label><input id="sale-unit-lookup-search" type="search" autocomplete="off" placeholder="اكتب رقم الشاسيه أو الموتور للبحث في المخزون…"><div id="sale-unit-lookup-results" class="sale-unit-lookup-results" role="listbox"></div><div id="sale-unit-lookup-details" class="sale-unit-lookup-details" aria-live="polite"></div>';const row=container.querySelector('.search-selection-row');container.insertBefore(wrapper,row||container.firstChild);}

@@ -16,7 +16,7 @@ App.InventoryAudit = {
   _renderGeneration: 0,
   _generateQueued: false,
   _searchIndexes: new WeakMap(),
-  _stores: ['products','units','suppliers','customers','sales','installments','transactions','supplier_dues','purchases','purchase_items','branches','defaults','traffic','notifications','collection_notes','audit_logs'],
+  get _stores() { return ['products','units','suppliers','customers','sales','installments','transactions','supplier_dues','purchases','purchase_items','branches','defaults', ...(window.BakryBusinessProfile?.isMotorcycle === true ? ['traffic'] : []), 'notifications','collection_notes','audit_logs']; },
 
   async render() {
     const generation = this._renderGeneration;
@@ -244,7 +244,14 @@ App.InventoryAudit = {
         if (hasInventoryPeriod ? Boolean(history?.closing) : unit.status === 'متاح') availableCount += 1;
         else if (hasInventoryPeriod ? Boolean(history?.soldDuring) : unit.status === 'مباع') soldCount += 1;
       }
-      return { 'كود الموديل': product.code || '', 'الماركة / الموديل': product.brand || '', 'سنة الصنع': product.year || '', 'السعة': product.cc || '', 'المورد': suppliersById.get(Number(product.supplierId))?.name || '', 'سعر الموديل': this._num(product.price), 'إجمالي الوحدات': total, 'المتاح': availableCount, 'المباع': soldCount };
+      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+      const identity = motorcycleActivity
+        ? {'سنة الصنع':product.year || '', 'السعة':product.cc || ''}
+        : mobileActivity && String(product.businessCategory || '') === 'mobiles'
+          ? {'الشركة المصنعة':product.manufacturer || '', 'الموديل':product.modelName || product.brand || '', 'السعة التخزينية':product.storage || '', 'RAM':product.ram || '', 'حجم الشاشة':product.screenSize || '', 'نظام التشغيل':product.os || ''}
+          : {};
+      return { 'كود الموديل':product.code || '', 'المنتج / الموديل':product.modelName || product.brand || product.productName || '', ...identity, 'المورد':suppliersById.get(Number(product.supplierId))?.name || '', 'سعر الموديل':this._num(product.price), 'إجمالي الوحدات':total, 'المتاح':availableCount, 'المباع':soldCount };
     }, generation);
     let unitRows = [];
     if (wants('units')) unitRows = await this._mapInChunks(unitsForBranch, unit => {
@@ -253,14 +260,45 @@ App.InventoryAudit = {
       const linkedSale = salesByUnitId.get(Number(unit.id));
       const history=inventoryHistory.get(Number(unit.id))||{};
       const movement=hasInventoryPeriod ? (history.opening?'رصيد أول المدة':history.receivedDuring&&history.soldDuring?'وارد ومباع خلال الفترة':history.receivedDuring?'وارد خلال الفترة':history.soldDuring?'مباع خلال الفترة':'ضمن الفترة') : 'الرصيد الحالي';
-      return { 'كود الوحدة': unit.id, 'الماركة / الموديل': product?.brand || '', 'سنة الصنع': product?.year || '', 'السعة': product?.cc || '', 'رقم الشاسيه': unit.chassis || '', 'رقم الموتور': unit.motor || '', 'اللون': unit.color || '', 'الفرع الحالي المسجل': unit.branch || '', 'المورد': supplier?.name || '', 'التكلفة المسجلة': this._num(unit.cost), 'تاريخ دخول المخزون': history.acquisitionDate || 'غير مسجل', 'الحالة بنهاية الفترة': history.statusAtEnd || unit.status || '', 'حركة الفترة': movement, 'رقم الفاتورة': linkedSale?.invoiceNo || '', 'تاريخ البيع': history.saleDate || linkedSale?.saleDate || unit.soldDate || '' };
+      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+      const identity = motorcycleActivity
+        ? {'رقم الشاسيه':unit.chassis || '', 'رقم الموتور':unit.motor || ''}
+        : mobileActivity && String(unit.businessCategory || product?.businessCategory || '') === 'mobiles'
+          ? {'Serial Number':unit.serialNumber || '', 'IMEI 1':unit.imei1 || '', 'IMEI 2':unit.imei2 || ''}
+          : {'الرقم التسلسلي':unit.serialNumber || unit.code || '', 'معرّف إضافي':unit.referenceNumber || ''};
+      return {
+        'كود الوحدة': unit.id,
+        'المنتج / الموديل': product?.modelName || product?.brand || product?.productName || '',
+        ...(motorcycleActivity ? {'سنة الصنع':product?.year || '', 'السعة':product?.cc || ''} : {}),
+        ...identity,
+        'اللون': unit.color || '', 'الفرع الحالي المسجل': unit.branch || '',
+        'المورد': supplier?.name || '', 'التكلفة المسجلة': this._num(unit.cost),
+        'تاريخ دخول المخزون': history.acquisitionDate || 'غير مسجل',
+        'الحالة بنهاية الفترة': history.statusAtEnd || unit.status || '',
+        'حركة الفترة': movement, 'رقم الفاتورة': linkedSale?.invoiceNo || '',
+        'تاريخ البيع': history.saleDate || linkedSale?.saleDate || unit.soldDate || ''
+      };
     }, generation);
     let saleRows = [];
     if (wants('sales')) saleRows = await this._mapInChunks(salesForBranch, sale => {
       const unit = unitsById.get(Number(sale.unitId));
       const product = unit ? productsById.get(Number(unit.productId)) : null;
       const customer = customersById.get(Number(sale.customerId));
-      return { 'رقم الفاتورة': sale.invoiceNo || '', 'التاريخ': sale.saleDate || '', 'العميل': customer?.name || '', 'نوع البيع': sale.type === 'installment' ? 'تقسيط' : 'نقدي', 'الموديل': product?.brand || '', 'الشاسيه': unit?.chassis || '', 'الموتور': unit?.motor || '', 'الفرع': sale.branch || '', 'سعر البيع': this._num(sale.salePrice), 'المقدم': this._num(sale.downpayment), 'المتبقي': this._num(sale.remainingAmount) };
+      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+      const identity = motorcycleActivity
+        ? {'الشاسيه':unit?.chassis || '', 'الموتور':unit?.motor || ''}
+        : mobileActivity && String(sale.businessCategory || unit?.businessCategory || product?.businessCategory || '') === 'mobiles'
+          ? {'Serial Number':unit?.serialNumber || sale.serialNumber || '', 'IMEI 1':unit?.imei1 || sale.imei1 || '', 'IMEI 2':unit?.imei2 || sale.imei2 || ''}
+          : {'الرقم التسلسلي':unit?.serialNumber || '', 'معرّف إضافي':unit?.referenceNumber || ''};
+      return {
+        'رقم الفاتورة':sale.invoiceNo || '', 'التاريخ':sale.saleDate || '',
+        'العميل':customer?.name || '', 'نوع البيع':sale.type === 'installment' ? 'تقسيط' : 'نقدي',
+        'المنتج':product?.modelName || product?.brand || sale.productName || '',
+        ...identity, 'الفرع':sale.branch || '', 'سعر البيع':this._num(sale.salePrice),
+        'المقدم':this._num(sale.downpayment), 'المتبقي':this._num(sale.remainingAmount)
+      };
     }, generation);
     let installmentRows = [];
     if (wants('installments')) installmentRows = (await this._mapInChunks(activeInstallments, inst => {
@@ -350,23 +388,31 @@ App.InventoryAudit = {
       receipts, payments, treasuryNet: receipts-payments, branches: branchesForReport.length,
       otherRecords: (data.notifications||[]).length+(data.defaults||[]).length
     };
+    const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+    const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+    const unitIdentityColumns = motorcycleActivity ? ['رقم الشاسيه','رقم الموتور']
+      : mobileActivity ? ['Serial Number','IMEI 1','IMEI 2'] : ['الرقم التسلسلي','معرّف إضافي'];
+    const saleIdentityColumns = motorcycleActivity ? ['الشاسيه','الموتور']
+      : mobileActivity ? ['Serial Number','IMEI 1','IMEI 2'] : ['الرقم التسلسلي','معرّف إضافي'];
+    const unitProductColumns = motorcycleActivity ? ['سنة الصنع','السعة'] : [];
+    const productIdentityColumns = mobileActivity ? ['الشركة المصنعة','الموديل','السعة التخزينية','RAM','حجم الشاشة','نظام التشغيل'] : (motorcycleActivity ? ['سنة الصنع','السعة'] : []);
     const tables = {
-      units: { title:'جرد الوحدات والشاسيهات', columns:['كود الوحدة','الماركة / الموديل','سنة الصنع','السعة','رقم الشاسيه','رقم الموتور','اللون','الفرع الحالي المسجل','المورد','التكلفة المسجلة','تاريخ دخول المخزون','الحالة بنهاية الفترة','حركة الفترة','رقم الفاتورة','تاريخ البيع'], rows:unitRows },
-      products: { title:'جرد الموديلات والمنتجات', columns:['كود الموديل','الماركة / الموديل','سنة الصنع','السعة','المورد','سعر الموديل','إجمالي الوحدات','المتاح','المباع'], rows:productRows },
+      units: { title:motorcycleActivity?'جرد الوحدات والمركبات':'جرد الوحدات والمخزون', columns:['كود الوحدة','المنتج / الموديل',...unitProductColumns,...unitIdentityColumns,'اللون','الفرع الحالي المسجل','المورد','التكلفة المسجلة','تاريخ دخول المخزون','الحالة بنهاية الفترة','حركة الفترة','رقم الفاتورة','تاريخ البيع'], rows:unitRows },
+      products: { title:'جرد الموديلات والمنتجات', columns:['كود الموديل','المنتج / الموديل',...productIdentityColumns,'المورد','سعر الموديل','إجمالي الوحدات','المتاح','المباع'], rows:productRows },
       branches: { title:'جرد الفروع', columns:['الفرع','إجمالي الوحدات','متاح','مباع','حالات أخرى','قيمة تكلفة المتاح'], rows:branchStats },
-      sales: { title:'سجل المبيعات', columns:['رقم الفاتورة','التاريخ','العميل','نوع البيع','الموديل','الشاسيه','الموتور','الفرع','سعر البيع','المقدم','المتبقي'], rows:saleRows },
+      sales: { title:'سجل المبيعات', columns:['رقم الفاتورة','التاريخ','العميل','نوع البيع','المنتج',...saleIdentityColumns,'الفرع','سعر البيع','المقدم','المتبقي'], rows:saleRows },
       installments: { title:'سجل الأقساط والتحصيل', columns:['رقم الفاتورة','العميل','رقم القسط','قيمة القسط','المحصل','المتبقي','تاريخ الاستحقاق','تاريخ التحصيل','الحالة'], rows:installmentRows },
       customers: { title:'سجل العملاء', columns:['كود العميل','اسم العميل','النوع','عدد عقود التقسيط','إجمالي المديونية'], rows:customerRows },
       suppliers: { title:'سجل الموردين', columns:['كود المورد','اسم المورد','النوع','عدد الفواتير الآجلة','إجمالي المستحق'], rows:supplierRows },
       supplierDues: { title:'مستحقات الموردين', columns:['المورد','رقم الفاتورة','تاريخ الاستحقاق','إجمالي الفاتورة','المدفوع','المتبقي','الحالة'], rows:supplierDueRows },
       transactions: { title:'حركات الخزينة والمحاسبة', columns:['كود الحركة','التاريخ','النوع','التصنيف','القيمة','طريقة الدفع','البيان','المستخدم'], rows:transactionRows },
-      traffic: { title:'متابعة خطابات المرور', columns:['رقم الفاتورة','العميل','حالة خطاب المرور','تاريخ الاستلام','ملاحظات'], rows:trafficRows },
+      ...(motorcycleActivity ? {traffic: { title:'متابعة خطابات المرور', columns:['رقم الفاتورة','العميل','حالة خطاب المرور','تاريخ الاستلام','ملاحظات'], rows:trafficRows }} : {}),
       guarantors: { title:'سجل الضامنين', columns:['اسم الضامن','صلة القرابة','العميل','رقم الفاتورة','الفرع'], rows:guarantorRows },
       collectionNotes: { title:'ملاحظات متابعة التحصيل', columns:['رقم العقد','العميل','التاريخ','المستخدم','الملاحظة'], rows:collectionNoteRows },
       activity: { title:'سجل العمليات الإدارية', columns:['رقم الحركة','التاريخ والوقت','المستخدم','العملية','التفاصيل'], rows:activityRows }
     };
     return { title:'تقرير الجرد الشامل والتفصيلي', showroom:BRANDING?.name || 'معرض البكري', createdAt:this._date(), branchFilter:this.branchFilter, dateFrom:this.dateFrom, dateTo:this.dateTo, summary, tables, builtSections: onlySection ? [onlySection] : Object.keys(tables),
-      recordCounts:{ 'العملاء':customers.length,'الضامنون':guarantorCount,'الموردون':suppliers.length,'الموديلات':products.length,'الوحدات':unitsForBranch.length,'المبيعات':salesForBranch.length,'الأقساط':installmentCount,'حركات الخزينة':transactionsForBranch.length,'مستحقات الموردين':supplierDuesForBranch.length,'الفروع':branchesForReport.length,'خطابات المرور':trafficCount,'الإشعارات':(data.notifications||[]).length,'ملاحظات التحصيل':collectionNoteCount,'الإعدادات':(data.defaults||[]).length,'سجل العمليات':(data.audit_logs||[]).length },
+      recordCounts:{ 'العملاء':customers.length,'الضامنون':guarantorCount,'الموردون':suppliers.length,'الموديلات':products.length,'الوحدات':unitsForBranch.length,'المبيعات':salesForBranch.length,'الأقساط':installmentCount,'حركات الخزينة':transactionsForBranch.length,'مستحقات الموردين':supplierDuesForBranch.length,'الفروع':branchesForReport.length,...(window.BakryBusinessProfile?.isMotorcycle === true ? {'خطابات المرور':trafficCount} : {}),'الإشعارات':(data.notifications||[]).length,'ملاحظات التحصيل':collectionNoteCount,'الإعدادات':(data.defaults||[]).length,'سجل العمليات':(data.audit_logs||[]).length },
       note: hasInventoryPeriod ? 'تقرير قراءة فقط للفترة المحددة. يُحسب رصيد أول ونهاية الفترة من تاريخ دخول الوحدة وتاريخ البيع المسجلين. السجلات التي ينقصها أحد التاريخين تظهر كغير محسومة ولا تدخل في الأرصدة التاريخية. قاعدة البيانات الحالية لا تحتفظ بسجل تاريخي مستقل لتحويلات الفروع؛ لذلك عمود الفرع يعرض الفرع المسجل حاليًا ولا يمثل فرع الوحدة في تاريخ قديم. لا يتم تعديل الأرصدة أو إجراء تسويات.' : 'تقرير قراءة فقط مبني على البيانات المحلية المتاحة وقت الإنشاء ويعرض الرصيد الحالي. لم يتم تعديل أو تسوية أي رصيد أو مخزون.' };
   },
 
@@ -375,7 +421,7 @@ App.InventoryAudit = {
     const s = report.summary;
     const cards = [
       ...(this.dateFrom || this.dateTo ? [['رصيد أول المدة',s.openingStock,'fa-boxes-stacked'],['الوارد خلال الفترة',s.receivedDuring,'fa-truck-ramp-box'],['المباع خلال الفترة',s.soldDuring,'fa-cart-shopping'],['رصيد نهاية الفترة',s.closingStock,'fa-warehouse']] : []),
-      ['إجمالي الوحدات',s.units,'fa-motorcycle'],['المتاح بالمخزون',s.available,'fa-boxes-stacked'],['الوحدات المباعة',s.sold,'fa-cart-shopping'],['قيمة تكلفة المخزون المتاح',this._money(s.stockCost),'fa-coins'],
+      ['إجمالي الوحدات',s.units,'fa-boxes-stacked'],['المتاح بالمخزون',s.available,'fa-boxes-stacked'],['الوحدات المباعة',s.sold,'fa-cart-shopping'],['قيمة تكلفة المخزون المتاح',this._money(s.stockCost),'fa-coins'],
       ['إجمالي المبيعات',this._money(s.salesValue),'fa-receipt'],['مديونية العملاء',this._money(s.customerReceivables),'fa-users'],['مستحقات الموردين',this._money(s.supplierOutstanding),'fa-truck-field'],['صافي حركة الخزينة',this._money(s.treasuryNet),'fa-wallet']
     ];
     const host = document.getElementById('inventory-audit-summary'); if (!host) return;

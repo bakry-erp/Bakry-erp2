@@ -1,8 +1,8 @@
 /* Bakry ERP — SQLite-only local business storage lifecycle. Legacy IndexedDB business databases are never opened or modified. */
 window.MotoDB.registerModule('core', {
-  dbName: 'bakry_erp_clean_local_v1.sqlite',
+  dbName: window.BAKRY_BOOT_DATABASE_NAME || 'bakry_erp_activity_general_cashier.sqlite',
   version: 5,
-  stores: ['customers','guarantors','suppliers','products','units','sales','installments','transactions','supplier_dues','audit_logs','branches','defaults','traffic','notifications','collection_notes','outgoing_records','purchases','purchase_items','sale_guarantors','cases_records'],
+  stores: ['customers','guarantors','suppliers','products','units','sales','installments','transactions','supplier_dues','audit_logs','branches','defaults', ...(window.BakryBusinessProfile?.isMotorcycle ? ['traffic'] : []), 'notifications','collection_notes','outgoing_records','purchases','purchase_items','sale_guarantors','cases_records'],
   db: null,
   initPromise: null,
   storageDriver: null,
@@ -33,7 +33,7 @@ window.MotoDB.registerModule('core', {
     if (this._isDatabaseUsable()) return Promise.resolve(true);
     if (this.initPromise) return this.initPromise;
     const bridge = window.BakrySQLiteBridge;
-    if (!bridge || typeof bridge.connect !== 'function' || typeof bridge.openCleanDatabase !== 'function') {
+    if (!bridge || typeof bridge.connect !== 'function' || typeof bridge.openDatabase !== 'function') {
       return Promise.reject(new Error('محرك SQLite WASM المحلي غير محمل. لم يتم فتح IndexedDB أو تشغيل محرك بديل.'));
     }
     this.initPromise = (async () => {
@@ -47,7 +47,7 @@ window.MotoDB.registerModule('core', {
         if (state.connected !== true || (!nativeReady && !browserReady) || state.liveWritesEnabled !== true) {
           throw new Error('لم يتم تأكيد اتصال محرك SQLite المحلي أو صلاحية الكتابة.');
         }
-        const opened = await bridge.openCleanDatabase();
+        const opened = await bridge.openDatabase(this.dbName);
         const afterOpen = bridge.status?.() || {};
         if (opened?.opened !== true || opened.databaseName !== this.dbName || opened.liveWritesEnabled !== true || Number(opened.schemaVersion) < this.version
           || afterOpen.connected !== true || afterOpen.businessDatabaseOpen !== true || afterOpen.operationalDatabaseName !== this.dbName) {
@@ -88,7 +88,7 @@ window.MotoDB.registerModule('core', {
       && state.businessDatabaseOpen === true && state.operationalDatabaseName === this.dbName);
   },
   async _switchDatabaseName(nextName) {
-    if (String(nextName || '') !== this.dbName) throw new Error('الوضع المحلي يستخدم قاعدة SQLite واحدة مستقلة؛ تم تعطيل تقسيم قواعد المنشآت.');
+    if (String(nextName || '') !== this.dbName) throw new Error('اسم قاعدة البيانات لا يتغير من داخل الجلسة. اختر النشاط من الإعدادات لإتمام النسخ الاحتياطي وإعادة التشغيل.');
     await this.ensureReady();
     return this.db;
   },

@@ -151,7 +151,7 @@
           cleanupWarning = String(error?.message || error);
         }
       }
-      return { saved: true, filename, directory: handle.name, removed, cleanupWarning };
+      return { saved: true, verified: true, filename, directory: handle.name, removed, cleanupWarning, bytes: blob.size, sha256: checksum };
     } catch (error) {
       // Never remove an older verified backup. Remove only this failed candidate.
       if (created) {

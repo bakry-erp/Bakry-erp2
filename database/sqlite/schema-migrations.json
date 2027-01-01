@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "latestVersion": 8,
+  "latestVersion": 9,
   "migrations": [
     {
       "version": 2,
@@ -43,6 +43,12 @@
       "name": "desktop-case-records-v8",
       "file": "schema-v8.sql",
       "sha256": "e82508a1d9e1bd5f4311911a6e180377ca822fd638207de6379a2c351fe57798"
+    },
+    {
+      "version": 9,
+      "name": "isolated-business-activity-profile-v9",
+      "file": "schema-v9.sql",
+      "sha256": "ba0ac12131b02ec8d52590ab7f5c990d9f33d2a1eabc9675ae464e2adc32fa65"
     }
   ]
 }

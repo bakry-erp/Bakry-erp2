@@ -2,29 +2,29 @@ import {
   SQLITE_ENGINE_VERSION, initializeSchema, executeOperations, commitBatch,
   clearOperationalData, acknowledgeOutboxBatch, mutateMetaLease, snapshot,
   hasStore, hasIndex, assertDatabaseName, validateDomainRecord, inspectDeletePolicy
-} from './sqlite-storage-engine.js?v=9.4.23-r67-hf67';
+} from './sqlite-storage-engine.js?v=9.5.0-r68-hf68';
 import {
   writeStage3GProbeRecord, readStage3GProbeRecord, STAGE3G_DATABASE
-} from './sqlite-stage3g-probe-records.js?v=9.4.23-r67-hf67';
+} from './sqlite-stage3g-probe-records.js?v=9.5.0-r68-hf68';
 import {
   createSQLiteBrowserVfsAdapter, listSQLiteStorageBackends, diagnoseSQLiteOpfsAccess
-} from './sqlite-browser-vfs-adapter.js?v=9.4.23-r67-hf67';
+} from './sqlite-browser-vfs-adapter.js?v=9.5.0-r68-hf68';
 import {
   STAGE_B52_DATABASE, runStageB52StabilityProbe
-} from './sqlite-stage-b52-stability-probe.js?v=9.4.23-r67-hf67';
-import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.4.23-r67-hf67';
-import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.4.23-r67-hf67';
+} from './sqlite-stage-b52-stability-probe.js?v=9.5.0-r68-hf68';
+import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.5.0-r68-hf68';
+import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.5.0-r68-hf68';
 
 /*
- * Bakry ERP SQLite Dedicated Worker runtime — V9.4.23 R6.7 / production local SQLite 3.55.0.
+ * Bakry ERP SQLite Dedicated Worker runtime — V9.5.0 R6.8 / production local SQLite 3.55.0.
  * OPFS SAH-pool is initialized only inside this Dedicated Worker because createSyncAccessHandle
  * is restricted to Dedicated Workers by the File System API. The page creates this worker directly; Web Locks serialize same-origin OPFS ownership.
  * Stage 5 receives only keyed digests and summaries from the page; raw IndexedDB record bodies never enter this worker.
  * Only the canonical clean local database is the production data source. Stage/probe databases remain isolated and cannot become the business-data provider.
  */
-const WORKER_BUILD_VERSION = '9.4.23-r67';
+const WORKER_BUILD_VERSION = '9.5.0-r68';
 const RUNTIME_VERSION = '3.55.0';
-const CACHE_NAME = 'bakry-sqlite-runtime-3.55.0-r67';
+const CACHE_NAME = 'bakry-sqlite-runtime-3.55.0-r68';
 const LOCAL_PACKAGE_BASE = new URL('../../vendor/sqlite-wasm/3.55.0/', self.location.href);
 const ASSETS = Object.freeze({
   module: { file: 'sqlite3.mjs', localUrl: new URL('sqlite3.mjs', LOCAL_PACKAGE_BASE).href, size: 445629, gitBlobSha1: 'fd6861972da129f71e107e8bc6fcd511c6c5de93', mime: 'text/javascript' },
@@ -33,6 +33,11 @@ const ASSETS = Object.freeze({
 });
 
 const CLEAN_DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
+const ACTIVITY_DATABASE_NAME = /^bakry_erp_activity_[a-z0-9_-]{1,72}\.sqlite$/i;
+function isBusinessDatabaseName(value) {
+  const name = String(value || '');
+  return name === CLEAN_DATABASE_NAME || ACTIVITY_DATABASE_NAME.test(name);
+}
 const IMPORT_STAGE_DATABASE = SQLITE_IMPORT_STAGE_DATABASE;
 const STAGE_B5_PROBE_DATABASE = 'bakry_erp_stage_b5_core_probe.sqlite';
 const STAGE_B5_MARKER_PREFIX = 'BAKRY_B5_PROBE:';
@@ -276,7 +281,7 @@ async function loadSchemaMigrations() {
 async function openOperationalDatabase(databaseName) {
   const safeName = assertDatabaseName(databaseName);
   if (operationalDb && operationalDatabaseName === safeName) {
-    return { opened: true, databaseName: safeName, alreadyOpen: true, engineVersion: SQLITE_ENGINE_VERSION, sqliteVersion: sqlite3Module.version.libVersion, schemaVersion: operationalSchemaVersion, storageBackend: activeStorageBackend, liveWritesEnabled: safeName === CLEAN_DATABASE_NAME, purpose: safeName === CLEAN_DATABASE_NAME ? 'production-local-business-database' : 'isolated-diagnostic-database' };
+    return { opened: true, databaseName: safeName, alreadyOpen: true, engineVersion: SQLITE_ENGINE_VERSION, sqliteVersion: sqlite3Module.version.libVersion, schemaVersion: operationalSchemaVersion, storageBackend: activeStorageBackend, liveWritesEnabled: isBusinessDatabaseName(safeName), purpose: isBusinessDatabaseName(safeName) ? 'production-local-business-database' : 'isolated-diagnostic-database' };
   }
   if (operationalDb && operationalDatabaseName !== safeName) {
     throw new Error('يوجد ملف SQLite تجريبي آخر مفتوح في العامل الحالي. أغلقه أولًا قبل فتح ملف آخر لمنع خلط بيانات المنشآت.');
@@ -296,7 +301,7 @@ async function openOperationalDatabase(databaseName) {
   const migrations = await loadSchemaMigrations();
   let openedHandle;
   try {
-    openedHandle = await browserVfsAdapter.openDatabase(safeName, { allowFirstUseFallback: safeName === CLEAN_DATABASE_NAME || safeName === STAGE_B5_PROBE_DATABASE || safeName === IMPORT_STAGE_DATABASE });
+    openedHandle = await browserVfsAdapter.openDatabase(safeName, { allowFirstUseFallback: isBusinessDatabaseName(safeName) || safeName === STAGE_B5_PROBE_DATABASE || safeName === IMPORT_STAGE_DATABASE });
   } catch (error) {
     const opfsProbe = await diagnoseSQLiteOpfsAccess(navigator.storage);
     error.details = { ...(error.details || {}), opfsProbe, sahPoolInitializationError };
@@ -305,6 +310,8 @@ async function openOperationalDatabase(databaseName) {
   const db = openedHandle.db;
   try {
     const schemaResult = initializeSchema(db, schemaSql, migrations);
+    const businessProfile = ensureBusinessProfileIdentity(db, safeName);
+    const activitySchema = applyBusinessProfileSchema(db, businessProfile);
     operationalSchemaVersion = schemaResult.schemaVersion;
     legacyRestoreForeignKeyWarnings = Number(schemaResult.foreignKeyViolations || 0);
     if (schemaResult.foreignKeyViolations > 0) {
@@ -319,13 +326,13 @@ async function openOperationalDatabase(databaseName) {
     activeStorageBackend = openedHandle.backend;
     return {
       opened: true, databaseName: safeName, engineVersion: SQLITE_ENGINE_VERSION,
-      sqliteVersion: sqlite3Module.version.libVersion, ...schemaResult,
+      sqliteVersion: sqlite3Module.version.libVersion, ...schemaResult, businessProfile, activitySchema,
       storageBackend: openedHandle.backend,
       storageBackendProfileLocked: openedHandle.profileLocked,
       storageBackendFallbackUsed: openedHandle.fallbackUsed,
       storageBackendAttempts: openedHandle.attempts,
       availableStorageBackends: openedHandle.availableBackends,
-      liveWritesEnabled: safeName === CLEAN_DATABASE_NAME, purpose: safeName === CLEAN_DATABASE_NAME ? 'production-local-business-database' : (safeName === IMPORT_STAGE_DATABASE ? 'isolated-json-import-shadow' : 'isolated-local-diagnostic-probe'), indexedDbTouched: false
+      liveWritesEnabled: isBusinessDatabaseName(safeName), purpose: isBusinessDatabaseName(safeName) ? 'production-local-business-database' : (safeName === IMPORT_STAGE_DATABASE ? 'isolated-json-import-shadow' : 'isolated-local-diagnostic-probe'), indexedDbTouched: false
     };
   } catch (error) {
     try { db.close(); } catch (_) {}
@@ -346,6 +353,192 @@ function closeOperationalDatabase(databaseName) {
   if (!operationalDb || operationalDatabaseName !== safeName) return { closed: false, alreadyClosed: true };
   try { operationalDb.close(); } finally { operationalDb = null; operationalDatabaseName = null; operationalSchemaVersion = 0; activeStorageBackend = null; }
   return { closed: true, databaseName: safeName };
+}
+
+function businessProfileIdentity(databaseName) {
+  if (databaseName === CLEAN_DATABASE_NAME) {
+    return { profileId: 'legacy_motorcycles_installment', activities: ['motorcycles'], saleMode: 'installment' };
+  }
+  const prefix = 'bakry_erp_activity_';
+  if (!ACTIVITY_DATABASE_NAME.test(databaseName)) throw new Error('ملف قاعدة SQLite ليس تابعًا لنشاط تجاري معتمد.');
+  const stem = databaseName.slice(prefix.length, -'.sqlite'.length);
+  const parts = stem.split('_');
+  const saleMode = parts.pop();
+  const activities = parts;
+  const allowed = new Set(['mobiles','accessories','homeware','clothing','gifts','general','motorcycles']);
+  const sorted = [...new Set(activities)].sort();
+  if (!['cashier','installment'].includes(saleMode) || !activities.length
+    || activities.some(item => !allowed.has(item))
+    || activities.join('_') !== sorted.join('_')
+    || (activities.includes('motorcycles') && activities.length !== 1)) {
+    throw new Error('هوية النشاط داخل اسم ملف SQLite غير صحيحة أو غير قياسية.');
+  }
+  return { profileId: stem, activities, saleMode };
+}
+
+function sqliteTableExists(db, tableName) {
+  const rows = [];
+  db.exec({
+    sql: "SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?;",
+    bind: [tableName], rowMode: 'object', resultRows: rows
+  });
+  return rows.length > 0;
+}
+
+function sqliteColumnExists(db, tableName, columnName) {
+  const rows = [];
+  db.exec({ sql: `PRAGMA table_info("${tableName}");`, rowMode: 'object', resultRows: rows });
+  return rows.some(row => String(row.name) === columnName);
+}
+
+function withoutTrafficReference(value) {
+  if (Array.isArray(value)) return value.filter(item => item !== 'traffic').map(withoutTrafficReference);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withoutTrafficReference(item)]));
+}
+
+function quoteSqliteIdentifier(value) {
+  return '"' + String(value).replace(/"/g, '""') + '"';
+}
+
+function rebuildTableWithoutColumns(db, tableName, removedColumns) {
+  const quotedTable = quoteSqliteIdentifier(tableName);
+  const info = [];
+  db.exec({ sql: `PRAGMA table_info(${quotedTable});`, rowMode: 'object', resultRows: info });
+  const retained = info.filter(row => !removedColumns.has(String(row.name)));
+  if (retained.length === info.length) return;
+  if (!retained.length || !retained.some(row => String(row.name) === 'id')) {
+    throw new Error(`تعذر إعادة بناء جدول ${tableName}: عمود المفتاح الأساسي غير موجود.`);
+  }
+
+  const indexes = [];
+  db.exec({
+    sql: "SELECT type, sql FROM sqlite_master WHERE tbl_name=? AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name;",
+    bind: [tableName], rowMode: 'object', resultRows: indexes
+  });
+  const keepSql = indexes.map(row => String(row.sql || '').trim()).filter(sql =>
+    sql && ![...removedColumns].some(name => new RegExp('\\b' + String(name) + '\\b', 'i').test(sql))
+  );
+  const foreignKeys = [];
+  db.exec({ sql: `PRAGMA foreign_key_list(${quotedTable});`, rowMode: 'object', resultRows: foreignKeys });
+  const retainedNames = new Set(retained.map(row => String(row.name)));
+  const definitions = retained.map(row => {
+    const name = String(row.name), quotedName = quoteSqliteIdentifier(name);
+    const pieces = [quotedName, String(row.type || 'TEXT')];
+    if (Number(row.notnull || 0)) pieces.push('NOT NULL');
+    if (row.dflt_value !== null && row.dflt_value !== undefined) pieces.push('DEFAULT ' + String(row.dflt_value));
+    if (Number(row.pk || 0)) pieces.push('PRIMARY KEY');
+    if (name === 'id') pieces.push(`CHECK (${quotedName} > 0)`);
+    if (name === 'payload_json') pieces.push(`CHECK (json_valid(${quotedName}))`);
+    return pieces.join(' ');
+  });
+  for (const row of foreignKeys) {
+    const source = String(row.from || '');
+    if (removedColumns.has(source) || !retainedNames.has(source)) continue;
+    const allowed = new Set(['NO ACTION','RESTRICT','SET NULL','SET DEFAULT','CASCADE']);
+    const onDelete = String(row.on_delete || 'NO ACTION').toUpperCase();
+    const onUpdate = String(row.on_update || 'NO ACTION').toUpperCase();
+    definitions.push(
+      `FOREIGN KEY (${quoteSqliteIdentifier(source)}) REFERENCES ${quoteSqliteIdentifier(row.table)} (${quoteSqliteIdentifier(row.to || 'id')}) ON UPDATE ${allowed.has(onUpdate)?onUpdate:'NO ACTION'} ON DELETE ${allowed.has(onDelete)?onDelete:'NO ACTION'}`
+    );
+  }
+
+  const tempTable = quoteSqliteIdentifier(`__bakry_activity_${tableName}`);
+  db.exec({ sql: `DROP TABLE IF EXISTS ${tempTable};` });
+  db.exec({ sql: `CREATE TABLE ${tempTable} (${definitions.join(', ')});` });
+  const columnList = retained.map(row => quoteSqliteIdentifier(row.name)).join(', ');
+  db.exec({ sql: `INSERT INTO ${tempTable} (${columnList}) SELECT ${columnList} FROM ${quotedTable};` });
+  db.exec({ sql: `DROP TABLE ${quotedTable};` });
+  db.exec({ sql: `ALTER TABLE ${tempTable} RENAME TO ${quotedTable};` });
+  keepSql.forEach(sql => db.exec({ sql }));
+}
+
+function applyBusinessProfileSchema(db, profile) {
+  const activities = Array.isArray(profile?.activities) ? profile.activities : [];
+  if (activities.includes('motorcycles') || profile?.profileBinding === false) {
+    return { profileSpecific: false, removedMotorcycleSchema: false };
+  }
+  const fkRows = [];
+  db.exec({ sql: 'PRAGMA foreign_keys;', rowMode: 'object', resultRows: fkRows });
+  const foreignKeysEnabled = fkRows.length ? Number(Object.values(fkRows[0])[0]) === 1 : true;
+  if (foreignKeysEnabled) db.exec({ sql: 'PRAGMA foreign_keys=OFF;' });
+  db.exec({ sql: 'BEGIN IMMEDIATE;' });
+  try {
+    for (const indexName of [
+      'idx_units_chassis_key', 'idx_units_motor_key',
+      'idx_outgoing_chassis', 'idx_outgoing_motor',
+      'idx_traffic_sale_id', 'idx_traffic_unit_id', 'idx_traffic_branch_id'
+    ]) {
+      db.exec({ sql: `DROP INDEX IF EXISTS "${indexName}";` });
+    }
+    const metadata = [
+      ['bakry_sqlite_index_registry', "DELETE FROM bakry_sqlite_index_registry WHERE store_name='traffic' OR sql_index_name IN ('idx_units_chassis_key','idx_units_motor_key','idx_outgoing_chassis','idx_outgoing_motor') OR (store_name='units' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key'))) OR (store_name='outgoing_records' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key')));"],
+      ['bakry_sqlite_field_registry', "DELETE FROM bakry_sqlite_field_registry WHERE store_name='traffic' OR (store_name='units' AND field_name IN ('chassisKey','motorKey')) OR (store_name='outgoing_records' AND field_name IN ('chassisKey','motorKey'));"],
+      ['bakry_sqlite_relationship_registry', "DELETE FROM bakry_sqlite_relationship_registry WHERE source_store='traffic' OR target_store='traffic';"],
+      ['bakry_sqlite_delete_policy', "DELETE FROM bakry_sqlite_delete_policy WHERE store_name='traffic';"]
+    ];
+    for (const [tableName, sql] of metadata) {
+      if (sqliteTableExists(db, tableName)) db.exec({ sql });
+    }
+    if (sqliteTableExists(db, 'bakry_sqlite_module_registry')) {
+      const rows = [];
+      db.exec({ sql: 'SELECT module_id, definition_json FROM bakry_sqlite_module_registry;', rowMode: 'object', resultRows: rows });
+      for (const row of rows) {
+        const moduleId = String(row.module_id || '');
+        if (moduleId === 'traffic') {
+          db.exec({ sql: "DELETE FROM bakry_sqlite_module_registry WHERE module_id='traffic';" });
+          continue;
+        }
+        const definition = JSON.parse(String(row.definition_json || '{}'));
+        const cleaned = withoutTrafficReference(definition);
+        if (JSON.stringify(cleaned) !== JSON.stringify(definition)) {
+          db.exec({
+            sql: 'UPDATE bakry_sqlite_module_registry SET definition_json=? WHERE module_id=?;',
+            bind: [JSON.stringify(cleaned), moduleId]
+          });
+        }
+      }
+    }
+    if (sqliteTableExists(db, 'bakry_sqlite_store_registry')) {
+      db.exec({ sql: "DELETE FROM bakry_sqlite_store_registry WHERE store_name='traffic';" });
+    }
+    if (sqliteTableExists(db, 'traffic')) db.exec({ sql: 'DROP TABLE traffic;' });
+    for (const tableName of ['units', 'outgoing_records']) {
+      if (sqliteTableExists(db, tableName)) rebuildTableWithoutColumns(db, tableName, new Set(['chassis_key','motor_key']));
+    }
+    db.exec({ sql: 'COMMIT;' });
+    return { profileSpecific: true, removedMotorcycleSchema: true };
+  } catch (error) {
+    try { db.exec({ sql: 'ROLLBACK;' }); } catch (_) {}
+    throw error;
+  } finally {
+    if (foreignKeysEnabled) db.exec({ sql: 'PRAGMA foreign_keys=ON;' });
+  }
+}
+
+function ensureBusinessProfileIdentity(db, databaseName) {
+  const expected = businessProfileIdentity(databaseName);
+  const rows = [];
+  db.exec({
+    sql: 'SELECT profile_id, activities_json, sale_mode, database_name FROM bakry_business_profile WHERE id=1;',
+    rowMode: 'object', resultRows: rows
+  });
+  const existing = rows[0];
+  const activitiesJson = JSON.stringify(expected.activities);
+  if (existing) {
+    if (String(existing.profile_id) !== expected.profileId
+      || String(existing.activities_json) !== activitiesJson
+      || String(existing.sale_mode) !== expected.saleMode
+      || String(existing.database_name) !== databaseName) {
+      throw new Error('هوية قاعدة SQLite لا تطابق النشاط المختار. أوقفنا فتحها لمنع خلط بيانات الأنشطة.');
+    }
+    return { ...expected, created: false };
+  }
+  db.exec({
+    sql: 'INSERT INTO bakry_business_profile(id, profile_id, activities_json, sale_mode, database_name, created_at, updated_at) VALUES(1,?,?,?,?,?,?);',
+    bind: [expected.profileId, activitiesJson, expected.saleMode, databaseName, new Date().toISOString(), new Date().toISOString()]
+  });
+  return { ...expected, created: true };
 }
 
 function licenseSqlRows(db, sql, bind = []) {
@@ -624,11 +817,11 @@ async function inspectRuntime() {
     dedicatedWorkerOwner: true,
     workerType: 'DedicatedWorker',
     opfsSyncAccessHandle: typeof FileSystemFileHandle !== 'undefined' && typeof FileSystemFileHandle.prototype?.createSyncAccessHandle === 'function',
-    liveWritesEnabled: operationalDatabaseName === CLEAN_DATABASE_NAME,
-    businessDatabaseOpened: operationalDatabaseName === CLEAN_DATABASE_NAME,
+    liveWritesEnabled: isBusinessDatabaseName(operationalDatabaseName),
+    businessDatabaseOpened: isBusinessDatabaseName(operationalDatabaseName),
     isolatedDatabaseOpened: Boolean(operationalDb),
     isolatedDatabaseName: operationalDatabaseName,
-    sourceEngine: operationalDatabaseName === CLEAN_DATABASE_NAME ? 'SQLite WASM/OPFS' : 'SQLite diagnostic',
+    sourceEngine: isBusinessDatabaseName(operationalDatabaseName) ? 'SQLite WASM/OPFS' : 'SQLite diagnostic',
     availableStorageBackends: browserVfsAdapter?.availableBackends || [],
     activeStorageBackend,
     sahPoolInitializationError
@@ -1424,7 +1617,7 @@ function restoreExactBackup(payload) {
   const archiveMetadata = {
     ...metadata,
     _bakryImport: {
-      release: 'V9.4.23 R6.7',
+      release: 'V9.5.0 R6.8',
       policy: 'archive-first-operational-best-effort-v1',
       warnings: sourceWarnings,
       operationalCandidateRecords: Object.values(tables).reduce((sum, rows) => sum + rows.length, 0)
@@ -1849,8 +2042,8 @@ async function dispatch(action, payload = {}, reportProgress = () => {}) {
   if (action === 'database-restore-exact') throw new Error('طريقة الاستعادة الأرشيفية القديمة معطلة. استخدم الاستيراد التشغيلي الدفعي الكامل.');
   if (action === 'database-restore-sqlite-batched') return restoreSQLiteSnapshotBatched(payload, reportProgress);
   if (action === 'database-import-json-batch') {
-    if (payload.databaseName !== CLEAN_DATABASE_NAME) throw new Error('استيراد JSON محصور في قاعدة الأعمال المحلية المعتمدة.');
-    const db = requireOperationalDatabase(CLEAN_DATABASE_NAME);
+    if (!isBusinessDatabaseName(payload.databaseName)) throw new Error('استيراد JSON محصور في قاعدة نشاط معتمدة.');
+    const db = requireOperationalDatabase(payload.databaseName);
     return importJsonBackupBatched(db, payload, validateDomainRecord, { onProgress: reportProgress });
   }
   if (action === 'database-export-snapshot') return exportDatabaseSnapshot(payload);

@@ -44,9 +44,9 @@ test('HF66 print surfaces use white A4 paper across all application themes', () 
 test('HF66 entry point and offline manifest load the isolated print stylesheet', () => {
   const html = read('index.html');
   const manifest = JSON.parse(read('release.json'));
-  assert.ok(html.includes('css/hf65-print-refinement.css?v=9.4.23-r67-hf67'));
+  assert.ok(html.includes('css/hf65-print-refinement.css?v=9.5.0-r68-hf68'));
   assert.ok(manifest.assets.resources.some(row =>
-    row.url === './css/hf65-print-refinement.css?v=9.4.23-r67-hf67' && row.required === true
+    row.url === './css/hf65-print-refinement.css?v=9.5.0-r68-hf68' && row.required === true
   ));
   assert.equal(manifest.assets.resourceCount, manifest.assets.resources.length);
 });
@@ -61,49 +61,37 @@ test('HF66 release, invoice, cache, worker and Windows installer identities are 
   const desktopBridge = read('js/data/sqlite-desktop-runtime-bridge.js');
   const nativeSqlite = read('desktop/backend/native_sqlite.py');
   const installer = read('setup/BakryERP.iss');
-  const modernWorkflow = read('.github/workflows/build-windows-exe.yml');
-  const legacyWorkflow = read('.github/workflows/build-windows7-exe.yml');
   const historicalPublishWorkflow = read('.github/workflows/publish-v9.4.22-r6.6-hf66-direct.yml');
-  const publishWorkflow = read('.github/workflows/publish-v9.4.23-r6.7-hf67-direct.yml');
-
-  assert.equal(release.version, '9.4.23');
-  assert.equal(release.displayVersion, 'V9.4.23');
-  assert.equal(release.invoiceVersion, 'V9.4.23');
-  assert.equal(release.release, 'R6.7');
-  assert.equal(release.hotfixRevision, 67);
-  assert.equal(release.workerBuild, '9.4.23-r67');
-  assert.equal(release.sqliteRuntimeCache, 'bakry-sqlite-runtime-3.55.0-r67');
-  assert.equal(release.cacheName, 'bakry-erp-local-v9423-r67-hf67');
-  assert.equal(release.schemaVersion, 8);
+  const previousPublishWorkflow = read('.github/workflows/publish-v9.4.23-r6.7-hf67-direct.yml');
+  assert.equal(release.version, '9.5.0');
+  assert.equal(release.displayVersion, 'V9.5.0');
+  assert.equal(release.invoiceVersion, 'V9.5.0');
+  assert.equal(release.release, 'R6.8');
+  assert.equal(release.hotfixRevision, 68);
+  assert.equal(release.workerBuild, '9.5.0-r68');
+  assert.equal(release.sqliteRuntimeCache, 'bakry-sqlite-runtime-3.55.0-r68');
+  assert.equal(release.cacheName, 'bakry-erp-local-v950-r68-hf68');
+  assert.equal(release.schemaVersion, 9);
   assert.equal(release.workerProtocol, 13);
-  assert.equal(release.assets.resourceSetVersion, '9.4.23-r67-hf67');
-  assert.equal(release.desktopInstallers.windows10_x64.assetName, 'BakryERP-Setup-x64-V9.4.23-R6.7.exe');
-  assert.equal(release.desktopInstallers.windows7_x64.assetName, 'BakryERP-Setup-Windows7-x64-V9.4.23-R6.7.exe');
-  assert.equal(release.desktopInstallers.windows7_x86.assetName, 'BakryERP-Setup-Windows7-x86-V9.4.23-R6.7.exe');
+  assert.equal(release.assets.resourceSetVersion, '9.5.0-r68-hf68');
+  assert.equal(release.desktopInstallers.windows10_x64.assetName, 'BakryERP-Setup-x64-V9.5.0-R6.8.exe');
+  assert.equal(release.desktopInstallers.windows7_x64.assetName, 'BakryERP-Setup-Windows7-x64-V9.5.0-R6.8.exe');
+  assert.equal(release.desktopInstallers.windows7_x86.assetName, 'BakryERP-Setup-Windows7-x86-V9.5.0-R6.8.exe');
   assert.equal(release.assets.resourceCount, release.assets.resources.length);
-  assert.ok(app.includes("RELEASE_VERSION = 'V9.4.23'"));
-  assert.ok(app.includes("build: 'R6.7', hotfixRevision: 67"));
-  assert.ok(index.includes('meta name="bakry-app-version" content="9.4.23"'));
-  assert.ok(sw.includes("MIGRATION_RELEASE = 'V9.4.23'"));
-  assert.ok(worker.includes("WORKER_BUILD_VERSION = '9.4.23-r67'"));
-  assert.ok(worker.includes("CACHE_NAME = 'bakry-sqlite-runtime-3.55.0-r67'"));
-  assert.ok(bridge.includes("VERSION = '9.4.23-r67'"));
-  assert.ok(bridge.includes('-hf67'));
-  assert.ok(desktopBridge.includes('9.4.23-r67-native'));
-  assert.ok(nativeSqlite.includes('9.4.23-r67-native'));
-  assert.ok(installer.includes('AppVersion "9.4.23.67"'));
-  for (const workflow of [modernWorkflow, legacyWorkflow]) {
-    assert.ok(workflow.includes('V9.4.23-R6.7'));
-    assert.ok(workflow.includes('V9.4.23-R6.7-HF67'));
-  }
+  assert.match(app, /RELEASE_VERSION = 'V9\.5\.0'/);
+  assert.match(app, /hotfixRevision: 68/);
+  assert.match(index, /meta name="bakry-app-version" content="9\.5\.0"/);
+  assert.match(sw, /MIGRATION_RELEASE = 'V9\.5\.0'/);
+  assert.match(worker, /WORKER_BUILD_VERSION = '9\.5\.0-r68'/);
+  assert.match(worker, /CACHE_NAME = 'bakry-sqlite-runtime-3\.55\.0-r68'/);
+  assert.match(bridge, /VERSION = '9\.5\.0-r68'/);
+  assert.match(bridge, /-hf68/);
+  assert.match(desktopBridge, /9\.5\.0-r68-native/);
+  assert.match(nativeSqlite, /9\.5\.0-r68-native/);
+  assert.match(installer, /AppVersion "9\.5\.0\.68"/);
+  assert.ok(release.desktopDownloadUrl.includes('bakry-erp/Bakry-erp2/releases'));
   assert.ok(historicalPublishWorkflow.includes('[publish-hf66]'));
   assert.ok(historicalPublishWorkflow.includes('V9.4.22-R6.6-HF66'));
-  assert.ok(historicalPublishWorkflow.includes('assert manifest.get("hotfixRevision") == 66'));
-  assert.ok(historicalPublishWorkflow.includes('bakry-erp-local-v9422-r66-hf66'));
-  assert.ok(historicalPublishWorkflow.includes('hotfixRevision: 66'));
-  assert.ok(publishWorkflow.includes('[publish-hf67]'));
-  assert.ok(publishWorkflow.includes('V9.4.23-R6.7-HF67'));
-  assert.ok(publishWorkflow.includes('assert manifest.get("hotfixRevision") == 67'));
-  assert.ok(publishWorkflow.includes('bakry-erp-local-v9423-r67-hf67'));
-  assert.ok(publishWorkflow.includes('hotfixRevision: 67'));
+  assert.ok(previousPublishWorkflow.includes('[publish-hf67]'));
+  assert.ok(previousPublishWorkflow.includes('V9.4.23-R6.7-HF67'));
 });

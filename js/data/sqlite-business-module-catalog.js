@@ -34,7 +34,15 @@
     { id: 'reports-search', title: 'التقارير والبحث', kind: 'derived', stores: ['customers', 'guarantors', 'suppliers', 'products', 'units', 'sales', 'installments', 'transactions', 'supplier_dues', 'audit_logs', 'branches', 'defaults', 'traffic', 'notifications', 'collection_notes', 'outgoing_records'], dependencies: ['customers', 'guarantors', 'suppliers', 'products', 'units', 'sales', 'installments', 'collections', 'treasury', 'supplier-dues', 'branches', 'outgoing-register', 'notifications', 'audit-logs', 'traffic'], description: 'واجهات قراءة مشتقة قابلة للتوسع فوق مستودعات الأنظمة الأصلية.' }
   ];
 
-  for (const definition of definitions) {
+  const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+  const activeDefinitions = motorcycleActivity
+    ? definitions
+    : definitions.filter(definition => definition.id !== 'traffic').map(definition => ({
+        ...definition,
+        stores: (definition.stores || []).filter(store => store !== 'traffic'),
+        dependencies: (definition.dependencies || []).filter(moduleId => moduleId !== 'traffic')
+      }));
+  for (const definition of activeDefinitions) {
     registry.register({ ...definition, schemaVersion: definition.schemaVersion ?? registry.schemaCatalog.currentSchemaVersion });
   }
   const validation = registry.finalize();

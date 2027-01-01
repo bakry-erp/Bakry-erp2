@@ -237,7 +237,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     if(prior) await this._queueLocalChange(name, 'delete', prior);
     return true;
   },
-  async _returnSaleInvoiceUnlocked({ sale, installments = [], transactions = [], legacyTransactions = [], collectionNotes = [], saleGuarantors = [], linkedCases = [], linkedTraffic = [], unit = null, refundTransaction = null, refundAmount = 0, returnToken = '', returnedAt = new Date().toISOString() } = {}) {
+  async _returnSaleInvoiceUnlocked({ sale, installments = [], transactions = [], legacyTransactions = [], collectionNotes = [], saleGuarantors = [], linkedCases = [], linkedTraffic = [], unit = null, product = null, refundTransaction = null, refundAmount = 0, returnToken = '', returnedAt = new Date().toISOString() } = {}) {
     await this.ensureReady();
     this._assertUserWriteAllowed();
     if (!sale || !Number.isSafeInteger(Number(sale.id)) || Number(sale.id) <= 0) {
@@ -284,10 +284,14 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     const preparedCases = uniqueRows(linkedCases, 'القضايا المرتبطة');
     const preparedTraffic = uniqueRows(linkedTraffic, 'سجلات المرور');
     const allSales = await this.getAll('sales');
-    const relatedSales = allSales.filter(row => Number(row.unitId) === Number(preparedSale.unitId) && Number(row.id) !== preparedSale.id);
-    if (relatedSales.length) throw new Error('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
+    if (preparedSale.unitId != null) {
+      const relatedSales = allSales.filter(row => Number(row.unitId) === Number(preparedSale.unitId) && Number(row.id) !== preparedSale.id);
+      if (relatedSales.length) throw new Error('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
+    }
 
     let preparedUnit = null;
+    let preparedProduct = null;
+    let restockedQuantity = 0;
     if (unit) {
       preparedUnit = prepareRow(unit, 'قطعة المخزون');
       if (preparedSale.unitId == null || Number(preparedUnit.id) !== Number(preparedSale.unitId)) {
@@ -303,7 +307,17 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
         soldInvoiceNo: null
       };
     } else if (preparedSale.unitId != null) {
-      throw new Error('الدراجة المرتبطة بالفاتورة غير موجودة في المخزون؛ أوقفنا المرتجع حتى لا نفقد بيانات الشاسيه والموتور.');
+      throw new Error('الوحدة المرتبطة بالفاتورة غير موجودة في المخزون؛ أوقفنا المرتجع حتى لا نفقد بياناتها.');
+    } else if (Number(preparedSale.productId) > 0 && Number(preparedSale.quantity) > 0) {
+      if (!product) throw new Error('منتج الفاتورة الكمية غير موجود؛ أوقفنا المرتجع حتى لا نفقد رصيد المخزون.');
+      preparedProduct = prepareRow(product, 'منتج المخزون');
+      if (preparedProduct.id !== Number(preparedSale.productId)) throw new Error('منتج المخزون لا يطابق الفاتورة الكمية؛ أوقفنا المرتجع.');
+      restockedQuantity = Number(preparedSale.quantity);
+      const stockBefore = Number(preparedProduct.stockQuantity);
+      if (!Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 || !Number.isSafeInteger(stockBefore) || stockBefore < 0) {
+        throw new Error('بيانات كمية الفاتورة أو رصيد المنتج غير صالحة؛ أوقفنا المرتجع.');
+      }
+      preparedProduct = { ...preparedProduct, stockQuantity: stockBefore + restockedQuantity };
     }
 
     for (const row of preparedInstallments) if (Number(row.saleId) !== preparedSale.id) throw new Error('يوجد قسط لا يتبع الفاتورة المحددة؛ أوقفنا المرتجع.');
@@ -363,6 +377,9 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
         detachedTraffic,
         unitBefore: unit ? prepareRow(unit, 'قطعة المخزون قبل المرتجع') : null,
         unitAfter: preparedUnit,
+        productBefore: preparedProduct ? product : null,
+        productAfter: preparedProduct,
+        restockedQuantity,
         refundAmount: normalizedRefund,
         refundTransaction: preparedRefund,
         returnedAt
@@ -375,6 +392,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       ...detachedCases.map(row => ({ store: 'cases_records', method: 'put', value: row })),
       ...detachedTraffic.map(row => ({ store: 'traffic', method: 'put', value: row })),
       ...(preparedUnit ? [{ store: 'units', method: 'put', value: preparedUnit }] : []),
+      ...(preparedProduct ? [{ store: 'products', method: 'put', value: preparedProduct }] : []),
       { store: 'sales', method: 'delete', key: preparedSale.id }
     ];
     if (returnAudit) writes.push({ store: 'audit_logs', method: 'add', value: returnAudit });
@@ -388,6 +406,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       ...detachedCases.map(row => ({ store: 'cases_records', row, action: 'put' })),
       ...detachedTraffic.map(row => ({ store: 'traffic', row, action: 'put' })),
       ...(preparedUnit ? [{ store: 'units', row: preparedUnit, action: 'put' }] : []),
+      ...(preparedProduct ? [{ store: 'products', row: preparedProduct, action: 'put' }] : []),
       { store: 'sales', row: preparedSale, action: 'delete' }
     ];
     if (returnAudit) changes.push({ store: 'audit_logs', row: returnAudit, action: 'put' });
@@ -404,6 +423,9 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
         invoiceNo,
         customerId: Number(preparedSale.customerId),
         unitId: preparedUnit ? preparedUnit.id : null,
+        productId: preparedProduct ? preparedProduct.id : null,
+        productStockBefore: preparedProduct ? Number(product.stockQuantity) : null,
+        restockedQuantity,
         installmentIds: preparedInstallments.map(row => row.id),
         transactionIds: allPreparedTransactions.map(row => row.id),
         legacyTransactionIds: preparedLegacyTransactions.map(row => row.id),
@@ -424,7 +446,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     });
     this._rememberAutomaticAudit(returnAudit);
 
-    for (const name of ['sales', 'installments', 'transactions', 'collection_notes', 'sale_guarantors', 'audit_logs', 'cases_records', 'traffic', ...(preparedUnit ? ['units'] : [])]) {
+    for (const name of ['sales', 'installments', 'transactions', 'collection_notes', 'sale_guarantors', 'audit_logs', 'cases_records', 'traffic', ...(preparedUnit ? ['units'] : []), ...(preparedProduct ? ['products'] : [])]) {
       window.App?.invalidateDataSnapshot?.(name);
     }
     if (cloudQueueAvailable) Promise.resolve(window.MotoDB.getOutbox()).then(rows => {
@@ -443,6 +465,8 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       deletedCollectionNotes: preparedNotes.length,
       deletedSaleGuarantors: preparedSaleGuarantors.length,
       restoredUnitId: preparedUnit?.id ?? null,
+      restockedProductId: preparedProduct?.id ?? null,
+      restockedQuantity,
       unlinkedCases: detachedCases.length,
       unlinkedTraffic: detachedTraffic.length,
       preservedCustomer: true,
@@ -450,7 +474,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     };
   },
 
-  async _cancelSaleInvoiceCompletelyUnlocked({ sale, installments = [], transactions = [], legacyTransactions = [], collectionNotes = [], saleGuarantors = [], linkedCases = [], linkedTraffic = [], unit = null, cancelToken = '', cancelledAt = new Date().toISOString() } = {}) {
+  async _cancelSaleInvoiceCompletelyUnlocked({ sale, installments = [], transactions = [], legacyTransactions = [], collectionNotes = [], saleGuarantors = [], linkedCases = [], linkedTraffic = [], unit = null, product = null, cancelToken = '', cancelledAt = new Date().toISOString() } = {}) {
     await this.ensureReady();
     this._assertUserWriteAllowed();
     if (!sale || !Number.isSafeInteger(Number(sale.id)) || Number(sale.id) <= 0) throw new TypeError('فاتورة البيع غير صالحة للإلغاء الشامل.');
@@ -489,13 +513,24 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
 
     const allSales=await this.getAll('sales');
     if(allSales.some(row=>Number(row.id)!==preparedSale.id && String(row.invoiceNo||'').trim().toUpperCase()===invoiceNo)) throw new Error('رقم الفاتورة مستخدم في فاتورة أخرى؛ أوقفنا الإلغاء لحماية السجلات.');
-    if(allSales.some(row=>Number(row.id)!==preparedSale.id && Number(row.unitId)===Number(preparedSale.unitId))) throw new Error('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ أوقفنا الإلغاء.');
+    if(preparedSale.unitId != null && allSales.some(row=>Number(row.id)!==preparedSale.id && Number(row.unitId)===Number(preparedSale.unitId))) throw new Error('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ أوقفنا الإلغاء.');
     let preparedUnit=null;
+    let preparedProduct=null;
+    let restockedQuantity=0;
     if(unit){
       preparedUnit=prepareRow(unit,'قطعة المخزون');
       if(preparedSale.unitId==null || preparedUnit.id!==Number(preparedSale.unitId)) throw new Error('قطعة المخزون لا تطابق الفاتورة المحددة.');
       preparedUnit={...preparedUnit,status:'متاح',soldPrice:null,soldDate:null,saleId:null,soldSaleId:null,soldInvoiceNo:null};
-    } else if(preparedSale.unitId!=null) throw new Error('الدراجة المرتبطة بالفاتورة غير موجودة في المخزون؛ لم ننفذ الإلغاء.');
+    } else if(preparedSale.unitId!=null) throw new Error('الوحدة المرتبطة بالفاتورة غير موجودة في المخزون؛ لم ننفذ الإلغاء.');
+    else if(Number(preparedSale.productId)>0 && Number(preparedSale.quantity)>0) {
+      if(!product) throw new Error('منتج الفاتورة الكمية غير موجود؛ أوقفنا الإلغاء حتى لا نفقد رصيد المخزون.');
+      preparedProduct=prepareRow(product,'منتج المخزون');
+      if(preparedProduct.id!==Number(preparedSale.productId)) throw new Error('منتج المخزون لا يطابق الفاتورة الكمية؛ أوقفنا الإلغاء.');
+      restockedQuantity=Number(preparedSale.quantity);
+      const stockBefore=Number(preparedProduct.stockQuantity);
+      if(!Number.isSafeInteger(restockedQuantity)||restockedQuantity<=0||!Number.isSafeInteger(stockBefore)||stockBefore<0) throw new Error('بيانات كمية الفاتورة أو رصيد المنتج غير صالحة؛ أوقفنا الإلغاء.');
+      preparedProduct={...preparedProduct,stockQuantity:stockBefore+restockedQuantity};
+    }
 
     const detachedCases=preparedCases.map(row=>({...row,linkedSaleId:null,guarantorSlot:null,linkedLabel:'ضامن — تم فك ارتباط الفاتورة الملغاة؛ بيانات القضية محفوظة بشكل مستقل'}));
     const detachedTraffic=preparedTraffic.map(row=>({...row,saleId:null,linkNote:row.linkNote||'تم الاحتفاظ بمستند المرور وفك ارتباطه بالفاتورة الملغاة.'}));
@@ -508,7 +543,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       cancelToken:token,invoiceNo,sale:preparedSale,installments:preparedInstallments,
       originalTransactions:allTransactions,collectionNotes:preparedNotes,saleGuarantors:preparedGuarantors,
       detachedCases,detachedTraffic,unitBefore:unit?prepareRow(unit,'قطعة المخزون قبل الإلغاء'):null,
-      unitAfter:preparedUnit,cancelledAt
+      unitAfter:preparedUnit,productBefore:preparedProduct?product:null,productAfter:preparedProduct,restockedQuantity,cancelledAt
     };
 
     const writes=[
@@ -519,6 +554,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       ...detachedCases.map(row=>({store:'cases_records',method:'put',value:row})),
       ...detachedTraffic.map(row=>({store:'traffic',method:'put',value:row})),
       ...(preparedUnit?[{store:'units',method:'put',value:preparedUnit}]:[]),
+      ...(preparedProduct?[{store:'products',method:'put',value:preparedProduct}]:[]),
       {store:'sales',method:'delete',key:preparedSale.id},
       {store:'audit_logs',method:'add',value:audit}
     ];
@@ -530,6 +566,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       ...detachedCases.map(row=>({store:'cases_records',row,action:'put'})),
       ...detachedTraffic.map(row=>({store:'traffic',row,action:'put'})),
       ...(preparedUnit?[{store:'units',row:preparedUnit,action:'put'}]:[]),
+      ...(preparedProduct?[{store:'products',row:preparedProduct,action:'put'}]:[]),
       {store:'sales',row:preparedSale,action:'delete'},
       {store:'audit_logs',row:audit,action:'put'}
     ];
@@ -539,17 +576,17 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     if(typeof driver.commitBatch!=='function') throw new Error('محرك SQLite لا يدعم معاملة الإلغاء الشامل الذرية.');
     const result=await driver.commitBatch({
       writes,
-      financialCascade:{type:'sale-invoice-full-cancel-v1',saleId:preparedSale.id,invoiceNo,customerId:Number(preparedSale.customerId),unitId:preparedUnit?.id??null,
+      financialCascade:{type:'sale-invoice-full-cancel-v1',saleId:preparedSale.id,invoiceNo,customerId:Number(preparedSale.customerId),unitId:preparedUnit?.id??null,productId:preparedProduct?.id??null,productStockBefore:preparedProduct?Number(product.stockQuantity):null,restockedQuantity,
         installmentIds:preparedInstallments.map(row=>row.id),transactionIds:allTransactions.map(row=>row.id),legacyTransactionIds:preparedLegacy.map(row=>row.id),
         collectionNoteIds:preparedNotes.map(row=>row.id),saleGuarantorIds:preparedGuarantors.map(row=>row.id),detachedCaseCount:detachedCases.length,detachedTrafficCount:detachedTraffic.length,auditLogId:Number(audit.id),cancelToken:token,cancelledAt},
       ...(cloudQueueAvailable?{outbox:{changes:changes.map(change=>({...change,operationUuid:this.makeRecordUuid()})),owner:operationMeta,inFlightOperationUuids:[...(window.CloudSync?.inFlight||[])],now:cancelledAt}}:{})
     });
     this._rememberAutomaticAudit(audit);
-    for(const name of ['sales','installments','transactions','collection_notes','sale_guarantors','audit_logs','cases_records','traffic',...(preparedUnit?['units']:[])]) window.App?.invalidateDataSnapshot?.(name);
+    for(const name of ['sales','installments','transactions','collection_notes','sale_guarantors','audit_logs','cases_records','traffic',...(preparedUnit?['units']:[]),...(preparedProduct?['products']:[])]) window.App?.invalidateDataSnapshot?.(name);
     if(cloudQueueAvailable) Promise.resolve(window.MotoDB.getOutbox()).then(rows=>{window.__bakryPendingCount=rows.length;window.CloudSync?.updateBadge?.();if(window.CloudSync?.isActive?.())window.CloudSync.schedule?.(250);}).catch(()=>{});
     return {saleId:preparedSale.id,invoiceNo,deletedTransactions:allTransactions.length,deletedLegacyTransactions:preparedLegacy.length,
       deletedInstallments:preparedInstallments.length,deletedCollectionNotes:preparedNotes.length,deletedSaleGuarantors:preparedGuarantors.length,
-      restoredUnitId:preparedUnit?.id??null,unlinkedCases:detachedCases.length,unlinkedTraffic:detachedTraffic.length,
+      restoredUnitId:preparedUnit?.id??null,restockedProductId:preparedProduct?.id??null,restockedQuantity,unlinkedCases:detachedCases.length,unlinkedTraffic:detachedTraffic.length,
       preservedCustomer:true,preservedGuarantors:true,auditLogId:audit.id,transactionResult:result};
   },
 
@@ -2156,6 +2193,45 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       if (window.CloudSync?.isActive?.()) window.CloudSync.schedule?.(250);
     }).catch(() => {});
     return prepared.map(item => ({ store: item.store, method: item.method, value: item.value, id: item.value.id }));
+  },
+  async commitQuantitySale({ productId, quantity, sale, transaction, details = '' } = {}) {
+    const productKey = Number(productId);
+    const units = Number(quantity);
+    if (!Number.isSafeInteger(productKey) || productKey <= 0) throw new Error('معرّف المنتج غير صالح.');
+    if (!Number.isSafeInteger(units) || units <= 0) throw new Error('كمية البيع يجب أن تكون عددًا صحيحًا موجبًا.');
+    if (!sale || !transaction) throw new Error('بيانات الفاتورة أو حركة الخزينة غير مكتملة.');
+
+    const commitWithLock = () => this._withUserMutationLock(async () => {
+      await this.ensureReady();
+      this._assertUserWriteAllowed();
+      const currentProduct = await this.getById('products', productKey);
+      if (!currentProduct) throw new Error('المنتج لم يعد موجودًا في المخزون.');
+      const currentStock = Math.max(0, Math.floor(Number(currentProduct.stockQuantity || 0)));
+      if (currentStock < units) {
+        throw new Error(`الرصيد تغيّر قبل اعتماد البيع. المتاح الآن ${currentStock} فقط، والمطلوب ${units}. حدّث المخزون وحاول مرة أخرى.`);
+      }
+      const updatedProduct = {
+        ...currentProduct,
+        stockQuantity: currentStock - units
+      };
+      const preparedSale = { ...sale, productId: productKey, quantity: units };
+      const preparedTransaction = { ...transaction, productId: productKey, quantity: units };
+      const committed = await this._commitBusinessBundleUnlocked([
+        { store: 'products', method: 'put', value: updatedProduct },
+        { store: 'sales', method: 'add', value: preparedSale },
+        { store: 'transactions', method: 'add', value: preparedTransaction }
+      ], {
+        details: details || `بيع كمية ${units} من المنتج ${productKey} مع خصم المخزون وتسجيل الفاتورة والخزينة ذريًا.`
+      });
+      return { committed, remainingStock: updatedProduct.stockQuantity, productId: productKey, quantity: units };
+    });
+
+    const lockManager = typeof navigator !== 'undefined' ? navigator.locks : null;
+    if (lockManager && typeof lockManager.request === 'function') {
+      const databaseKey = String(this.dbName || this.db?.name || 'local');
+      return lockManager.request(`bakry-erp-quantity-sale:${databaseKey}`, { mode: 'exclusive' }, commitWithLock);
+    }
+    return commitWithLock();
   },
   async commitBusinessBundle(items, options = {}) {
     return this._withUserMutationLock(() => this._commitBusinessBundleUnlocked(items, options));
