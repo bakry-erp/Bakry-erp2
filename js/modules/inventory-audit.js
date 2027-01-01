@@ -16,7 +16,7 @@ App.InventoryAudit = {
   _renderGeneration: 0,
   _generateQueued: false,
   _searchIndexes: new WeakMap(),
-  _stores: ['products','units','suppliers','customers','sales','installments','transactions','supplier_dues','purchases','purchase_items','branches','defaults','traffic','notifications','collection_notes','audit_logs'],
+  get _stores() { return ['products','units','suppliers','customers','sales','installments','transactions','supplier_dues','purchases','purchase_items','branches','defaults', ...(window.BakryBusinessProfile?.isMotorcycle === true ? ['traffic'] : []), 'notifications','collection_notes','audit_logs']; },
 
   async render() {
     const generation = this._renderGeneration;
@@ -412,7 +412,7 @@ App.InventoryAudit = {
       activity: { title:'سجل العمليات الإدارية', columns:['رقم الحركة','التاريخ والوقت','المستخدم','العملية','التفاصيل'], rows:activityRows }
     };
     return { title:'تقرير الجرد الشامل والتفصيلي', showroom:BRANDING?.name || 'معرض البكري', createdAt:this._date(), branchFilter:this.branchFilter, dateFrom:this.dateFrom, dateTo:this.dateTo, summary, tables, builtSections: onlySection ? [onlySection] : Object.keys(tables),
-      recordCounts:{ 'العملاء':customers.length,'الضامنون':guarantorCount,'الموردون':suppliers.length,'الموديلات':products.length,'الوحدات':unitsForBranch.length,'المبيعات':salesForBranch.length,'الأقساط':installmentCount,'حركات الخزينة':transactionsForBranch.length,'مستحقات الموردين':supplierDuesForBranch.length,'الفروع':branchesForReport.length,'خطابات المرور':trafficCount,'الإشعارات':(data.notifications||[]).length,'ملاحظات التحصيل':collectionNoteCount,'الإعدادات':(data.defaults||[]).length,'سجل العمليات':(data.audit_logs||[]).length },
+      recordCounts:{ 'العملاء':customers.length,'الضامنون':guarantorCount,'الموردون':suppliers.length,'الموديلات':products.length,'الوحدات':unitsForBranch.length,'المبيعات':salesForBranch.length,'الأقساط':installmentCount,'حركات الخزينة':transactionsForBranch.length,'مستحقات الموردين':supplierDuesForBranch.length,'الفروع':branchesForReport.length,...(window.BakryBusinessProfile?.isMotorcycle === true ? {'خطابات المرور':trafficCount} : {}),'الإشعارات':(data.notifications||[]).length,'ملاحظات التحصيل':collectionNoteCount,'الإعدادات':(data.defaults||[]).length,'سجل العمليات':(data.audit_logs||[]).length },
       note: hasInventoryPeriod ? 'تقرير قراءة فقط للفترة المحددة. يُحسب رصيد أول ونهاية الفترة من تاريخ دخول الوحدة وتاريخ البيع المسجلين. السجلات التي ينقصها أحد التاريخين تظهر كغير محسومة ولا تدخل في الأرصدة التاريخية. قاعدة البيانات الحالية لا تحتفظ بسجل تاريخي مستقل لتحويلات الفروع؛ لذلك عمود الفرع يعرض الفرع المسجل حاليًا ولا يمثل فرع الوحدة في تاريخ قديم. لا يتم تعديل الأرصدة أو إجراء تسويات.' : 'تقرير قراءة فقط مبني على البيانات المحلية المتاحة وقت الإنشاء ويعرض الرصيد الحالي. لم يتم تعديل أو تسوية أي رصيد أو مخزون.' };
   },
 
