@@ -790,6 +790,9 @@ App.Sales = {
 
         submitInvoice: async function() {
             if (this.isSubmitting) return;
+            const businessProfile = window.BakryBusinessProfile;
+            const isMotorcycleActivity = businessProfile?.isMotorcycle === true;
+            if (!isMotorcycleActivity) this.unitMode = 'select';
 
             // Disable submit button & set flag at the very start
             this.isSubmitting = true;
@@ -900,9 +903,17 @@ App.Sales = {
                     }
                 } else {
                     const preUnit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
-                    if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave('يرجى تحديد دراجة متاحة وصالحة للبيع من المخزون.'); return; }
-                    if (!(String(preUnit.chassis || '').trim())) { rejectBeforeSave('رقم الشاسيه غير مسجل لهذه الوحدة؛ لم يتم حفظ الفاتورة. أكمل بيانات الشاسيه أولاً.'); return; }
-                    if (!(String(preUnit.motor || '').trim())) { rejectBeforeSave('رقم الموتور غير مسجل لهذه الوحدة؛ لم يتم حفظ الفاتورة. أكمل بيانات الموتور أولاً.'); return; }
+                    if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave(isMotorcycleActivity ? 'يرجى تحديد دراجة متاحة وصالحة للبيع من المخزون.' : 'يرجى تحديد وحدة متاحة وصالحة للبيع من المخزون.'); return; }
+                    if (isMotorcycleActivity) {
+                        if (!(String(preUnit.chassis || '').trim())) { rejectBeforeSave('رقم الشاسيه غير مسجل لهذه الوحدة؛ أكمل بيانات الشاسيه أولاً.'); return; }
+                        if (!(String(preUnit.motor || '').trim())) { rejectBeforeSave('رقم الموتور غير مسجل لهذه الوحدة؛ أكمل بيانات الموتور أولاً.'); return; }
+                    } else {
+                        const preProduct = allProducts.find(product => Number(product.id) === Number(preUnit.productId));
+                        const category = String(preProduct?.businessCategory || preProduct?.category || preUnit.businessCategory || '').toLowerCase();
+                        if (category === 'mobiles' && !/^\d{15}$/.test(String(preUnit.imei1 || ''))) {
+                            rejectBeforeSave('جهاز الهاتف المختار لا يحمل IMEI 1 صحيحًا. أكمل بيانات الجهاز قبل البيع.'); return;
+                        }
+                    }
                 }
 
                 if (preType === 'installment') {
@@ -1271,6 +1282,10 @@ App.Sales = {
                     customerId: finalCustomerId,
                     unitId: this.selectedUnitId,
                     unitCreatedFromSale: this.unitMode === 'direct',
+                    businessCategory: (allProducts.find(product => Number(product.id) === Number(this.selectedProductId))?.businessCategory
+                      || allProducts.find(product => Number(product.id) === Number(this.selectedProductId))?.category
+                      || allUnits.find(row => Number(row.id) === Number(this.selectedUnitId))?.businessCategory
+                      || (isMotorcycleActivity ? 'motorcycles' : businessProfile?.current?.activities?.[0] || 'general')),
                     type: type,
                     branch: branch,
                     branchUuid: window.BakryBranchIdentity?.uuidForName(branch) || null,
@@ -1381,7 +1396,7 @@ App.Sales = {
                 const unit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
                 if (!unit) throw new Error('تعذر العثور على الوحدة المختارة قبل حفظ الفاتورة.');
                 const unitToSave = this.unitMode !== 'direct'
-                    ? { ...unit, status: 'مباع', soldPrice: salePrice, soldDate: dateStr }
+                    ? { ...unit, status: 'مباع', soldPrice: salePrice, soldDate: dateStr, soldInvoiceNo: invoiceObj.invoiceNo }
                     : unit;
                 if (this.unitMode !== 'direct') stageInvoiceRecord('units', unitToSave, 'put');
                 if (!cust) cust = allCustomers.find(c => Number(c.id) === Number(finalCustomerId));
@@ -1403,7 +1418,10 @@ App.Sales = {
                     if (scheduleTotal !== plannedBalance) throw new Error('مجموع جدول الأقساط لا يطابق رصيد العقد المحسوب؛ راجع الجدول قبل الحفظ.');
                 }
                 const txCustName = cust ? cust.name : 'المشتري';
-                const txDesc = `فاتورة بيع ${type === 'cash' ? 'كاش' : 'قسط'} رقم (${invoiceObj.invoiceNo}) للعميل (${txCustName}) - فرع (${branch}) - شاسيه: ${unit.chassis}`;
+                const unitIdentity = isMotorcycleActivity
+                    ? `شاسيه: ${unit.chassis || '-'} — موتور: ${unit.motor || '-'}`
+                    : [prod?.modelName || prod?.brand || 'منتج', unit.serialNumber, unit.imei1, unit.imei2].filter(Boolean).join(' — ');
+                const txDesc = `فاتورة بيع ${type === 'cash' ? 'كاش' : 'قسط'} رقم (${invoiceObj.invoiceNo}) للعميل (${txCustName}) - فرع (${branch}) - ${unitIdentity}`;
                 const nowTime = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
 
                 stageInvoiceRecord('sales', invoiceObj);
@@ -1441,7 +1459,12 @@ App.Sales = {
                 for (const activity of pendingInvoiceActivities) {
                     try { App.logActivity(activity[0], activity[1]); } catch (activityError) { console.warn('تعذر تسجيل نشاط إضافي بعد حفظ الفاتورة:', activityError); }
                 }
-                try { App.logActivity("تسجيل فاتورة بيع", `بيع دراجة بخارية (${prod ? prod.brand : ''}) شاسيه (${unit.chassis}) للعميل (${txCustName}) بمبلغ (${salePrice.toLocaleString('ar-EG')} ج.م)`); }
+                try {
+                    const activityText = isMotorcycleActivity
+                        ? `بيع دراجة بخارية (${prod ? prod.brand : ''}) شاسيه (${unit.chassis || '-'})`
+                        : `بيع منتج (${prod?.modelName || prod?.brand || invoiceObj.productName || 'منتج'}) رقم (${unit.serialNumber || unit.imei1 || unit.id})`;
+                    App.logActivity("تسجيل فاتورة بيع", `${activityText} للعميل (${txCustName}) بمبلغ (${salePrice.toLocaleString('ar-EG')} ج.م)`);
+                }
                 catch (activityError) { console.warn('تعذر تسجيل نشاط الفاتورة بعد حفظها:', activityError); }
                 Promise.resolve().then(() => App.saveAutoBackup()).catch(backupError => {
                     console.warn('الفاتورة محفوظة بنجاح، لكن النسخ الاحتياطي التلقائي لم يكتمل:', backupError);
