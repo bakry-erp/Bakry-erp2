@@ -57,7 +57,7 @@ def create_api_app(app_root: Path, data_dir: Path, desktop_token: str | None = N
 
     @app.get("/health")
     async def health(request: Request):
-        return {"ok": True, "service": "bakry-local-sqlite-api", "engine": "SQLite Native/Python", "schemaVersion": 8}
+        return {"ok": True, "service": "bakry-local-sqlite-api", "engine": "SQLite Native/Python", "schemaVersion": 9}
 
     @app.get("/bootstrap")
     async def bootstrap(request: Request):
