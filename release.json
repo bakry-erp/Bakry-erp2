@@ -97,7 +97,7 @@
   ],
   "assets": {
     "resourceSetVersion": "9.4.23-r67-hf67",
-    "resourceCount": 360,
+    "resourceCount": 362,
     "resources": [
       {
         "url": "./js/platform/local-runtime-policy.js?v=9.4.23-r67-hf67",
@@ -1421,7 +1421,7 @@
       },
       {
         "url": "./database/sqlite/schema-migrations.json?v=9.4.23-r67-hf67",
-        "sha256": "c762e343aa034180c2e3d5c5e8e053a40e43b51225a7ce855a4d39b9ac663ffd",
+        "sha256": "b0a6633938f64e4e725751549e9f2bd19e4fe011d5adcde18821c8a9b0b7e5d7",
         "required": true
       },
       {
@@ -1481,7 +1481,7 @@
       },
       {
         "url": "./index.html?v=9.4.23-r67-hf67",
-        "sha256": "f535e3050d4fc79bfc322f278d39022e62c95abfa86d7095c8d00e4c7b652510",
+        "sha256": "461e5f4ff764e30f6a49ea47e45bf0430b2be8023ae833e67af5261eefd6d0e1",
         "required": true
       },
       {
@@ -1897,6 +1897,16 @@
       {
         "url": "./css/hf66-unified-print.css?v=9.4.23-r67-hf67",
         "sha256": "8151227199eb3d9b877d65f4a0cae53d253c315b5f16245afcd8ecf9f5660925",
+        "required": true
+      },
+      {
+        "url": "./css/business-profile-cashier.css?v=9.4.23-r67-hf67",
+        "sha256": "23bfabc6e94a5e852f0b065650cf79ff8f0caf8ef2ecadede9b091d01f3e3b52",
+        "required": true
+      },
+      {
+        "url": "./database/sqlite/schema-v9.sql?v=9.4.23-r67-hf67",
+        "sha256": "e87927984b456880c3b8a496754dff5dc333820eaeabfc669d60fef317e56dd5",
         "required": true
       }
     ]
