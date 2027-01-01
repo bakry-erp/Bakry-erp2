@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -17,7 +18,6 @@ const runtimeScripts = [
   'js/data/moto-db-records.js',
   'js/data/sqlite-domain-schema-catalog.js',
   'js/data/sqlite-business-module-catalog.js',
-  'js/data/sqlite-storage-engine.js',
   'js/data/sqlite-db.dedicated-worker.js',
   'js/data/sqlite-runtime-bridge.js',
   'js/data/sqlite-desktop-runtime-bridge.js',
@@ -35,6 +35,14 @@ test('multi-activity runtime JavaScript files parse successfully', () => {
       `JavaScript syntax error in ${relative}`
     );
   }
+});
+
+test('SQLite storage engine parses as an ES module', () => {
+  const result = spawnSync(process.execPath, ['--input-type=module', '--check'], {
+    input: read('js/data/sqlite-storage-engine.js'),
+    encoding: 'utf8'
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout || 'SQLite storage engine module parse failed.');
 });
 
 test('entry point loads activity profile and cashier modules in dependency order', () => {
@@ -75,7 +83,7 @@ test('quantity cashier sales use a locked conditional stock deduction', () => {
   const records = read('js/data/moto-db-records.js');
   const cashier = read('js/modules/cashier.js');
   assert.match(records, /async commitQuantitySale\(/);
-  assert.match(records, /navigator\.locks\.request\(/);
+  assert.match(records, /lockManager\\.request\\(/);
   assert.match(records, /currentStock < units/);
   assert.match(records, /_commitBusinessBundleUnlocked\(/);
   assert.match(cashier, /MotoDB\.commitQuantitySale\(/);
