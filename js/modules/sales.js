@@ -119,25 +119,69 @@ App.Sales = {
 
         setUnitMode: function(mode) {
             if (mode === 'direct' && window.BakryBusinessProfile?.isMotorcycle !== true) mode = 'select';
+            if (!['select', 'direct', 'quantity'].includes(mode)) mode = 'select';
             this.unitMode = mode;
             const selectContainer = document.getElementById('sale-unit-select-container');
             const directContainer = document.getElementById('sale-unit-direct-container');
+            const quantityContainer = this.ensureQuantitySaleControls();
 
             if (mode === 'direct') {
                 if (selectContainer) selectContainer.classList.add('hidden');
                 if (directContainer) directContainer.classList.remove('hidden');
+                if (quantityContainer) quantityContainer.classList.add('hidden');
                 this.populateDirectUnitDropdowns();
                 const dateInput = document.getElementById('sale-direct-purchase-date');
-                if (dateInput && !dateInput.value) {
-                    dateInput.value = getLocalDateISO();
-                }
+                if (dateInput && !dateInput.value) dateInput.value = getLocalDateISO();
                 const mainBranch = document.getElementById('sale-branch-select')?.value;
                 const dirBranch = document.getElementById('sale-direct-branch');
                 if (dirBranch && mainBranch) dirBranch.value = mainBranch;
+            } else if (mode === 'quantity') {
+                if (selectContainer) selectContainer.classList.add('hidden');
+                if (directContainer) directContainer.classList.add('hidden');
+                if (quantityContainer) quantityContainer.classList.remove('hidden');
             } else {
                 if (selectContainer) selectContainer.classList.remove('hidden');
                 if (directContainer) directContainer.classList.add('hidden');
+                if (quantityContainer) quantityContainer.classList.add('hidden');
             }
+        },
+
+        ensureQuantitySaleControls: function() {
+            const selectContainer = document.getElementById('sale-unit-select-container');
+            if (!selectContainer) return null;
+            let container = document.getElementById('sale-quantity-stock-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'sale-quantity-stock-container';
+                container.className = 'form-group hidden';
+                container.innerHTML = `
+                    <label for="sale-stock-quantity">كمية الصنف في العقد</label>
+                    <input id="sale-stock-quantity" class="form-control" type="number" min="1" step="1" value="1" inputmode="numeric">
+                    <small id="sale-stock-quantity-hint" class="text-muted">يتم خصم الكمية من رصيد المخزون عند اعتماد العقد.</small>`;
+                selectContainer.parentNode?.insertBefore(container, selectContainer.nextSibling);
+            }
+            const quantity = container.querySelector('#sale-stock-quantity');
+            const price = document.getElementById('sale-price-input');
+            if (quantity && quantity.dataset.bound !== '1') {
+                quantity.addEventListener('input', () => {
+                    const product = allProducts.find(row => Number(row.id) === Number(this.selectedProductId));
+                    const amount = Math.max(1, Math.floor(Number(quantity.value) || 1));
+                    const stock = Math.max(0, Math.floor(Number(product?.stockQuantity) || 0));
+                    quantity.max = String(stock);
+                    const hint = container.querySelector('#sale-stock-quantity-hint');
+                    if (hint) hint.textContent = `المتاح حاليًا: ${stock} — سيتم خصم ${amount} عند اعتماد العقد.`;
+                    if (price && price.dataset.quantityPriceManaged === '1' && product) {
+                        price.value = (Number(product.price || 0) * amount).toFixed(2);
+                        this.calculateInstallments();
+                    }
+                });
+                quantity.dataset.bound = '1';
+            }
+            if (price && price.dataset.quantityInputBound !== '1') {
+                price.addEventListener('input', () => { price.dataset.quantityPriceManaged = '0'; });
+                price.dataset.quantityInputBound = '1';
+            }
+            return container;
         },
 
         populateDirectUnitDropdowns: function() {
@@ -579,17 +623,47 @@ App.Sales = {
             if (profile?.current?.activities?.length && productCategory && !profile.current.activities.includes(productCategory)) {
                 throw new Error('المنتج المحدد لا ينتمي إلى نشاط المنشأة الحالي.');
             }
-            const priceInput = document.getElementById('sale-price-input');
-            if (priceInput) priceInput.value = Number(product.price || 0);
-            const priceHint = document.getElementById('sale-original-price-hint');
-            if (priceHint) priceHint.textContent = `السعر الافتراضي: ${Number(product.price || 0).toLocaleString('ar-EG')} ج.م`;
-            this.calculateInstallments();
 
             const activeBranch = String(document.getElementById('sale-branch-select')?.value || '').trim();
             const availableUnits = (allUnits || []).filter(unit => Number(unit.productId) === this.selectedProductId
                 && unit.status === 'متاح'
                 && (!activeBranch || window.BakryBranchIdentity?.matchesBranch?.(unit, activeBranch)
                     || String(unit.branch || '').trim() === activeBranch));
+            const isQuantityStock = !motorcycle && productCategory !== 'mobiles'
+                && availableUnits.length === 0 && Number.isSafeInteger(Math.floor(Number(product.stockQuantity) || 0));
+            if (isQuantityStock) {
+                this.setUnitMode('quantity');
+                const quantityContainer = this.ensureQuantitySaleControls();
+                const quantityInput = quantityContainer?.querySelector('#sale-stock-quantity');
+                const stock = Math.max(0, Math.floor(Number(product.stockQuantity) || 0));
+                if (quantityInput) {
+                    quantityInput.value = '1';
+                    quantityInput.max = String(stock);
+                    quantityInput.disabled = stock <= 0;
+                    const hint = quantityContainer.querySelector('#sale-stock-quantity-hint');
+                    if (hint) hint.textContent = `المتاح حاليًا: ${stock} — يمكن بيع الكمية بالتقسيط أو النقد.`;
+                }
+                const priceInput = document.getElementById('sale-price-input');
+                if (priceInput) {
+                    priceInput.dataset.quantityPriceManaged = '1';
+                    priceInput.value = Number(product.price || 0).toFixed(2);
+                }
+                const priceHint = document.getElementById('sale-original-price-hint');
+                if (priceHint) priceHint.textContent = `السعر الافتراضي للوحدة: ${Number(product.price || 0).toLocaleString('ar-EG')} ج.م`;
+                this.calculateInstallments();
+                unitSelect.replaceChildren(new Option('-- الصنف يدار برصيد كمية --', ''));
+                return;
+            }
+
+            this.setUnitMode('select');
+            const priceInput = document.getElementById('sale-price-input');
+            if (priceInput) {
+                delete priceInput.dataset.quantityPriceManaged;
+                priceInput.value = Number(product.price || 0);
+            }
+            const priceHint = document.getElementById('sale-original-price-hint');
+            if (priceHint) priceHint.textContent = `السعر الافتراضي: ${Number(product.price || 0).toLocaleString('ar-EG')} ج.م`;
+            this.calculateInstallments();
             if (!availableUnits.length) {
                 unitSelect.replaceChildren(new Option(motorcycle
                     ? '⚠️ لا توجد مركبات متاحة بهذا الفرع'
@@ -861,7 +935,7 @@ App.Sales = {
             if (this.isSubmitting) return;
             const businessProfile = window.BakryBusinessProfile;
             const isMotorcycleActivity = businessProfile?.isMotorcycle === true;
-            if (!isMotorcycleActivity) this.unitMode = 'select';
+            if (!isMotorcycleActivity && this.unitMode === 'direct') this.unitMode = 'select';
 
             // Disable submit button & set flag at the very start
             this.isSubmitting = true;
@@ -970,6 +1044,16 @@ App.Sales = {
                     } else if (!allProducts.some(p => Number(p.id) === Number(preModel))) {
                         rejectBeforeSave('الموديل المحدد غير موجود. يرجى اختياره مرة أخرى.'); return;
                     }
+                } else if (this.unitMode === 'quantity') {
+                    const preProduct = allProducts.find(product => Number(product.id) === Number(this.selectedProductId));
+                    const productCategory = String(preProduct?.businessCategory || preProduct?.category || '').trim().toLowerCase();
+                    const quantity = Math.floor(Number(document.getElementById('sale-stock-quantity')?.value || 0));
+                    const stock = Math.floor(Number(preProduct?.stockQuantity || 0));
+                    if (!preProduct || !['mobiles', 'motorcycles'].includes(productCategory) === false) {
+                        rejectBeforeSave('اختيار المنتج الكمي غير صالح لهذا النشاط.'); return;
+                    }
+                    if (!Number.isSafeInteger(quantity) || quantity <= 0) { rejectBeforeSave('أدخل كمية صحيحة أكبر من صفر.'); return; }
+                    if (quantity > stock) { rejectBeforeSave(`الكمية المتاحة ${stock} فقط؛ لا يمكن تسجيل ${quantity} في العقد.`); return; }
                 } else {
                     const preUnit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
                     if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave(isMotorcycleActivity ? 'يرجى تحديد دراجة متاحة وصالحة للبيع من المخزون.' : 'يرجى تحديد وحدة متاحة وصالحة للبيع من المخزون.'); return; }
