@@ -141,7 +141,7 @@ jobs:
         shell: pwsh
         run: |
           Write-Host '--- Release manifest checkout diagnostic ---'
-          node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('release.json','utf8'));const p='js/modules/bakry-ai.js';const h=c.createHash('sha256').update(fs.readFileSync(p)).digest('hex');console.log('cwd='+process.cwd());console.log('release.json='+require('path').resolve('release.json'));console.log('manifest='+JSON.stringify(m.assets.resources.filter(x=>x.url.split('?')[0]==='./'+p)));console.log('rawFileSha256='+h);console.log('gitHead='+require('child_process').execSync('git rev-parse HEAD').toString().trim());"
+          node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('release.json','utf8'));const p='js/modules/bakry-ai.js';const h=c.createHash('sha256').update(fs.readFileSync(p)).digest('hex');console.log('cwd='+process.cwd());console.log('release.json='+require('path').resolve('release.json'));console.log('manifest='+JSON.stringify(m.assets.resources.filter(x=>x.url.split('?')[0]==='./'+p)));console.log('rawFileSha256='+h);console.log('sourceCommit='+fs.readFileSync('.bakry-source-sha','utf8').trim());console.log('localCiGitHead='+require('child_process').execSync('git rev-parse HEAD').toString().trim());"
           node --check js/core/collection-ledger-utils.js
           node --check js/data/customer-installment-status.js
           node --check js/data/moto-db-records.js
@@ -165,7 +165,7 @@ jobs:
         run: |
           node scripts/release/prepare-release-manifest.mjs --check
           if ($LASTEXITCODE -ne 0) { throw "Offline resource hashes are stale. Update release.json in the source commit; CI will not push commits to the PR branch." }
-          $commitSha = git rev-parse HEAD
+          $commitSha = (Get-Content -Raw ".bakry-source-sha").Trim()
           "commit_sha=$commitSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - name: Build offline frontend resource bundle
         shell: pwsh
