@@ -131,7 +131,10 @@
         if (isWriteAction(message.action, message.payload || {})) {
           const detail = dispatchChange(message.action, message.payload || {}, from);
           safePost({ type: 'sqlite-change', ownerId: CLIENT_ID, detail });
-          try { window.BakrySQLiteBackupEngine?.scheduleAutomatic?.({ databaseName: 'bakry_erp_clean_local_v1.sqlite', delayMs: 30000 }); } catch (_) {}
+          const changedDatabaseName = String(message.payload?.databaseName || operationalDatabaseName || '').trim();
+          if (changedDatabaseName) {
+            try { window.BakrySQLiteBackupEngine?.scheduleAutomatic?.({ databaseName: changedDatabaseName, delayMs: 30000 }); } catch (_) {}
+          }
         }
         broadcastOwnerStatus();
       }).catch(error => {
