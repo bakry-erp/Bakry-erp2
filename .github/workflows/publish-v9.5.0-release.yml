@@ -48,7 +48,7 @@ jobs:
                     gh run view "$run_id" --repo "$REPO" --log-failed || true
                     exit 1
                   fi
-                  echo "$workflow passed on $TARGET_SHA (run $run_id)."
+                  echo "$workflow passed on $TARGET_SHA (run $run_id)." >&2
                   echo "$run_id"
                   return 0
                 fi
@@ -74,8 +74,9 @@ jobs:
           tar -xzf "$RUNNER_TEMP/bakry-release/source.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/bakry-release/source"
           python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
-          root = Path("$RUNNER_TEMP/bakry-release/source")
+          root = Path(os.environ["RUNNER_TEMP"]) / "bakry-release" / "source"
           manifest = json.loads((root / "release.json").read_text(encoding="utf-8"))
           release = (root / "js/core/app-release.js").read_text(encoding="utf-8")
           assert manifest.get("version") == "9.5.0"
