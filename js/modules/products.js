@@ -607,10 +607,15 @@ App.Products = {
             const productType = motorcycle ? (product.type || '') : '';
             const type = motorcycle ? (document.getElementById('unit-type')?.value || productType) : '';
             const unitObj = {
-                productId, type, businessCategory,
+                productId, businessCategory,
                 branch, branchUuid: window.BakryBranchIdentity?.uuidForName(branch) || null,
-                chassis, motor, serialNumber, imei1, imei2, color, cost, supplierId, status: 'متاح'
+                serialNumber, imei1, imei2, color, cost, supplierId, status: 'متاح'
             };
+            if (motorcycle) {
+                unitObj.type = type;
+                unitObj.chassis = chassis;
+                unitObj.motor = motor;
+            }
             if (id) unitObj.id = Number(id);
 
             try {
