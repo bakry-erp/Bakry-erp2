@@ -113,6 +113,30 @@ test('quantity cashier sales use a locked conditional stock deduction', () => {
   assert.match(cashier, /MotoDB\.commitBusinessBundle\(/, 'serialized devices keep their unit-based atomic sale path');
 });
 
+test('installment checkout supports quantity stock without creating a fake physical unit', () => {
+  const sales = read('js/modules/sales.js');
+  const records = read('js/data/moto-db-records.js');
+  assert.match(sales, /ensureQuantitySaleControls/);
+  assert.match(sales, /this\.setUnitMode\('quantity'\)/);
+  assert.match(sales, /sale-stock-quantity/);
+  assert.match(sales, /quantity > stock/);
+  assert.match(sales, /unitId: isQuantitySale \? null : this\.selectedUnitId/);
+  assert.match(sales, /productId: Number\(this\.selectedProductId\)/);
+  assert.match(sales, /quantity: saleQuantity/);
+  assert.match(sales, /MotoDB\.commitQuantitySale\(/);
+  assert.match(records, /transaction = null, extraWrites = \[\]/);
+  assert.match(records, /\.\.\.extraWrites/);
+  assert.match(records, /currentStock < units/);
+});
+
+test('quantity invoice return and full cancellation restore the exact stock quantity', () => {
+  const records = read('js/data/moto-db-records.js');
+  assert.match(records, /restockedQuantity = Number\(preparedSale\.quantity\)/);
+  assert.match(records, /stockQuantity: stockBefore \+ restockedQuantity/);
+  assert.match(records, /restockedProductId: preparedProduct\?\.id/);
+  assert.match(records, /productBefore: preparedProduct \? product : null/);
+});
+
 test('activity profile switching requires verified external snapshot before closing', () => {
   const profile = read('js/core/business-profile.js');
   assert.match(profile, /createVerifiedSnapshot/);
