@@ -1,0 +1,47 @@
+name: One-time import from Bakry ERP
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/import-bakry-source.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the new independent repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the exact source snapshot
+        run: |
+          git clone https://github.com/bakry-erp/Bakry-erp.git source
+          git -C source fetch --depth=1 origin 24c4d86e8d572c15eea8d84e32631c9213ee8df2
+          git -C source checkout --detach 24c4d86e8d572c15eea8d84e32631c9213ee8df2
+
+      - name: Copy the complete project into this repository
+        run: |
+          rsync -a --delete \
+            --exclude='/.git/' \
+            --exclude='/.github/workflows/import-bakry-source.yml' \
+            source/ ./
+
+      - name: Commit the imported project as an independent snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/import-bakry-source.yml
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No project changes found."
+            exit 0
+          fi
+          git commit -m "Import Bakry ERP source snapshot"
+          git push origin HEAD:main
