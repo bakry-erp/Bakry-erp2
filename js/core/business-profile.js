@@ -510,12 +510,16 @@
           <div class="card glass-card mt-3"><div class="card-body">
             <h3>إتمام البيع</h3>
             <div class="form-grid">
+              <div class="form-group"><label for="cashier-branch-select">فرع البيع</label><select id="cashier-branch-select" class="form-control"></select></div>
               <div class="form-group"><label for="cashier-item-select">الصنف / الجهاز المتاح</label><select id="cashier-item-select" class="form-control"><option value="">اختر الصنف</option></select></div>
               <div class="form-group"><label for="cashier-sale-price">سعر البيع (ج.م)</label><input id="cashier-sale-price" class="form-control" type="number" min="0.01" step="0.01"></div>
               <div class="form-group"><label for="cashier-customer-name">اسم العميل (اختياري)</label><input id="cashier-customer-name" class="form-control" type="text" maxlength="160" placeholder="عميل نقدي"></div>
               <div class="form-group"><label for="cashier-payment-method">طريقة الدفع</label><select id="cashier-payment-method" class="form-control"><option value="نقدي">نقدي</option><option value="بطاقة">بطاقة</option><option value="تحويل">تحويل</option></select></div>
             </div>
-            <div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary" id="cashier-complete-sale"><i class="fa-solid fa-check"></i> إتمام البيع وإصدار الفاتورة</button></div>
+            <div class="d-flex justify-content-end mt-3">
+              <button type="button" class="btn btn-secondary" id="cashier-refresh-stock"><i class="fa-solid fa-rotate"></i> تحديث المخزون</button>
+              <button type="button" class="btn btn-primary" id="cashier-complete-sale"><i class="fa-solid fa-check"></i> إتمام البيع وإصدار الفاتورة</button>
+            </div>
             <p id="cashier-feedback" class="text-secondary mt-2" role="status" aria-live="polite"></p>
           </div></div>`;
         wrapper.append(page);
@@ -527,6 +531,9 @@
       if (categoryHost) categoryHost.textContent = 'النشاط: ' + profile.activities.map(id => this.categoryLabel(id)).join(' + ');
       if (!page.dataset.cashierBound) {
         page.querySelector('#cashier-complete-sale')?.addEventListener('click', () => window.BakryCashier?.completeSale?.());
+        page.querySelector('#cashier-refresh-stock')?.addEventListener('click', () => window.BakryCashier?.loadInventory?.());
+        page.querySelector('#cashier-item-select')?.addEventListener('change', () => window.BakryCashier?.onItemChange?.());
+        page.querySelector('#cashier-branch-select')?.addEventListener('change', () => window.BakryCashier?.loadInventory?.());
         page.dataset.cashierBound = '1';
       }
     },
