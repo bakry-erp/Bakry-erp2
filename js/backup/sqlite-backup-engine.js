@@ -63,7 +63,8 @@
     }
     const blob = new Blob([data], { type: 'application/vnd.sqlite3' });
     const checksum = await digest(blob);
-    const prefix = automatic ? 'Bakry_ERP_SQLite_Auto_' : 'Bakry_ERP_SQLite_Manual_';
+    const profileStem = String(databaseName).replace(/\.sqlite$/i, '').replace(/[^A-Za-z0-9_-]/g, '_');
+    const prefix = automatic ? `Bakry_ERP_SQLite_${profileStem}_Auto_` : `Bakry_ERP_SQLite_${profileStem}_Manual_`;
     const filename = `${prefix}${stamp(createdAt instanceof Date ? createdAt : new Date(createdAt))}.sqlite`;
     const internalName = filename;
     // Commit and verify the private origin copy first. This is the automatic
@@ -75,7 +76,7 @@
       try {
         externalMirror = await window.BakryBackupDirectory.writeVerified(blob, filename, {
           handle: selected.handle,
-          prunePrefix: automatic ? 'Bakry_ERP_SQLite_Auto_' : '', keepLast: 5
+          prunePrefix: automatic ? prefix : '', keepLast: 5
         });
       } catch (error) {
         console.warn('SQLite backup is safe in OPFS; optional external mirror failed:', error);
