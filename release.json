@@ -1422,7 +1422,7 @@
       },
       {
         "url": "./database/sqlite/schema-migrations.json?v=9.5.0-r68-hf68",
-        "sha256": "a2d63c8be532c9c7103145f65d6949dbcf10ba97163ece87ca3d9e9b70ffe051",
+        "sha256": "52315d7fe4af683a3d6a5d84018b5e4290c10d2c8697ecd6fa068213563fcc66",
         "required": true
       },
       {
