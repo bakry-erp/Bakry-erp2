@@ -593,7 +593,7 @@
       update();
       host.setAttribute('aria-label', 'الرقم التسلسلي وأرقام تعريف الجهاز');
     },
-    ensureEditSaleDeviceFields() {
+    ensureEditSaleDeviceFields(categoryOverride = '') {
       const form = document.getElementById('edit-sale-form');
       if (!form) return;
       const container = form.querySelector('.edit-sale-unit-identifiers');
@@ -601,7 +601,8 @@
       const motor = form.querySelector('#edit-sale-motor');
       if (!container || !chassis || !motor) return;
       const bike = this.isMotorcycle;
-      const mobile = this.hasActivity('mobiles') && !bike;
+      const selectedCategory = String(categoryOverride || (profile.activities.length === 1 ? profile.activities[0] : '')).trim().toLowerCase();
+      const mobile = selectedCategory === 'mobiles' && !bike;
       const chassisGroup = chassis.closest('.form-group');
       const motorGroup = motor.closest('.form-group');
       const chassisLabel = chassisGroup?.querySelector('label');
