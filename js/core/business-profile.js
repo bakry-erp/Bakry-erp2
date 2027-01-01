@@ -160,7 +160,7 @@
     },
     _applyMotorcycleVisibility() {
       const bikeOnlyIds = [
-        'traffic-page', 'menu-traffic', 'traffic-search-term', 'sale-unit-lookup-search',
+        'traffic-page', 'menu-traffic', 'traffic-search-term', 'sale-unit-direct-container',
         'sale-direct-chassis', 'sale-direct-motor', 'unit-chassis', 'unit-motor',
         'edit-sale-chassis', 'edit-sale-motor', 'outgoing-chassis', 'outgoing-motor',
         'prod-type', 'prod-year', 'prod-cc', 'unit-type',
@@ -174,6 +174,10 @@
         const target = element.closest('.form-group, .subtab-content, .menu-item, .page, .card, .col-span-2') || element;
         this._hideElement(target);
       });
+      const quickLookup = document.getElementById('sale-unit-lookup');
+      if (quickLookup) quickLookup.hidden = true;
+      const directAction = document.querySelector('#sale-unit-select-container .sale-unit-direct-action');
+      if (directAction) directAction.hidden = true;
       const exactBikeHeaders = /^(?:رقم الشاسيه(?:\s*\(.*\))?|رقم الموتور(?:\s*\(.*\))?|الموتور|الشاسيه|الدراجة المبيعة)$/i;
       document.querySelectorAll('th, label, h1, h2, h3').forEach(element => {
         const text = String(element.textContent || '').replace(/\s+/g, ' ').trim();
