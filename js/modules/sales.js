@@ -2601,8 +2601,10 @@ App.Sales = {
             if (!sale) return;
 
             const cust = allCustomers.find(c => c.id === sale.customerId);
-            const unit = allUnits.find(u => u.id === sale.unitId);
-            const prod = unit ? allProducts.find(p => p.id === unit.productId) : null;
+            const unit = sale.unitId != null ? allUnits.find(u => Number(u.id) === Number(sale.unitId)) : null;
+            const miniProductId = Number(sale.productId || unit?.productId || 0);
+            const prod = (miniProductId ? allProducts.find(p => Number(p.id) === miniProductId) : null)
+                || (miniProductId ? await MotoDB.getById('products', miniProductId) : null);
             const invoiceBranchName = await (window.BakryBranchIdentity?.resolveName(sale.branchUuid, sale.invoiceBranch, sale.branch)
                 || Promise.resolve(sale.invoiceBranch || sale.branch || 'الفرع الرئيسي'));
 
@@ -2618,6 +2620,8 @@ App.Sales = {
             const isMotorcycleSale = saleCategory === 'motorcycles' || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
             const isMobileSale = saleCategory === 'mobiles';
             const miniInvoiceCustomerName = cust?.name || sale.customerName || 'عميل نقدي';
+            const miniProductName = prod?.modelName || prod?.brand || prod?.productName || sale.productName || 'منتج';
+            const miniQuantity = Math.max(1, Math.floor(Number(sale.quantity) || 1));
             const miniDetailsHtml = isMotorcycleSale ? `
                 <div>الماركة/النوع: <strong>${prod?.brand || 'موتوسيكل'} (${prod?.year || '-'})</strong></div>
                 <div>السعة: <strong>${prod?.cc || '-'} CC</strong></div>
@@ -2630,9 +2634,10 @@ App.Sales = {
                 <div>IMEI 1: <strong style="font-family:monospace;">${unit?.imei1 || sale.imei1 || '-'}</strong></div>
                 <div>IMEI 2: <strong style="font-family:monospace;">${unit?.imei2 || sale.imei2 || '-'}</strong></div>
                 <div>اللون: <strong>${unit?.color || '-'}</strong></div>` : `
-                <div>المنتج: <strong>${prod?.modelName || prod?.brand || sale.productName || 'منتج'}</strong></div>
+                <div>المنتج: <strong>${miniProductName}</strong></div>
                 <div>كود المنتج: <strong>${prod?.code || sale.productCode || '-'}</strong></div>
-                <div>الرقم التسلسلي: <strong style="font-family:monospace;">${unit?.serialNumber || '-'}</strong></div>
+                <div>الكمية: <strong>${miniQuantity}</strong></div>
+                <div>الرقم التسلسلي: <strong style="font-family:monospace;">${unit?.serialNumber || sale.serialNumber || '-'}</strong></div>
                 <div>اللون: <strong>${unit?.color || '-'}</strong></div>`;
             const printBody = document.getElementById('receipt-print-body');
             
