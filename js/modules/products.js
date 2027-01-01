@@ -360,111 +360,109 @@ App.Products = {
         // Single Units Methods
         searchUnits: async function(keepPage = false) {
             if (!keepPage) this.unitsCurrentPage = 1;
-            
-            const term = document.getElementById('unit-search-term').value.trim().toLowerCase();
-            const filterStatus = document.getElementById('unit-filter-status').value;
-            
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
+            const mobileActivity = profile?.hasActivity?.('mobiles') === true && !motorcycle;
+            const activities = profile?.current?.activities || [];
+            const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            })[char]);
+            const termField = document.getElementById('unit-search-term');
+            const filterField = document.getElementById('unit-filter-status');
+            const term = String(termField?.value || '').trim().toLowerCase();
+            const filterStatus = filterField?.value || 'all';
+            if (termField) termField.placeholder = motorcycle
+                ? 'البحث بالشاسيه أو الموتور أو الموديل أو اللون...'
+                : (mobileActivity ? 'البحث بالموديل أو Serial Number أو IMEI...' : 'البحث باسم المنتج أو الرقم التسلسلي أو اللون...');
+            if (filterField) {
+                const allOption = filterField.querySelector('option[value="all"]');
+                if (allOption) allOption.textContent = motorcycle ? 'كل القطع' : 'كل الوحدات';
+            }
             const tableBody = document.getElementById('units-table-body');
-            tableBody.innerHTML = '';
+            if (!tableBody) return;
+            const productMap = new Map((allProducts || []).map(product => [Number(product.id), product]));
+            const rows = (allUnits || []).filter(unit => {
+                const product = productMap.get(Number(unit.productId));
+                const category = String(unit.businessCategory || product?.businessCategory || product?.category || '').trim().toLowerCase();
+                return category ? activities.includes(category) : motorcycle;
+            });
+            const matchesSearchTerm = term ? rows.filter(unit => {
+                const product = productMap.get(Number(unit.productId));
+                const identity = motorcycle
+                    ? [unit.chassis, unit.motor]
+                    : [unit.serialNumber, unit.imei1, unit.imei2];
+                return [
+                    ...identity, unit.color, unit.branch, product?.brand, product?.modelName,
+                    product?.manufacturer, product?.code, product?.storage, product?.ram,
+                    motorcycle ? product?.type : ''
+                ].filter(Boolean).join(' ').toLowerCase().includes(term);
+            }) : [...rows];
+            let filtered = matchesSearchTerm;
+            if (filterStatus !== 'all') filtered = filtered.filter(unit => unit.status === filterStatus);
+            const totalCount = matchesSearchTerm.length;
+            const availableCount = matchesSearchTerm.filter(unit => unit.status === 'متاح').length;
+            const soldCount = matchesSearchTerm.filter(unit => unit.status === 'مباع').length;
+            const unitLabel = motorcycle ? 'قطعة' : 'وحدة';
+            const statsText = ` | الإجمالي: ${totalCount} (المتاح: ${availableCount} — المباع: ${soldCount})`;
 
-            let filtered = [...allUnits];
+            const table = tableBody.closest('table');
+            const head = table?.querySelector('thead');
+            if (head) {
+                head.innerHTML = motorcycle
+                    ? '<tr><th>رمز المنتج</th><th>المواصفات</th><th>رقم الشاسيه</th><th>رقم الموتور</th><th>اللون</th><th>الفرع</th><th>المورد</th><th>الحالة</th><th class="actions-col">إجراءات</th></tr>'
+                    : mobileActivity
+                        ? '<tr><th>كود الموديل</th><th>الموديل</th><th>Serial Number</th><th>IMEI 1 / IMEI 2</th><th>اللون</th><th>الفرع</th><th>المورد</th><th>الحالة</th><th class="actions-col">إجراءات</th></tr>'
+                        : '<tr><th>كود المنتج</th><th>اسم المنتج</th><th>الرقم التسلسلي</th><th>وصف الوحدة</th><th>اللون</th><th>الفرع</th><th>المورد</th><th>الحالة</th><th class="actions-col">إجراءات</th></tr>';
+            }
 
-            if (term) {
-                filtered = filtered.filter(u => {
-                    const prod = allProducts.find(p => p.id === u.productId);
-                    const prodBrand = prod ? prod.brand.toLowerCase() : '';
-                    return String(u.chassis || '').toLowerCase().includes(term) ||
-                           String(u.motor || '').toLowerCase().includes(term) ||
-                           String(u.serialNumber || '').toLowerCase().includes(term) ||
-                           String(u.imei1 || '').toLowerCase().includes(term) ||
-                           String(u.imei2 || '').toLowerCase().includes(term) ||
-                           String(u.color || '').toLowerCase().includes(term) ||
-                           (u.branch && u.branch.toLowerCase().includes(term)) ||
-                           prodBrand.includes(term);
+            const totalPages = Math.max(1, Math.ceil(filtered.length / this.unitsPageSize));
+            this.unitsCurrentPage = Math.min(Math.max(1, this.unitsCurrentPage), totalPages);
+            const pageStart = (this.unitsCurrentPage - 1) * this.unitsPageSize;
+            const pageItems = filtered.slice(pageStart, pageStart + this.unitsPageSize);
+            tableBody.replaceChildren();
+            if (!pageItems.length) {
+                tableBody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">لا توجد ${unitLabel} مطابقة لخيارات البحث والتصفية.</td></tr>`;
+            } else {
+                pageItems.forEach(unit => {
+                    const product = productMap.get(Number(unit.productId));
+                    const code = product?.code || '—';
+                    const name = motorcycle
+                        ? [product?.brand, product?.year ? `(${product.year})` : '', product?.cc].filter(Boolean).join(' ')
+                        : (product?.modelName || product?.brand || product?.productName || 'منتج');
+                    const supplierId = unit.supplierId || product?.supplierId;
+                    const supplier = allSuppliers.find(row => Number(row.id) === Number(supplierId));
+                    const identifiers = motorcycle
+                        ? [unit.chassis || '—', unit.motor || '—']
+                        : mobileActivity && String(unit.businessCategory || product?.businessCategory || '') === 'mobiles'
+                            ? [unit.serialNumber || '—', [unit.imei1, unit.imei2].filter(Boolean).join(' / ') || '—']
+                            : [unit.serialNumber || '—', unit.description || unit.code || '—'];
+                    const cells = motorcycle
+                        ? `<td>${escape(name)}</td><td><strong>${escape(identifiers[0])}</strong></td><td>${escape(identifiers[1])}</td>`
+                        : `<td><strong>${escape(name)}</strong></td><td>${escape(identifiers[0])}</td><td>${escape(identifiers[1])}</td>`;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${escape(code)}</strong></td>
+                        ${cells}
+                        <td>${escape(unit.color || '—')}</td>
+                        <td><span class="text-xs">${escape(unit.branch || '—')}</span></td>
+                        <td><span class="text-xs text-muted">${escape(supplier?.name || '—')}</span></td>
+                        <td><span class="badge-status ${unit.status === 'متاح' ? 'success' : 'danger'}">${escape(unit.status || '—')}</span></td>
+                        <td class="actions-col" data-permission="write"><div class="action-buttons">
+                            <button class="btn btn-secondary btn-icon-only btn-edit-row" onclick="App.Products.openEditUnitModal(${Number(unit.id)})" title="تعديل بيانات الوحدة" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button>
+                            <button class="btn btn-secondary btn-icon-only" onclick="App.Products.openTransferUnitModal(${Number(unit.id)})" title="تحويل فرع الوحدة"><i class="fa-solid fa-right-left text-cyan"></i></button>
+                            <button class="btn btn-danger btn-icon-only btn-delete-row" onclick="App.Products.deleteUnit(${Number(unit.id)})" title="حذف الوحدة" data-permission="write"><i class="fa-solid fa-trash"></i></button>
+                        </div></td>`;
+                    tableBody.appendChild(tr);
                 });
             }
-
-            // Calculate stats based on search term
-            const matchesSearchTerm = term ? allUnits.filter(u => {
-                const prod = allProducts.find(p => p.id === u.productId);
-                const prodBrand = prod ? prod.brand.toLowerCase() : '';
-                return String(u.chassis || '').toLowerCase().includes(term) ||
-                       String(u.motor || '').toLowerCase().includes(term) ||
-                       String(u.serialNumber || '').toLowerCase().includes(term) ||
-                       String(u.imei1 || '').toLowerCase().includes(term) ||
-                       String(u.imei2 || '').toLowerCase().includes(term) ||
-                       String(u.color || '').toLowerCase().includes(term) ||
-                       (u.branch && u.branch.toLowerCase().includes(term)) ||
-                       prodBrand.includes(term);
-            }) : [...allUnits];
-
-            const totalCount = matchesSearchTerm.length;
-            const availableCount = matchesSearchTerm.filter(u => u.status === 'متاح').length;
-            const soldCount = matchesSearchTerm.filter(u => u.status === 'مباع').length;
-            const statsText = ` | إجمالي القطع: ${totalCount} (المتاحة للبيع: ${availableCount} - المباعة: ${soldCount})`;
-
-            if (filterStatus !== 'all') {
-                filtered = filtered.filter(u => u.status === filterStatus);
-            }
-
-            const totalMatches = filtered.length;
-            const totalPages = Math.ceil(totalMatches / this.unitsPageSize) || 1;
-            if (this.unitsCurrentPage > totalPages) this.unitsCurrentPage = totalPages;
-            
-            const start = (this.unitsCurrentPage - 1) * this.unitsPageSize;
-            const end = start + this.unitsPageSize;
-            const pageItems = filtered.slice(start, end);
-
-            if (pageItems.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">لا يوجد قطع عينية مطابقة لخيارات التصفية.</td></tr>`;
-                document.getElementById('units-pagination-info').textContent = 'عرض 0 من 0 قطعة' + statsText;
-                document.getElementById('units-btn-prev').disabled = true;
-                document.getElementById('units-btn-next').disabled = true;
-                return;
-            }
-
-            pageItems.forEach(u => {
-                const prod = allProducts.find(p => p.id === u.productId);
-                const specLabel = prod ? (window.BakryBusinessProfile?.isMotorcycle ? `${prod.brand} (${prod.year}) - ${prod.cc}` : (prod.modelName || prod.brand)) : 'صنف غير معروف';
-                const codeLabel = prod ? prod.code : 'P-xxxx';
-                const dateLabel = u.soldDate ? u.soldDate : 'غير مباع';
-                
-                // Get unit supplier
-                const unitSupId = u.supplierId || (prod ? prod.supplierId : null);
-                const sup = unitSupId ? allSuppliers.find(s => s.id === unitSupId) : null;
-                const supLabel = sup ? sup.name : '-';
-                
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td><strong>${codeLabel}</strong></td>
-                    <td>${specLabel}</td>
-                    <td><span class="text-cyan font-bold">${window.BakryBusinessProfile?.isMotorcycle ? (u.chassis || '-') : (u.serialNumber || '-')}</span></td>
-                    <td>${window.BakryBusinessProfile?.isMotorcycle ? (u.motor || '-') : (String(u.businessCategory || '') === 'mobiles' ? [u.imei1, u.imei2].filter(Boolean).join(' / ') : (u.code || '-'))}</td>
-                    <td>${u.color}</td>
-                    <td><span class="text-xs">${u.branch || '-'}</span></td>
-                    <td><span class="text-xs text-muted">${supLabel}</span></td>
-                    <td><span class="badge-status ${u.status === 'متاح' ? 'success' : 'danger'}">${u.status}</span></td>
-                    <td class="actions-col" data-permission="write">
-                        <div class="action-buttons">
-                            <button class="btn btn-secondary btn-icon-only btn-edit-row" onclick="App.Products.openEditUnitModal(${u.id})" title="تعديل بيانات القطعة" data-permission="edit">
-                                <i class="fa-solid fa-edit text-orange"></i>
-                            </button>
-                            <button class="btn btn-secondary btn-icon-only" onclick="App.Products.openTransferUnitModal(${u.id})" title="تحويل فرع القطعة">
-                                <i class="fa-solid fa-right-left text-cyan"></i>
-                            </button>
-                            <button class="btn btn-danger btn-icon-only btn-delete-row" onclick="App.Products.deleteUnit(${u.id})" title="حذف قطعة الشاسيه" data-permission="write">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
-                    </td>
-                `;
-                tableBody.appendChild(tr);
-            });
-
-            document.getElementById('units-pagination-info').textContent = `عرض ${start + 1}-${Math.min(end, totalMatches)} من ${totalMatches} قطعة` + statsText;
-            document.getElementById('units-btn-prev').disabled = (this.unitsCurrentPage === 1);
-            document.getElementById('units-btn-next').disabled = (this.unitsCurrentPage === totalPages);
-
+            const info = document.getElementById('units-pagination-info');
+            if (info) info.textContent = pageItems.length
+                ? `عرض ${pageStart + 1}-${Math.min(pageStart + pageItems.length, filtered.length)} من ${filtered.length} ${unitLabel}${statsText}`
+                : `عرض 0 من 0 ${unitLabel}${statsText}`;
+            const previous = document.getElementById('units-btn-prev');
+            const next = document.getElementById('units-btn-next');
+            if (previous) previous.disabled = this.unitsCurrentPage === 1;
+            if (next) next.disabled = this.unitsCurrentPage === totalPages;
             App.applyPermissions();
         },
 
