@@ -315,6 +315,8 @@ class NativeSQLiteEngine:
 
     def _ensure_business_profile_identity(self, conn: sqlite3.Connection, database_name: str) -> dict:
         profile_id, activities, sale_mode = self._profile_identity_for_database(database_name)
+        if SCHEMA_VERSION < 9:
+            return {"profileId": profile_id, "activities": activities, "saleMode": sale_mode, "created": False, "profileBinding": False}
         activities_json = json_dump(activities)
         now = utc_now()
         existing = conn.execute(
