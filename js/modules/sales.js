@@ -2814,13 +2814,21 @@ App.Sales = {
             const sale = await MotoDB.getById('sales', saleId);
             if (!sale) return;
             const originalSaleDownpayment = Number(sale.downpayment) || 0;
+            const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+            const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true && !motorcycleActivity;
 
             const saleDate = document.getElementById('edit-sale-date').value;
             const salePrice = Number(document.getElementById('edit-sale-price').value) || 0;
             const notes = document.getElementById('edit-sale-general-notes').value.trim();
             const newUnitId = Number(document.getElementById('edit-sale-unit-select').value);
-            const newChassis = (document.getElementById('edit-sale-chassis')?.value || '').trim();
-            const newMotor = (document.getElementById('edit-sale-motor')?.value || '').trim();
+            const firstDeviceIdentity = (document.getElementById('edit-sale-chassis')?.value || '').trim();
+            const secondDeviceIdentity = (document.getElementById('edit-sale-motor')?.value || '').trim();
+            const newImei2 = mobileActivity ? (document.getElementById('edit-sale-imei2')?.value || '').replace(/\s+/g,'') : '';
+            const newChassis = motorcycleActivity ? firstDeviceIdentity : '';
+            const newMotor = motorcycleActivity ? secondDeviceIdentity : '';
+            const newSerialNumber = motorcycleActivity ? '' : firstDeviceIdentity;
+            const newImei1 = mobileActivity ? secondDeviceIdentity.replace(/\s+/g,'') : '';
+            const newReferenceNumber = !motorcycleActivity && !mobileActivity ? secondDeviceIdentity : '';
             const newColor = (document.getElementById('edit-sale-color')?.value || '').trim();
             let preflightInstallments = [];
             let preflightTransactions = [];
@@ -2830,7 +2838,7 @@ App.Sales = {
             let rescheduleApproved = true;
 
             if (!newUnitId) {
-                alert("خطأ: يرجى اختيار منتج وشاسيه متاح وصالح للفاتورة.");
+                alert(motorcycleActivity ? "خطأ: يرجى اختيار مركبة صالحة للفاتورة." : "خطأ: يرجى اختيار وحدة مخزون صالحة للفاتورة.");
                 return;
             }
 
@@ -2838,15 +2846,32 @@ App.Sales = {
                 alert("سعر البيع يجب أن يكون أكبر من الصفر.");
                 return;
             }
-            if (!newChassis || !newMotor) {
+            const validImei = value => {
+                if (!/^\d{15}$/.test(String(value || ''))) return false;
+                let sum = 0;
+                for (let index = value.length - 1, parity = 0; index >= 0; index--, parity++) {
+                    let digit = Number(value[index]);
+                    if (parity % 2 === 1) { digit *= 2; if (digit > 9) digit -= 9; }
+                    sum += digit;
+                }
+                return sum % 10 === 0;
+            };
+            if (motorcycleActivity && (!newChassis || !newMotor)) {
                 alert("يرجى إدخال رقم الشاسيه ورقم الموتور قبل حفظ تعديل الفاتورة.");
                 return;
             }
+            if (mobileActivity && (!newSerialNumber || !validImei(newImei1) || (newImei2 && !validImei(newImei2)) || (newImei2 && newImei2 === newImei1))) {
+                alert("للهاتف يجب إدخال Serial Number وIMEI 1 صحيحين، وIMEI 2 صحيح عند إدخاله.");
+                return;
+            }
             const duplicateSerialUnits = allUnits.filter(u => Number(u.id) !== newUnitId && (
-                ((u.chassis || '').trim().toLowerCase() && (u.chassis || '').trim().toLowerCase() === newChassis.toLowerCase()) ||
-                ((u.motor || '').trim().toLowerCase() && (u.motor || '').trim().toLowerCase() === newMotor.toLowerCase())
+                motorcycleActivity
+                  ? ((newChassis && String(u.chassis || '').trim().toLowerCase() === newChassis.toLowerCase()) || (newMotor && String(u.motor || '').trim().toLowerCase() === newMotor.toLowerCase()))
+                  : ([u.serialNumber,u.referenceNumber,u.imei1,u.imei2].some(value => [newSerialNumber,newReferenceNumber,newImei1,newImei2].filter(Boolean).some(next => String(value || '').trim().toLowerCase() === next.toLowerCase())))
             ));
-            if (duplicateSerialUnits.length && !await BakryDialogs.confirm(`تنبيه: رقم الشاسيه أو الموتور موجود في ${duplicateSerialUnits.length} وحدة أخرى. سيتم الاحتفاظ بهوية هذه الوحدة مستقلة وعدم دمج أي فاتورة. هل تؤكد أن هذا التكرار مقصود؟`)) return;
+            if (duplicateSerialUnits.length && !await BakryDialogs.confirm(motorcycleActivity
+              ? `تنبيه: رقم الشاسيه أو الموتور موجود في ${duplicateSerialUnits.length} وحدة أخرى. هل تؤكد أن هذا التكرار مقصود؟`
+              : `تنبيه: رقم Serial أو IMEI أو معرف الوحدة موجود في ${duplicateSerialUnits.length} وحدة أخرى. هل تؤكد أن هذا التكرار مقصود؟`)) return;
             const targetUnitPreflight = await MotoDB.getById('units', newUnitId);
             if (!targetUnitPreflight) {
                 alert("القطعة المختارة غير موجودة بالمخزون. أعد اختيارها.");
@@ -2934,19 +2959,34 @@ App.Sales = {
                 const supplierValue = document.getElementById('edit-sale-unit-supplier')?.value || '';
                 const selectedSupplierId = supplierValue ? Number(supplierValue) : null;
                 if (selectedSupplierId && !(await MotoDB.getById('suppliers', selectedSupplierId))) throw new Error('المورد المحدد لم يعد موجودًا؛ أعد فتح الفاتورة.');
-                // Keep the unit identity independent, even when its chassis/motor text matches another unit.
+                // Keep the individual stock unit identity independent for the selected activity.
                 sale.unitCreatedFromSale = unitToEdit.createdFromSale === true;
-                // Keep canonical SQLite keys and every supported legacy alias synchronized.
-                // SQLite rejects conflicting alias values, so write the same normalized value
-                // into all supported names in this one unit update.
-                unitToEdit.chassisKey = newChassis;
-                unitToEdit.chassis = newChassis;
-                unitToEdit.chassisNo = newChassis;
-                unitToEdit.chassis_key = newChassis;
-                unitToEdit.motorKey = newMotor;
-                unitToEdit.motor = newMotor;
-                unitToEdit.engineNo = newMotor;
-                unitToEdit.motor_key = newMotor;
+                if (motorcycleActivity) {
+                    unitToEdit.chassisKey = newChassis;
+                    unitToEdit.chassis = newChassis;
+                    unitToEdit.chassisNo = newChassis;
+                    unitToEdit.chassis_key = newChassis;
+                    unitToEdit.motorKey = newMotor;
+                    unitToEdit.motor = newMotor;
+                    unitToEdit.engineNo = newMotor;
+                    unitToEdit.motor_key = newMotor;
+                    delete unitToEdit.serialNumber;
+                    delete unitToEdit.imei1;
+                    delete unitToEdit.imei2;
+                    delete unitToEdit.referenceNumber;
+                } else {
+                    ['chassisKey','chassis','chassisNo','chassis_key','motorKey','motor','engineNo','motor_key'].forEach(key => delete unitToEdit[key]);
+                    unitToEdit.serialNumber = newSerialNumber;
+                    if (mobileActivity) {
+                        unitToEdit.imei1 = newImei1;
+                        unitToEdit.imei2 = newImei2;
+                        delete unitToEdit.referenceNumber;
+                    } else {
+                        unitToEdit.referenceNumber = newReferenceNumber;
+                        delete unitToEdit.imei1;
+                        delete unitToEdit.imei2;
+                    }
+                }
                 unitToEdit.color = newColor;
                 unitToEdit.supplierId = selectedSupplierId;
                 if (duplicateSerialUnits.length) unitToEdit.legacySerialCollision = true;
