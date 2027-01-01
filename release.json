@@ -97,7 +97,7 @@
   ],
   "assets": {
     "resourceSetVersion": "9.4.23-r67-hf67",
-    "resourceCount": 364,
+    "resourceCount": 365,
     "resources": [
       {
         "url": "./js/platform/local-runtime-policy.js?v=9.4.23-r67-hf67",
@@ -316,7 +316,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.4.23-r67-hf67",
-        "sha256": "75707a290527e93844a73011fe9ced8bdcbdc7e99a90d1645f4ab7521e67636d",
+        "sha256": "b3390dbdedbb43a5387c0d00051d434507c9153cf5c66291d61ee0ee2c7f1789",
         "required": true
       },
       {
@@ -331,7 +331,7 @@
       },
       {
         "url": "./js/data/sqlite-domain-schema-catalog.js?v=9.4.23-r67-hf67",
-        "sha256": "4b154b56f0f4e72a9f912ebcbbfd7d334210c96a665ddfb8187150afad9f2e77",
+        "sha256": "8a15a076fd2ea05f6937eb44b9a34da3a870e897db3d4ca65f1f4320ecf9b6f9",
         "required": true
       },
       {
@@ -876,7 +876,7 @@
       },
       {
         "url": "./js/data/sqlite-domain-schema-catalog.js",
-        "sha256": "4b154b56f0f4e72a9f912ebcbbfd7d334210c96a665ddfb8187150afad9f2e77",
+        "sha256": "8a15a076fd2ea05f6937eb44b9a34da3a870e897db3d4ca65f1f4320ecf9b6f9",
         "required": true
       },
       {
@@ -981,7 +981,7 @@
       },
       {
         "url": "./js/data/sqlite-storage-engine.js?v=9.4.23-r67-hf67",
-        "sha256": "217160d5185a54ea991b04a5fff1b0aed3a436a6c75e3a1b843dc6002a3e18be",
+        "sha256": "c8b34ea8ae0860aea321ae9fc3c8cc877665fb8b6d13a4f40221c4fac5f2b46b",
         "required": true
       },
       {
@@ -1596,7 +1596,7 @@
       },
       {
         "url": "./js/data/sqlite-desktop-runtime-bridge.js?v=9.4.23-r67-hf67",
-        "sha256": "4325b6b2db6557de6500647ce17232b808e18b2fbd59b78b8d331a63797e0ce5",
+        "sha256": "2ee547f8ab13ec90c6572830547b705a1a9c576483a691950e019009238da7b2",
         "required": true
       },
       {
@@ -1917,6 +1917,11 @@
       {
         "url": "./js/data/mobile-model-catalog.js?v=9.4.23-r67-hf67",
         "sha256": "3b3755507a3a1b850954f4c4661c48f530d71ff71a3563771c07be88887b54ac",
+        "required": true
+      },
+      {
+        "url": "./js/modules/cashier.js?v=9.4.23-r67-hf67",
+        "sha256": "864d8743df6f5922c54e205d6d7cce01e6dabeb7ba774a46d60cd2d8ab2fb059",
         "required": true
       }
     ]
