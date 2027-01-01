@@ -144,10 +144,15 @@ App.Products = {
             window.BakryBusinessProfile?.ensureProductFields?.();
             const profile = window.BakryBusinessProfile;
             const category = document.getElementById('prod-business-category');
-            if (category) category.value = profile?.current?.activities?.[0] || '';
+            if (category) {
+                category.value = profile?.current?.activities?.[0] || '';
+                category.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            const stockField = document.getElementById('prod-stock-quantity');
+            if (stockField) stockField.value = '0';
             document.getElementById('product-modal-title').textContent = profile?.isMotorcycle
                 ? 'إضافة موديل دراجة نارية'
-                : (profile?.hasActivity?.('mobiles') ? 'إضافة موديل هاتف محمول' : 'إضافة منتج جديد');
+                : (category?.value === 'mobiles' ? 'إضافة موديل هاتف محمول' : 'إضافة منتج جديد');
 
             MotoDB.generateNextCode('products', 'P').then(code => {
                 const field = document.getElementById('prod-code');
