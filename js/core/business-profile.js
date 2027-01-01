@@ -34,21 +34,35 @@
     const activities = normalizeActivities(source.activities);
     const saleMode = SALE_MODES.some(item => item.id === source.saleMode) ? source.saleMode : 'cashier';
     const id = slug({ activities, saleMode });
+    const configured = source.configured === true;
+    const useLegacyDatabase = source.useLegacyDatabase === true && !configured;
     return Object.freeze({
       id,
       activities: Object.freeze(activities),
       saleMode,
-      databaseName: `bakry_erp_activity_${id}.sqlite`,
-      configured: source.configured === true,
+      databaseName: useLegacyDatabase ? LEGACY_DATABASE_NAME : `bakry_erp_activity_${id}.sqlite`,
+      configured,
+      useLegacyDatabase,
       updatedAt: String(source.updatedAt || '')
     });
   }
   function readStoredProfile() {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      return normalizeProfile(raw);
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (!stored) return normalizeProfile({
+        activities: ['motorcycles'],
+        saleMode: 'installment',
+        configured: false,
+        useLegacyDatabase: true
+      });
+      return normalizeProfile(JSON.parse(stored));
     } catch (_) {
-      return normalizeProfile(null);
+      return normalizeProfile({
+        activities: ['motorcycles'],
+        saleMode: 'installment',
+        configured: false,
+        useLegacyDatabase: true
+      });
     }
   }
 
@@ -286,8 +300,11 @@
         this._renderActiveSummary();
         return { changed: false, profile };
       }
+      if (!window.MotoDB?.ensureReady || !window.BakrySQLiteBackupEngine) {
+        throw new Error('محرك SQLite أو خدمة النسخ الاحتياطي غير جاهزين؛ لم يتم تغيير النشاط.');
+      }
+      await window.MotoDB.ensureReady();
       if (window.MotoDB?.ensureReady && window.MotoDB?._isDatabaseUsable?.()) {
-        await window.MotoDB.ensureReady();
         const backupDirectory = window.BakryBackupDirectory;
         let status = await backupDirectory?.getStatus?.().catch(() => null);
         if (!status?.selected) {
