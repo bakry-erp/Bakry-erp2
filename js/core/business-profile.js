@@ -114,7 +114,7 @@
         if (menu) menu.hidden = !this.isMotorcycle;
         if (page) page.hidden = !this.isMotorcycle;
       });
-      const installmentTabs = ['guarantors', 'installments', 'calculator', 'defaults', 'customer-credit', 'guarantor-risk', 'unclassified-customers', 'six-month-audit', 'fully-paid-customers'];
+      const installmentTabs = ['customers', 'guarantors', 'installments', 'calculator', 'defaults', 'customer-credit', 'guarantor-risk', 'unclassified-customers', 'six-month-audit', 'fully-paid-customers'];
       installmentTabs.forEach(id => {
         const menu = document.querySelector(`.menu-item[data-tab="${id}"]`) || document.getElementById(`menu-${id}`);
         const page = document.getElementById(`${id}-page`);
@@ -304,38 +304,45 @@
         throw new Error('محرك SQLite أو خدمة النسخ الاحتياطي غير جاهزين؛ لم يتم تغيير النشاط.');
       }
       await window.MotoDB.ensureReady();
-      if (window.MotoDB?.ensureReady && window.MotoDB?._isDatabaseUsable?.()) {
-        const backupDirectory = window.BakryBackupDirectory;
-        let status = await backupDirectory?.getStatus?.().catch(() => null);
-        if (!status?.selected) {
-          status = await backupDirectory?.choose?.('Bakry ERP 2').catch(error => { throw new Error(`يجب اختيار مجلد على الكمبيوتر لحفظ نسخة النشاط السابق قبل التبديل. ${error?.message || ''}`); });
+      if (typeof window.MotoDB._isDatabaseUsable !== 'function' || !window.MotoDB._isDatabaseUsable()) {
+        throw new Error('قاعدة النشاط الحالية ليست جاهزة. أوقفنا التبديل قبل أي إجراء على الملفات.');
+      }
+      const backupDirectory = window.BakryBackupDirectory;
+      let status = await backupDirectory?.getStatus?.().catch(() => null);
+      if (!status?.selected) {
+        if (typeof backupDirectory?.choose !== 'function') {
+          throw new Error('لا توجد وسيلة لاختيار مجلد نسخ خارجي. لم يتم تبديل النشاط ولم تُمس قاعدة البيانات الحالية.');
         }
-        const backup = await window.BakrySQLiteBackupEngine?.createVerifiedSnapshot?.({
-          databaseName: window.MotoDB.dbName,
-          automatic: false,
-          createdAt: new Date()
-        });
-        const mirror = backup?.externalMirror || backup?.externalBackup || null;
-        const nativeSaved = window.BakryDesktopRuntime?.isDesktop === true && Boolean(backup?.path || backup?.saved_natively);
-        const externalVerified = Boolean(
-          mirror?.saved === true && mirror?.verified === true &&
-          String(mirror?.sha256 || '') === String(backup?.sha256 || '') &&
-          Number(mirror?.bytes) === Number(backup?.bytes) &&
-          (mirror?.path || mirror?.filename)
-        );
-        if (!backup?.saved || backup?.format !== 'sqlite' || !externalVerified) {
-          throw new Error('لم يتم التحقق من النسخة الخارجية: يجب تطابق الحجم وبصمة SHA-256 مع نسخة SQLite الأصلية. تم إلغاء تغيير النشاط دون حذف البيانات.');
-        }
-        const oldDatabaseName = String(window.MotoDB.dbName || profile.databaseName || '');
-        const bridge = window.BakrySQLiteBridge;
-        if (bridge?.closeDatabase && oldDatabaseName) {
-          const closed = await bridge.closeDatabase(oldDatabaseName);
-          if (closed?.closed !== true && closed?.alreadyClosed !== true) {
-            throw new Error('تعذر إغلاق قاعدة النشاط السابق بعد النسخ الاحتياطي. تم إلغاء التبديل دون حذف أو نقل قاعدة البيانات.');
-          }
-        } else if (window.BakryDesktopRuntime?.isDesktop === true) {
-          throw new Error('واجهة Windows لا توفر إغلاق قاعدة النشاط بأمان؛ تم إيقاف التبديل مع الاحتفاظ بالنسخة الأصلية.');
-        }
+        status = await backupDirectory.choose('Bakry ERP 2');
+      }
+      if (!status?.selected || (status.permission && status.permission !== 'granted')) {
+        throw new Error('مجلد النسخ الخارجي غير متاح للكتابة. لم يتم تبديل النشاط.');
+      }
+      const oldDatabaseName = String(window.MotoDB.dbName || profile.databaseName || '');
+      const backup = await window.BakrySQLiteBackupEngine.createVerifiedSnapshot({
+        databaseName: oldDatabaseName,
+        automatic: false,
+        createdAt: new Date()
+      });
+      const mirror = backup?.externalMirror || backup?.externalBackup || null;
+      const externalVerified = Boolean(
+        backup?.saved === true && backup?.format === 'sqlite' &&
+        mirror?.saved === true && mirror?.verified === true &&
+        /^[a-f0-9]{64}$/i.test(String(backup?.sha256 || '')) &&
+        String(mirror?.sha256 || '').toLowerCase() === String(backup.sha256).toLowerCase() &&
+        Number(mirror?.bytes) === Number(backup?.bytes) &&
+        (mirror?.path || mirror?.filename)
+      );
+      if (!externalVerified) {
+        throw new Error('فشل التحقق من النسخة الخارجية (الحجم أو SHA-256). أُلغي التبديل دون حذف البيانات.');
+      }
+      const bridge = window.BakrySQLiteBridge;
+      if (!bridge?.closeDatabase || !oldDatabaseName) {
+        throw new Error('جسر SQLite لا يدعم إغلاق قاعدة النشاط بأمان؛ تم إلغاء التبديل مع الاحتفاظ بالقاعدة والنسخة الاحتياطية.');
+      }
+      const closed = await bridge.closeDatabase(oldDatabaseName);
+      if (closed?.closed !== true && closed?.alreadyClosed !== true) {
+        throw new Error('تعذر إغلاق قاعدة النشاط السابق بعد النسخ الاحتياطي. تم إلغاء التبديل دون حذف أو نقل قاعدة البيانات.');
       }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
