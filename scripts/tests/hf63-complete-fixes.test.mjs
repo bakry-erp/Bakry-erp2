@@ -38,7 +38,7 @@ test('HF63 branch identity never places UUIDs into the visible sales branch sele
   assert.match(identity, /branchUuid, record\?\.branch_uuid, record\?\.branchId/);
   assert.match(sales, /resolveName\(branchIdentifier,unit\.branchName,unit\.branch,unit\.branchLabel\)/);
   assert.match(sales, /branchSelect\.value=branchName/);
-  assert.match(sales, /matchesBranch\\?\\.\\((?:u|unit), activeBranch\\)/);
+  assert.ok(sales.includes('matchesBranch?.(unit, activeBranch)'));
   assert.doesNotMatch(sales, /const branchValue=unit\.branchUuid\|\|unit\.branchId\|\|unit\.branch/);
 });
 
