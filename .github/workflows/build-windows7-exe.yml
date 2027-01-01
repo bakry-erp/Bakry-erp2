@@ -1,0 +1,457 @@
+name: Build Bakry ERP Windows 7 EXE
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "tools/build_frontend_bundle.py"
+      - ".github/workflows/build-windows7-exe.yml"
+      - "index.html"
+      - "owner.html"
+      - "sqlite-test.html"
+      - "js/**"
+      - "css/**"
+      - "database/**"
+      - "icons/**"
+      - "fonts/**"
+      - "webfonts/**"
+      - "vendor/**"
+      - "owner-app/**"
+      - "release.json"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "owner.manifest.webmanifest"
+      - "setup/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "tools/build_frontend_bundle.py"
+      - "index.html"
+      - "js/**"
+      - "css/**"
+      - "database/**"
+      - "release.json"
+      - "setup/**"
+      - ".github/workflows/build-windows7-exe.yml"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Published GitHub Release tag to upload this verified build into"
+        required: false
+        type: string
+      keep_artifact:
+        description: "Optional debug artifact upload; disabled by default"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bakry-windows7-exe-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build-windows7:
+    name: Windows 7 ${{ matrix.arch }} build
+    runs-on: windows-2022
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            python_arch: x64
+          - arch: x86
+            python_arch: x86
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          clean: true
+          fetch-depth: 1
+
+      - name: Verify Windows 7 source files
+        shell: pwsh
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          $required = @(
+            "desktop/main.py",
+            "desktop/BakryERP-Windows7.spec",
+            "desktop/requirements-windows7.txt",
+            "database/sqlite/schema-migrations.json",
+            "icons/bakry-erp.ico"
+          )
+          foreach ($item in $required) {
+            if (-not (Test-Path -LiteralPath $item -PathType Leaf)) {
+              throw "Required Windows 7 build file is missing: $item"
+            }
+            Write-Host "FOUND: $((Resolve-Path -LiteralPath $item).Path)"
+          }
+
+      - name: Set up Python 3.8.10 for Windows 7
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.8.10"
+          architecture: ${{ matrix.python_arch }}
+          cache: "pip"
+          cache-dependency-path: desktop/requirements-windows7.txt
+
+      - name: Confirm legacy Python and install pinned dependencies
+        shell: pwsh
+        run: |
+          python --version
+          python -c "import sys; assert sys.version_info[:3] == (3, 8, 10), sys.version"
+          python -m pip install --upgrade "pip<25.1"
+          python -m pip install -r desktop/requirements-windows7.txt "pytest==7.4.4"
+
+      - name: Verify Python 3.8 source compatibility
+        shell: pwsh
+        run: |
+          python -m compileall -q desktop
+          python -c "import ast,pathlib; files=list(pathlib.Path('desktop').rglob('*.py')); [ast.parse(p.read_text(encoding='utf-8'), filename=str(p), feature_version=(3,8)) for p in files]; print('Python 3.8 syntax OK:', len(files), 'files')"
+
+      - name: Build offline frontend resource bundle
+        shell: pwsh
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          python tools/build_frontend_bundle.py
+
+      - name: Run native SQLite desktop tests
+        shell: pwsh
+        run: python -m pytest desktop/tests -q
+
+      - name: Build Windows 7 application with PyInstaller 5.13.2
+        shell: pwsh
+        run: |
+          $spec = (Resolve-Path -LiteralPath "$env:GITHUB_WORKSPACE/desktop/BakryERP-Windows7.spec").Path
+          Write-Host "Windows 7 spec: $spec"
+          python -m PyInstaller --clean --noconfirm $spec
+
+      - name: Smoke test the built EXE startup
+        shell: pwsh
+        env:
+          BAKRY_DESKTOP_SMOKE_TEST: "1"
+        run: |
+          $exe = "dist/BakryERP-Windows7/BakryERP.exe"
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Cannot smoke-test missing executable: $exe"
+          }
+          $process = Start-Process -FilePath (Resolve-Path -LiteralPath $exe).Path -WorkingDirectory (Split-Path -Parent (Resolve-Path -LiteralPath $exe).Path) -PassThru
+          try {
+            $apiReady = $false
+            $uiReady = $false
+            $deadline = (Get-Date).AddSeconds(45)
+            while ((Get-Date) -lt $deadline) {
+              if ($process.HasExited) {
+                throw "BakryERP.exe exited during startup smoke test (exit code $($process.ExitCode))."
+              }
+              if (-not $apiReady) {
+                try {
+                  $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:18081/health" -TimeoutSec 2
+                  $apiReady = ($r.StatusCode -eq 200)
+                } catch { }
+              }
+              if (-not $uiReady) {
+                try {
+                  $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:18080/health" -TimeoutSec 2
+                  $uiReady = ($r.StatusCode -eq 200)
+                } catch { }
+              }
+              if ($apiReady -and $uiReady) { break }
+              Start-Sleep -Milliseconds 300
+            }
+            if (-not ($apiReady -and $uiReady)) {
+              $log = Join-Path $env:LOCALAPPDATA "BakryERP\logs\bakry-desktop.log"
+              $tail = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Out-String } else { "No desktop log was created." }
+              throw "BakryERP.exe did not start both local services within 45 seconds.`n$tail"
+            }
+            Write-Host "PASS: frozen EXE started; API and UI health endpoints both returned HTTP 200."
+          } finally {
+            if ($null -ne $process -and -not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Download and verify Windows 7 WebView2 109 Runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path runtime | Out-Null
+          $webview = Join-Path $env:GITHUB_WORKSPACE "runtime/MicrosoftEdgeWebView2RuntimeInstaller.exe"
+          $dotnet = Join-Path $env:GITHUB_WORKSPACE "runtime/NDP48-x86-x64-AllOS-ENU.exe"
+          $version = "109.0.1518.140"
+          $apiArch = if ("${{ matrix.arch }}" -eq "x64") { "x64" } else { "x86" }
+          $fileArch = if ("${{ matrix.arch }}" -eq "x64") { "X64" } else { "X86" }
+          $manifestUrl = "https://msedge.api.cdp.microsoft.com/api/v1.1/internal/contents/Browser/namespaces/Default/names/msedgewebview-stable-win7and8-$apiArch/versions/$version/files?action=GenerateDownloadInfo&foregroundPriority=true"
+          Write-Host "Requesting Microsoft WebView2 $version metadata for $apiArch"
+          $manifestResponse = Invoke-RestMethod -Method Post -Uri $manifestUrl -TimeoutSec 60 -Headers @{ "User-Agent" = "Microsoft Edge Update/1.3.195.43;winhttp" } -SkipHeaderValidation
+          $expectedFileId = "MicrosoftEdge_$($fileArch)_$($version).exe"
+
+          # PowerShell can keep a JSON array as one nested object. Flatten the
+          # Microsoft response, then pair each size, URL and SHA-256 variant.
+          $manifestRecords = New-Object 'System.Collections.Generic.List[object]'
+          foreach ($manifestNode in @($manifestResponse)) {
+            if ($null -eq $manifestNode) { continue }
+            if ($manifestNode -is [System.Array]) {
+              foreach ($record in $manifestNode) {
+                if ($null -ne $record -and $record.PSObject.Properties['FileId']) { $manifestRecords.Add($record) }
+              }
+            } elseif ($manifestNode.PSObject.Properties['FileId']) {
+              $manifestRecords.Add($manifestNode)
+            }
+          }
+
+          $downloadVariants = New-Object 'System.Collections.Generic.List[object]'
+          foreach ($record in $manifestRecords) {
+            if (@($record.FileId) -notcontains $expectedFileId) { continue }
+            $sizeValues = @($record.SizeInBytes)
+            $urlValues = @($record.Url)
+            $hashValues = @($record.Hashes.Sha256)
+            for ($index = 0; $index -lt $sizeValues.Count; $index++) {
+              $parsedSize = 0L
+              if (-not [long]::TryParse([string]$sizeValues[$index], [ref]$parsedSize) -or $parsedSize -le 0) { continue }
+              $urlValue = if ($urlValues.Count -eq 1) { $urlValues[0] } elseif ($urlValues.Count -eq $sizeValues.Count) { $urlValues[$index] } else { $null }
+              $hashCandidate = if ($hashValues.Count -eq 1) { $hashValues[0] } elseif ($hashValues.Count -eq $sizeValues.Count) { $hashValues[$index] } else { $null }
+              if ([string]::IsNullOrWhiteSpace([string]$urlValue) -or [string]::IsNullOrWhiteSpace([string]$hashCandidate)) { continue }
+              $downloadVariants.Add([pscustomobject]@{
+                FileId = $expectedFileId
+                Size = $parsedSize
+                Url = [string]$urlValue
+                Sha256 = $hashCandidate
+                SourceIndex = $index
+              })
+            }
+          }
+          if ($downloadVariants.Count -eq 0) {
+            throw "Microsoft WebView2 manifest did not contain a usable full-file record for $expectedFileId."
+          }
+
+          # The Microsoft updater returns multiple applicable entries. Use the
+          # largest matching full-file record, not an arbitrary delta/patch entry.
+          $selectedVariant = @($downloadVariants | Sort-Object -Property Size -Descending)[0]
+          $expectedSize = [int64]$selectedVariant.Size
+          $expectedSizes = New-Object 'System.Collections.Generic.List[long]'
+          $expectedSizes.Add($expectedSize)
+          $downloadUri = [Uri][string]$selectedVariant.Url
+          Write-Host "Selected Microsoft full-file entry: $($selectedVariant.FileId), size=$expectedSize bytes, SHA-256 variant=$($selectedVariant.SourceIndex)."
+          Write-Host "Microsoft manifest records=$($manifestRecords.Count), matching download variants=$($downloadVariants.Count)."
+          $allowedDownloadHosts = @(
+            "msedge.f.tlu.dl.delivery.mp.microsoft.com",
+            "msedge.f.dl.delivery.mp.microsoft.com"
+          )
+          if ($downloadUri.Scheme -notin @("http", "https") -or $allowedDownloadHosts -notcontains $downloadUri.DnsSafeHost.ToLowerInvariant()) {
+            throw "Unexpected Microsoft WebView2 delivery URL: $($downloadUri.Scheme)://$($downloadUri.DnsSafeHost)"
+          }
+
+          # Microsoft’s legacy Win7 CDN endpoint can present a certificate that does not
+          # match the f.tlu hostname. Keep Microsoft's signed host/path/query unchanged and
+          # use its HTTP delivery endpoint. The metadata is fetched over HTTPS, then the
+          # payload is accepted only after exact manifest SHA-256, version, size and
+          # Microsoft Authenticode checks below. No TLS validation is disabled.
+          # Keep Microsoft's original CDN hostname. Normalize the URL with System.Uri
+          # so curl receives escaped URI characters, but never substitute a CDN alias.
+          $cdnBuilder = [System.UriBuilder]::new($downloadUri)
+          $cdnBuilder.Scheme = "http"
+          $cdnBuilder.Host = $downloadUri.DnsSafeHost
+          $cdnBuilder.Port = -1
+          $downloadUrl = $cdnBuilder.Uri.AbsoluteUri
+          $downloadCandidates = @($downloadUrl)
+          Write-Host "Using normalized Microsoft-generated URL on original host $($downloadUri.DnsSafeHost)."
+          Write-Host "Signed URL query keys: $((([Uri]$downloadUrl).Query.TrimStart('?').Split('&') | ForEach-Object { ($_ -split '=', 2)[0] }) -join ', ')."
+          function Get-ManifestSha256Candidates {
+            param([object]$Value)
+            $found = New-Object 'System.Collections.Generic.List[string]'
+            if ($null -eq $Value) { return @() }
+            if ($Value -is [byte[]]) {
+              if ($Value.Length -eq 32) { $found.Add([BitConverter]::ToString($Value).Replace('-', '').ToLowerInvariant()) }
+              return @($found.ToArray() | Select-Object -Unique)
+            }
+            if ($Value -is [string]) {
+              $text = $Value.Trim().Trim('"').Trim("'")
+              $text = $text -replace '^(?i:sha-?256\s*[:=]\s*|0x)', ''
+              $compact = $text -replace '\s', ''
+              if ($compact -match '^[0-9a-fA-F]{64}$') { $found.Add($compact.ToLowerInvariant()) }
+              foreach ($hexMatch in [regex]::Matches($compact, '(?i)[0-9a-f]{64}')) { $found.Add($hexMatch.Value.ToLowerInvariant()) }
+              $base64Values = @()
+              if ($compact.Length -gt 44 -and ($compact.Length % 44 -eq 0)) {
+                # Some manifest responses serialize a packed list of 44-char SHA-256 Base64 values.
+                for ($offset = 0; $offset -lt $compact.Length; $offset += 44) { $base64Values += $compact.Substring($offset, 44) }
+              } else {
+                foreach ($b64Match in [regex]::Matches($compact, '(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{43}={0,2}(?![A-Za-z0-9+/_=-])')) { $base64Values += $b64Match.Value }
+              }
+              if ($base64Values.Count -eq 0 -and $compact.Length -le 64) { $base64Values += $compact }
+              foreach ($candidate in $base64Values) {
+                $normalized = $candidate.Replace('-', '+').Replace('_', '/')
+                switch ($normalized.Length % 4) {
+                  0 { }
+                  2 { $normalized += '==' }
+                  3 { $normalized += '=' }
+                  default { continue }
+                }
+                try { $bytes = [Convert]::FromBase64String($normalized) } catch { continue }
+                if ($bytes.Length -eq 32) { $found.Add([BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()) }
+              }
+              return @($found.ToArray() | Select-Object -Unique)
+            }
+            if ($Value -is [System.Collections.IDictionary]) {
+              foreach ($item in $Value.Values) { foreach ($candidate in (Get-ManifestSha256Candidates -Value $item)) { $found.Add($candidate) } }
+              return @($found.ToArray() | Select-Object -Unique)
+            }
+            if ($Value -is [System.Collections.IEnumerable]) {
+              foreach ($item in $Value) { foreach ($candidate in (Get-ManifestSha256Candidates -Value $item)) { $found.Add($candidate) } }
+              return @($found.ToArray() | Select-Object -Unique)
+            }
+            foreach ($property in $Value.PSObject.Properties) { foreach ($candidate in (Get-ManifestSha256Candidates -Value $property.Value)) { $found.Add($candidate) } }
+            return @($found.ToArray() | Select-Object -Unique)
+          }
+          $hashValue = $selectedVariant.Sha256
+          $expectedHashes = @(Get-ManifestSha256Candidates -Value $hashValue | Select-Object -Unique)
+          if ($expectedHashes.Count -eq 0) {
+            $hashType = if ($null -eq $hashValue) { 'null' } else { $hashValue.GetType().FullName }
+            $hashLength = if ($hashValue -is [string]) { $hashValue.Length } else { -1 }
+            throw "Microsoft manifest SHA-256 contained no usable 32-byte digest (type=$hashType, length=$hashLength)."
+          }
+          $hashType = if ($null -eq $hashValue) { 'null' } else { $hashValue.GetType().FullName }
+          $hashLength = if ($hashValue -is [string]) { $hashValue.Length } else { -1 }
+          Write-Host "Microsoft manifest SHA-256 parsed: candidates=$($expectedHashes.Count), sourceType=$hashType, sourceLength=$hashLength."
+
+          $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+          if (-not $curl) { throw "curl.exe is required to download the Windows 7 WebView2 runtime securely." }
+          $downloadSucceeded = $false
+          $lastDownloadError = "No Microsoft CDN endpoint returned the expected payload."
+          $lastCandidate = $null
+          foreach ($candidate in ($downloadCandidates | Select-Object -Unique)) {
+            $candidateUri = [Uri][string]$candidate
+            if ($lastCandidate -ne $candidate) {
+              Remove-Item -LiteralPath $webview -Force -ErrorAction SilentlyContinue
+              $lastCandidate = $candidate
+            }
+            for ($attempt = 1; $attempt -le 4; $attempt++) {
+              $existingBytes = if (Test-Path -LiteralPath $webview -PathType Leaf) { (Get-Item -LiteralPath $webview).Length } else { 0 }
+              Write-Host "Downloading $expectedFileId from Microsoft's original host $($candidateUri.DnsSafeHost), attempt $attempt, resume offset $existingBytes."
+              $curlOutput = & $curl.Source --location --fail --silent --show-error --globoff --proto "=http" --proto-redir "=http" --user-agent "Microsoft Edge Update/1.3.195.43;winhttp" --header "Accept: */*" --header "Accept-Encoding: identity" --header "Cache-Control: no-cache" --header "Pragma: no-cache" --header "Connection: Keep-Alive" --write-out "`nBAKRY_FINAL_URL=%{url_effective}" --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 900 --connect-timeout 30 --max-time 600 --continue-at - --output $webview $candidate
+              $curlExitCode = $LASTEXITCODE
+              if ($curlExitCode -eq 0 -and (Test-Path -LiteralPath $webview -PathType Leaf)) {
+                $finalUrlLine = [regex]::Match(($curlOutput -join "`n"), 'BAKRY_FINAL_URL=(\S+)')
+                if (-not $finalUrlLine.Success) { throw "Microsoft CDN download did not report its final URL." }
+                $finalUri = [Uri]$finalUrlLine.Groups[1].Value
+                if ($finalUri.Scheme -ne "http" -or $allowedDownloadHosts -notcontains $finalUri.DnsSafeHost.ToLowerInvariant()) {
+                  throw "Microsoft CDN redirected to an unapproved delivery endpoint: $($finalUri.Scheme)://$($finalUri.DnsSafeHost)"
+                }
+                Write-Host "Microsoft CDN transfer completed from approved host $($finalUri.DnsSafeHost); cryptographic verification follows."
+                $candidateFile = Get-Item -LiteralPath $webview
+                Write-Host "Downloaded WebView2 payload size: $($candidateFile.Length) bytes; manifest candidates: $($expectedSizes -join ', ')."
+                if ($expectedSizes.Contains([int64]$candidateFile.Length)) {
+                  $candidateHash = (Get-FileHash -LiteralPath $webview -Algorithm SHA256).Hash.ToLowerInvariant()
+                  if ($expectedHashes -contains $candidateHash) {
+                    $downloadSucceeded = $true
+                    break
+                  }
+                  throw "Downloaded payload SHA-256 did not match any digest in Microsoft's manifest."
+                }
+                $lastDownloadError = "Incomplete download from $($candidateUri.DnsSafeHost): expected one of [$($expectedSizes -join ', ')], received $($candidateFile.Length) bytes."
+              } else {
+                $partialBytes = if (Test-Path -LiteralPath $webview -PathType Leaf) { (Get-Item -LiteralPath $webview).Length } else { 0 }
+                $lastDownloadError = "curl.exe exited with code $curlExitCode from $($candidateUri.DnsSafeHost); partialBytes=$partialBytes."
+              }
+              if ($attempt -lt 4) {
+                Write-Warning "$lastDownloadError Retrying with HTTP range resume where supported."
+                Start-Sleep -Seconds 2
+              }
+            }
+            if ($downloadSucceeded) { break }
+            Write-Warning "Microsoft original CDN URL failed after resumable retries: $lastDownloadError"
+          }
+          if (-not $downloadSucceeded) { throw "Unable to obtain a verified Windows 7 WebView2 109 installer. $lastDownloadError" }
+          Invoke-WebRequest -UseBasicParsing -MaximumRedirection 15 -Uri "https://go.microsoft.com/fwlink/?LinkId=2088631" -OutFile $dotnet
+          $webviewFile = Get-Item -LiteralPath $webview
+          if (-not $expectedSizes.Contains([int64]$webviewFile.Length)) {
+            throw "WebView2 installer size mismatch. Expected one of [$($expectedSizes -join ', ')], received $($webviewFile.Length)."
+          }
+          $actualHash = (Get-FileHash -LiteralPath $webview -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expectedHashes -notcontains $actualHash) { throw "WebView2 installer SHA-256 does not match any digest in Microsoft's manifest." }
+          $webviewVersion = $webviewFile.VersionInfo.ProductVersion
+          if ($webviewVersion -notmatch '^109\.0\.1518\.140') {
+            throw "Expected WebView2 installer version 109.0.1518.140, got '$webviewVersion'."
+          }
+          foreach ($installer in @($webview, $dotnet)) {
+            $file = Get-Item -LiteralPath $installer
+            if ($file.Length -lt 50MB) { throw "Offline prerequisite is unexpectedly small: $($file.Name) ($($file.Length) bytes)." }
+            $signature = Get-AuthenticodeSignature -FilePath $installer
+            if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notlike "*Microsoft Corporation*") {
+              throw "The Microsoft prerequisite did not pass Authenticode verification: $($file.Name)"
+            }
+            Write-Host "Verified Microsoft prerequisite: $($file.Name) ($($file.Length) bytes); $($signature.SignerCertificate.Subject)"
+          }
+          Write-Host "Verified WebView2 109 installer: $webviewVersion; SHA-256 $actualHash"
+
+      - name: Build offline Windows 7 Setup.exe
+        shell: pwsh
+        run: |
+          # Install the runner's available stable Inno Setup package. Do not pin
+          # to a Chocolatey version that is not present in the package feed.
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Chocolatey failed to install Inno Setup (exit code $LASTEXITCODE)." }
+          $compilerCandidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 7/ISCC.exe"),
+            (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"),
+            (Join-Path $env:ProgramFiles "Inno Setup 7/ISCC.exe"),
+            (Join-Path $env:ProgramFiles "Inno Setup 6/ISCC.exe")
+          )
+          $compiler = $compilerCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $compiler) { throw "Inno Setup compiler not found. Checked: $($compilerCandidates -join '; ')" }
+          $distDir = "dist/BakryERP-Windows7"
+          if (-not (Test-Path -LiteralPath $distDir -PathType Container)) { throw "Windows 7 PyInstaller output directory is missing: $distDir" }
+          if (-not (Test-Path -LiteralPath "$distDir/BakryERP.exe" -PathType Leaf)) { throw "Windows 7 executable is missing from $distDir" }
+          & $compiler /DTargetArch=${{ matrix.arch }} /DTargetOS=win7 "setup/BakryERP.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
+          $setup = "setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.exe"
+          if (-not (Test-Path -LiteralPath $setup) -or (Get-Item $setup).Length -lt 1000000) { throw "The Windows 7 offline Setup.exe was not produced correctly." }
+          $installerName = Split-Path -Leaf $setup
+          $installerHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$installerHash  $installerName" | Set-Content -LiteralPath "$setup.sha256" -Encoding ascii
+
+      - name: Verify and package Windows 7 application
+        shell: pwsh
+        run: |
+          $exe = "dist/BakryERP-Windows7/BakryERP.exe"
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Windows 7 executable was not produced: $exe"
+          }
+          $file = Get-Item -LiteralPath $exe
+          if ($file.Length -lt 100000) {
+            throw "Windows 7 executable is unexpectedly small ($($file.Length) bytes)."
+          }
+          $zip = "BakryERP-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.zip"
+          Compress-Archive -Path "dist/BakryERP-Windows7" -DestinationPath $zip -Force
+          Get-FileHash $zip -Algorithm SHA256 | Format-List
+          Get-FileHash "setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.exe" -Algorithm SHA256 | Format-List
+
+      - name: Upload Windows 7 package
+        # Release builds upload the installer directly to GitHub Releases.
+        # Keep Actions artifacts disabled unless explicitly enabled for a debug run.
+        if: github.event_name == 'push' || (vars.BAKRY_KEEP_DEBUG_ARTIFACTS == 'true' && inputs.keep_artifact == true && inputs.release_tag == '')
+        uses: actions/upload-artifact@v4
+        with:
+          name: BakryERP-Windows7-${{ matrix.arch }}-V9.4.23-R6.7
+          path: |
+            BakryERP-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.zip
+            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.exe
+            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.exe.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Publish verified Windows 7 installer to GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.4.23-R6.7-HF67' }}
+          files: |
+            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.exe
+            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.exe.sha256
+            BakryERP-Windows7-${{ matrix.arch }}-V9.4.23-R6.7.zip
+          overwrite_files: true
