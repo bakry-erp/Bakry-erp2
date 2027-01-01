@@ -154,6 +154,8 @@ App.Products = {
                 if (field) field.value = code;
             });
 
+            const catalogSelect = document.getElementById('mobile-model-catalog-select');
+            if (catalogSelect) catalogSelect.value = '';
             const supplierSelect = document.getElementById('prod-supplier-id');
             if (supplierSelect) {
                 supplierSelect.replaceChildren(new Option('-- اختر المورد (اختياري) --', ''));
@@ -185,7 +187,13 @@ App.Products = {
             });
             window.BakryBusinessProfile?.ensureProductFields?.();
             const category = document.getElementById('prod-business-category');
-            if (category && product.businessCategory) category.value = product.businessCategory;
+            if (category && product.businessCategory) {
+                category.value = product.businessCategory;
+                category.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            const catalogSelect = document.getElementById('mobile-model-catalog-select');
+            const catalogMatch = window.BakryMobileModelCatalog?.match?.(product.manufacturer, product.modelName || product.brand);
+            if (catalogSelect) catalogSelect.value = catalogMatch?.id || '';
             ['manufacturer','modelName','storage','ram','screenSize','os'].forEach(key => {
                 const fieldId = ({manufacturer:'prod-manufacturer',modelName:'prod-model-name',storage:'prod-storage',ram:'prod-ram',screenSize:'prod-screen-size',os:'prod-os'})[key];
                 const field = document.getElementById(fieldId);
@@ -547,9 +555,23 @@ App.Products = {
             const businessCategory = String(product.businessCategory || product.category || profile?.current?.activities?.[0] || '').toLowerCase();
             const mobileActivity = businessCategory === 'mobiles' && !motorcycle;
             if (mobileActivity) {
-                if (!imei1 || !/^\d{15}$/.test(imei1)) { alert('يرجى إدخال IMEI 1 صحيحًا ومكونًا من 15 رقمًا.'); return; }
-                if (imei2 && !/^\d{15}$/.test(imei2)) { alert('IMEI 2 يجب أن يتكون من 15 رقمًا أو يُترك فارغًا.'); return; }
-                if (imei2 && imei1 === imei2) { alert('لا يمكن تكرار IMEI 1 وIMEI 2 في نفس الجهاز.'); return; }
+                if (!serialNumber) { alert('الرقم التسلسلي Serial Number مطلوب لكل جهاز هاتف.'); return; }
+                const validImei = value => {
+                    if (!/^\d{15}$/.test(value)) return false;
+                    let sum = 0;
+                    for (let index = value.length - 1, parity = 0; index >= 0; index--, parity++) {
+                        let digit = Number(value[index]);
+                        if (parity % 2 === 1) {
+                            digit *= 2;
+                            if (digit > 9) digit -= 9;
+                        }
+                        sum += digit;
+                    }
+                    return sum % 10 === 0;
+                };
+                if (!validImei(imei1)) { alert('يرجى إدخال IMEI 1 صحيحًا من 15 رقمًا مع اجتياز فحص التحقق.'); return; }
+                if (imei2 && !validImei(imei2)) { alert('IMEI 2 غير صحيح؛ أدخل 15 رقمًا صالحًا أو اتركه فارغًا.'); return; }
+                if (imei2 && imei1 === imei2) { alert('لا يمكن تكرار IMEI 1 وIMEI 2.'); return; }
             }
             const productType = motorcycle ? (product.type || '') : '';
             const type = motorcycle ? (document.getElementById('unit-type')?.value || productType) : '';
