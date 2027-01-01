@@ -468,8 +468,9 @@ class NativeSQLiteEngine:
                 if table == "bakry_sqlite_index_registry":
                     conn.execute(
                         "DELETE FROM bakry_sqlite_index_registry WHERE store_name='traffic' "
-                        "OR (store_name='units' AND index_name IN ('byChassis','byMotor')) "
-                        "OR (store_name='outgoing_records' AND index_name IN ('byChassis','byMotor'))"
+                        "OR sql_index_name IN ('idx_units_chassis_key','idx_units_motor_key','idx_outgoing_chassis','idx_outgoing_motor') "
+                        "OR (store_name='units' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key'))) "
+                        "OR (store_name='outgoing_records' AND (index_name IN ('byChassis','byMotor') OR sql_column IN ('chassis_key','motor_key')))"
                     )
                 elif table == "bakry_sqlite_field_registry":
                     conn.execute(
