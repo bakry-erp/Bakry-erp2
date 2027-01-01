@@ -38,7 +38,9 @@
     const configured = source.configured === true;
     // Keep the original motorcycle database as its own activity profile. This
     // preserves historical records and lets the user return to them later.
-    const useLegacyDatabase = activities.length === 1 && activities[0] === 'motorcycles';
+    const useLegacyDatabase = activities.length === 1
+      && activities[0] === 'motorcycles'
+      && saleMode === 'installment';
     return Object.freeze({
       id,
       activities: Object.freeze(activities),
