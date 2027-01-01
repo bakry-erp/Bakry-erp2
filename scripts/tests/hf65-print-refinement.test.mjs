@@ -44,9 +44,9 @@ test('HF66 print surfaces use white A4 paper across all application themes', () 
 test('HF66 entry point and offline manifest load the isolated print stylesheet', () => {
   const html = read('index.html');
   const manifest = JSON.parse(read('release.json'));
-  assert.ok(html.includes('css/hf65-print-refinement.css?v=9.4.23-r67-hf67'));
+  assert.ok(html.includes('css/hf65-print-refinement.css?v=9.5.0-r68-hf68'));
   assert.ok(manifest.assets.resources.some(row =>
-    row.url === './css/hf65-print-refinement.css?v=9.4.23-r67-hf67' && row.required === true
+    row.url === './css/hf65-print-refinement.css?v=9.5.0-r68-hf68' && row.required === true
   ));
   assert.equal(manifest.assets.resourceCount, manifest.assets.resources.length);
 });
