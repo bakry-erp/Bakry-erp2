@@ -2216,8 +2216,11 @@ App.Sales = {
             if (!sale) return;
 
             const cust = allCustomers.find(c => c.id === sale.customerId);
-            const unit = allUnits.find(u => u.id === sale.unitId);
-            const prod = unit ? allProducts.find(p => p.id === unit.productId) : null;
+            const unit = allUnits.find(u => Number(u.id) === Number(sale.unitId));
+            const productId = Number(sale.productId || unit?.productId || 0);
+            const prod = (productId ? allProducts.find(p => Number(p.id) === productId) : null)
+                || (unit ? allProducts.find(p => Number(p.id) === Number(unit.productId)) : null)
+                || (productId ? await MotoDB.getById('products', productId) : null);
             const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || "").trim().toLowerCase();
             const isMotorcycleSale = saleCategory === "motorcycles" || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
             const isMobileSale = saleCategory === "mobiles";
@@ -2235,8 +2238,8 @@ App.Sales = {
                 </table>` : `
                 <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات المنتج المباع</div>
                 <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
-                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">كود المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الرقم التسلسلي</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
-                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.code || sale.productCode || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
+                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">كود المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الرقم التسلسلي</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الكمية</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
+                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || prod?.productName || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.code || sale.productCode || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${Math.max(1, Number(sale.quantity || 1))}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
                 </table>`;
             const invoiceBranchName = await (window.BakryBranchIdentity?.resolveName(sale.branchUuid, sale.invoiceBranch, sale.branch)
                 || Promise.resolve(sale.invoiceBranch || sale.branch || 'الفرع الرئيسي'));
