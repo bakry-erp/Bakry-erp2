@@ -69,8 +69,9 @@ App.Products = {
                 const units = allUnits.filter(unit => Number(unit.productId) === Number(product.id)
                     && (!localBranch || unit.branch === localBranch));
                 const availableUnits = units.filter(unit => unit.status === 'متاح').length;
-                const available = motorcycle || mobileProduct ? availableUnits : Math.max(0, Number(product.stockQuantity || 0));
-                const totalStock = motorcycle || mobileProduct ? units.length : Math.max(0, Number(product.stockQuantity || 0));
+                const usesPhysicalUnits = motorcycle || mobileProduct || units.length > 0;
+                const available = usesPhysicalUnits ? availableUnits : Math.max(0, Number(product.stockQuantity || 0));
+                const totalStock = usesPhysicalUnits ? units.length : Math.max(0, Number(product.stockQuantity || 0));
                 const name = motorcycle
                     ? (product.brand || '—')
                     : (mobileProduct ? (product.modelName || product.brand || '—') : (product.brand || product.productName || '—'));
