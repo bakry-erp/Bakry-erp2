@@ -1049,7 +1049,7 @@ App.Sales = {
                     const productCategory = String(preProduct?.businessCategory || preProduct?.category || '').trim().toLowerCase();
                     const quantity = Math.floor(Number(document.getElementById('sale-stock-quantity')?.value || 0));
                     const stock = Math.floor(Number(preProduct?.stockQuantity || 0));
-                    if (!preProduct || !['mobiles', 'motorcycles'].includes(productCategory) === false) {
+                    if (!preProduct || ['mobiles', 'motorcycles'].includes(productCategory)) {
                         rejectBeforeSave('اختيار المنتج الكمي غير صالح لهذا النشاط.'); return;
                     }
                     if (!Number.isSafeInteger(quantity) || quantity <= 0) { rejectBeforeSave('أدخل كمية صحيحة أكبر من صفر.'); return; }
@@ -1279,7 +1279,14 @@ App.Sales = {
 
 
                 const type = document.querySelector('input[name="sale_type"]:checked').value;
+                const isQuantitySale = this.unitMode === 'quantity';
+                const saleQuantity = isQuantitySale
+                    ? Math.floor(Number(document.getElementById('sale-stock-quantity')?.value || 0))
+                    : 1;
                 const salePrice = Number(document.getElementById('sale-price-input').value) || 0;
+                if (isQuantitySale && (!Number.isSafeInteger(saleQuantity) || saleQuantity <= 0)) {
+                    throw new Error('كمية البيع غير صالحة؛ أوقفنا تسجيل العقد قبل أي كتابة.');
+                }
 
                 if (salePrice <= 0) {
                     alert("سعر البيع المسجل للفاتورة غير صحيح.");
@@ -1429,9 +1436,17 @@ App.Sales = {
 
                     this.selectedUnitId = newUnitId;
                     this.selectedProductId = finalProductId;
+                } else if (this.unitMode === 'quantity') {
+                    const product = allProducts.find(p => Number(p.id) === Number(this.selectedProductId));
+                    if (!product) throw new Error('المنتج الكمي غير موجود في كتالوج النشاط.');
+                    const productCategory = String(product.businessCategory || product.category || '').trim().toLowerCase();
+                    if (['mobiles', 'motorcycles'].includes(productCategory)) throw new Error('الهواتف والمركبات تُباع كوحدات فردية ولا يمكن بيعها برصيد كمي.');
+                    if (Math.floor(Number(product.stockQuantity) || 0) < saleQuantity) throw new Error('الرصيد الكمي لم يعد كافيًا لإتمام البيع.');
+                    this.selectedUnitId = null;
+                    originalPrice = Number(product.price || 0) * saleQuantity;
                 } else {
                     if (!this.selectedUnitId) {
-                        alert("يرجى تحديد الدراجة البخارية المراد بيعها واختيار الشاسيه المتاح بالفرع، أو التبديل إلى (كتابة بيانات مكنة وشاسيه جديد مباشرة).");
+                        alert("يرجى تحديد الوحدة المتاحة من المخزون أو تغيير المنتج المختار.");
                         if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml; }
                         this.isSubmitting = false;
                         return;
@@ -1450,8 +1465,14 @@ App.Sales = {
                     _cloudRevision: 0,
                     invoiceNo: await MotoDB.generateNextInvoiceNo(),
                     customerId: finalCustomerId,
-                    unitId: this.selectedUnitId,
+                    unitId: isQuantitySale ? null : this.selectedUnitId,
+                    productId: Number(this.selectedProductId) || null,
+                    quantity: saleQuantity,
                     unitCreatedFromSale: this.unitMode === 'direct',
+                    productName: (() => {
+                      const row = allProducts.find(product => Number(product.id) === Number(this.selectedProductId));
+                      return row?.modelName || row?.brand || row?.productName || 'منتج';
+                    })(),
                     businessCategory: (allProducts.find(product => Number(product.id) === Number(this.selectedProductId))?.businessCategory
                       || allProducts.find(product => Number(product.id) === Number(this.selectedProductId))?.category
                       || allUnits.find(row => Number(row.id) === Number(this.selectedUnitId))?.businessCategory
@@ -1461,6 +1482,7 @@ App.Sales = {
                     branchUuid: window.BakryBranchIdentity?.uuidForName(branch) || null,
                     originalPrice: originalPrice,
                     salePrice: salePrice,
+                    unitPrice: isQuantitySale ? Number(salePrice / saleQuantity) : salePrice,
                     saleDate: dateStr,
                     notes: document.getElementById('sale-general-notes').value.trim(),
                 };
@@ -1566,12 +1588,12 @@ App.Sales = {
 
                 // Prepare the invoice, stock transition, receipts and schedule in memory,
                 // then commit all affected SQLite stores atomically as one user operation.
-                const unit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
-                if (!unit) throw new Error('تعذر العثور على الوحدة المختارة قبل حفظ الفاتورة.');
-                const unitToSave = this.unitMode !== 'direct'
+                const unit = isQuantitySale ? null : allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
+                if (!isQuantitySale && !unit) throw new Error('تعذر العثور على الوحدة المختارة قبل حفظ الفاتورة.');
+                const unitToSave = unit && this.unitMode !== 'direct'
                     ? { ...unit, status: 'مباع', soldPrice: salePrice, soldDate: dateStr, soldInvoiceNo: invoiceObj.invoiceNo }
                     : unit;
-                if (this.unitMode !== 'direct') stageInvoiceRecord('units', unitToSave, 'put');
+                if (unit && this.unitMode !== 'direct') stageInvoiceRecord('units', unitToSave, 'put');
                 if (!cust) cust = allCustomers.find(c => Number(c.id) === Number(finalCustomerId));
                 const prod = allProducts.find(p => Number(p.id) === Number(this.selectedProductId));
                 const amountReceived = type === 'cash' ? salePrice : Number(invoiceObj.downpayment || 0);
@@ -1591,9 +1613,11 @@ App.Sales = {
                     if (scheduleTotal !== plannedBalance) throw new Error('مجموع جدول الأقساط لا يطابق رصيد العقد المحسوب؛ راجع الجدول قبل الحفظ.');
                 }
                 const txCustName = cust ? cust.name : 'المشتري';
-                const unitIdentity = isMotorcycleActivity
-                    ? `شاسيه: ${unit.chassis || '-'} — موتور: ${unit.motor || '-'}`
-                    : [prod?.modelName || prod?.brand || 'منتج', unit.serialNumber, unit.imei1, unit.imei2].filter(Boolean).join(' — ');
+                const unitIdentity = isQuantitySale
+                    ? `كمية: ${saleQuantity}`
+                    : (isMotorcycleActivity
+                        ? `شاسيه: ${unit?.chassis || '-'} — موتور: ${unit?.motor || '-'}`
+                        : [prod?.modelName || prod?.brand || 'منتج', unit?.serialNumber, unit?.imei1, unit?.imei2].filter(Boolean).join(' — '));
                 const txDesc = `فاتورة بيع ${type === 'cash' ? 'كاش' : 'قسط'} رقم (${invoiceObj.invoiceNo}) للعميل (${txCustName}) - فرع (${branch}) - ${unitIdentity}`;
                 const nowTime = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
 
@@ -1620,12 +1644,27 @@ App.Sales = {
                     installmentRows.forEach(row => stageInvoiceRecord('installments', row));
                 }
 
-                await MotoDB.commitBusinessBundle(pendingInvoiceWrites, {
-                    details: `تسجيل فاتورة البيع ${invoiceObj.invoiceNo} وربط العميل والمخزون والخزينة والأقساط داخل معاملة SQLite واحدة.`
-                });
+                if (isQuantitySale) {
+                    const saleWrite = pendingInvoiceWrites.find(write => write.store === 'sales' && Number(write.value?.id) === Number(saleId));
+                    const transactionWrite = pendingInvoiceWrites.find(write => write.store === 'transactions' && Number(write.value?.saleId) === Number(saleId));
+                    const extraWrites = pendingInvoiceWrites.filter(write => write !== saleWrite && write !== transactionWrite);
+                    if (!saleWrite) throw new Error('لم يتم تجهيز سجل فاتورة الكمية؛ لم يتم خصم المخزون.');
+                    await MotoDB.commitQuantitySale({
+                        productId: Number(this.selectedProductId),
+                        quantity: saleQuantity,
+                        sale: saleWrite.value,
+                        transaction: transactionWrite?.value || null,
+                        extraWrites,
+                        details: `تسجيل عقد/فاتورة كمية ${saleQuantity} للمنتج ${this.selectedProductId} مع خصم الرصيد وربط الخزينة والأقساط ذريًا.`
+                    });
+                } else {
+                    await MotoDB.commitBusinessBundle(pendingInvoiceWrites, {
+                        details: `تسجيل فاتورة البيع ${invoiceObj.invoiceNo} وربط العميل والمخزون والخزينة والأقساط داخل معاملة SQLite واحدة.`
+                    });
+                }
                 invoiceBundleCommitted = true;
                 App.showDesktopToast?.('تم تسجيل فاتورة بيع', `${invoiceObj.invoiceNo} — ${salePrice.toLocaleString('ar-EG')} ج.م`, { kind: 'success', category: 'sales' });
-                if (this.unitMode !== 'direct') Object.assign(unit, unitToSave);
+                if (unit && unitToSave) Object.assign(unit, unitToSave);
 
                 // Activity and backup follow the committed invoice. A slow backup must
                 // not keep the cashier waiting or make a saved invoice appear to fail.
@@ -1634,8 +1673,10 @@ App.Sales = {
                 }
                 try {
                     const activityText = isMotorcycleActivity
-                        ? `بيع دراجة بخارية (${prod ? prod.brand : ''}) شاسيه (${unit.chassis || '-'})`
-                        : `بيع منتج (${prod?.modelName || prod?.brand || invoiceObj.productName || 'منتج'}) رقم (${unit.serialNumber || unit.imei1 || unit.id})`;
+                        ? `بيع دراجة بخارية (${prod ? prod.brand : ''}) شاسيه (${unit?.chassis || '-'})`
+                        : isQuantitySale
+                            ? `بيع كمية (${saleQuantity}) من المنتج (${prod?.modelName || prod?.brand || invoiceObj.productName || 'منتج'})`
+                            : `بيع منتج (${prod?.modelName || prod?.brand || invoiceObj.productName || 'منتج'}) رقم (${unit?.serialNumber || unit?.imei1 || unit?.id})`;
                     App.logActivity("تسجيل فاتورة بيع", `${activityText} للعميل (${txCustName}) بمبلغ (${salePrice.toLocaleString('ar-EG')} ج.م)`);
                 }
                 catch (activityError) { console.warn('تعذر تسجيل نشاط الفاتورة بعد حفظها:', activityError); }
