@@ -25,7 +25,7 @@ from .device_identity import get_device_fingerprint
 CLEAN_DATABASE_NAME = "bakry_erp_clean_local_v1.sqlite"
 ACTIVITY_DATABASE_NAME = re.compile(r"^bakry_erp_activity_[a-z0-9_-]{1,54}\.sqlite$", re.I)
 LICENSE_DATABASE_NAME = "bakry_local_licenses_v1.sqlite"
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 RECORD_NAME = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 FIELD_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
 COLUMN_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
@@ -292,6 +292,46 @@ class NativeSQLiteEngine:
             raise ValueError("مسار قاعدة بيانات النشاط خارج مجلد بيانات البرنامج.")
         return path
 
+    @staticmethod
+    def _profile_identity_for_database(database_name: str) -> tuple[str, list[str], str]:
+        if database_name == CLEAN_DATABASE_NAME:
+            return "legacy_motorcycles_installment", ["motorcycles"], "installment"
+        if not ACTIVITY_DATABASE_NAME.fullmatch(database_name):
+            raise ValueError("اسم قاعدة النشاط غير معتمد.")
+        stem = database_name.removeprefix("bakry_erp_activity_").removesuffix(".sqlite")
+        try:
+            activity_part, sale_mode = stem.rsplit("_", 1)
+        except ValueError as exc:
+            raise ValueError("معرّف نشاط قاعدة SQLite غير مكتمل.") from exc
+        if sale_mode not in ("cashier", "installment"):
+            raise ValueError("طريقة البيع داخل اسم قاعدة SQLite غير معتمدة.")
+        allowed = {"mobiles", "accessories", "homeware", "clothing", "gifts", "general", "motorcycles"}
+        activities = activity_part.split("_")
+        if not activities or any(item not in allowed for item in activities):
+            raise ValueError("قائمة الأنشطة داخل اسم قاعدة SQLite غير معتمدة.")
+        if activities != sorted(set(activities)) or ("motorcycles" in activities and len(activities) != 1):
+            raise ValueError("تركيبة الأنشطة داخل اسم قاعدة SQLite غير قياسية.")
+        return stem, activities, sale_mode
+
+    def _ensure_business_profile_identity(self, conn: sqlite3.Connection, database_name: str) -> dict:
+        profile_id, activities, sale_mode = self._profile_identity_for_database(database_name)
+        activities_json = json_dump(activities)
+        now = utc_now()
+        existing = conn.execute(
+            "SELECT profile_id, activities_json, sale_mode, database_name FROM bakry_business_profile WHERE id=1"
+        ).fetchone()
+        if existing:
+            stored = (str(existing["profile_id"]), str(existing["activities_json"]), str(existing["sale_mode"]), str(existing["database_name"]))
+            expected = (profile_id, activities_json, sale_mode, database_name)
+            if stored != expected:
+                raise RuntimeError("هوية قاعدة SQLite لا تطابق النشاط المختار. أوقفنا فتحها لمنع خلط بيانات الأنشطة.")
+            return {"profileId": profile_id, "activities": activities, "saleMode": sale_mode, "created": False}
+        conn.execute(
+            "INSERT INTO bakry_business_profile(id, profile_id, activities_json, sale_mode, database_name, created_at, updated_at) VALUES(1,?,?,?,?,?,?)",
+            (profile_id, activities_json, sale_mode, database_name, now, now)
+        )
+        return {"profileId": profile_id, "activities": activities, "saleMode": sale_mode, "created": True}
+
     def open_business(self, database_name: str = CLEAN_DATABASE_NAME) -> dict:
         database_name = str(database_name or CLEAN_DATABASE_NAME)
         path = self._database_path(database_name)
@@ -305,6 +345,7 @@ class NativeSQLiteEngine:
             conn = self._connect(path)
             try:
                 schema_version = self._initialize_schema(conn)
+                profile_identity = self._ensure_business_profile_identity(conn, database_name)
                 # Historical imports with intentionally unresolved legacy references are
                 # permitted only when existing FK diagnostics show violations. New writes
                 # still go through the same delete/relationship policies.
@@ -313,7 +354,9 @@ class NativeSQLiteEngine:
                     conn.execute("PRAGMA foreign_keys=OFF")
                 self.db = conn
                 self.db_name = database_name
-                return self._open_result(schema_version=schema_version, fk_warnings=len(fk))
+                result = self._open_result(schema_version=schema_version, fk_warnings=len(fk))
+                result["businessProfile"] = profile_identity
+                return result
             except Exception:
                 conn.close()
                 self.db_path = previous_path
