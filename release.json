@@ -581,12 +581,12 @@
       },
       {
         "url": "./js/modules/products.js?v=9.4.23-r67-hf67",
-        "sha256": "cd12f15d33d8178ad1760d15e70098623a6acff5626adc59cf895a3ad89bff84",
+        "sha256": "b5702367e7a472ef9854ca93a832209032a6c0b087fe8c34ce75de051fdb9f0e",
         "required": true
       },
       {
         "url": "./js/modules/sales.js?v=9.4.23-r67-hf67",
-        "sha256": "bcc2e27d4f3097a15a8a8b9ba4a6bc6a436052776de6b2d2ef9f78e2debfc8d8",
+        "sha256": "5dd3372d067a56244aa429a075b2d81e22cf19c6ecf57ea6fa23358355cbef4d",
         "required": true
       },
       {
@@ -1071,7 +1071,7 @@
       },
       {
         "url": "./js/modules/products.js",
-        "sha256": "cd12f15d33d8178ad1760d15e70098623a6acff5626adc59cf895a3ad89bff84",
+        "sha256": "b5702367e7a472ef9854ca93a832209032a6c0b087fe8c34ce75de051fdb9f0e",
         "required": true
       },
       {
