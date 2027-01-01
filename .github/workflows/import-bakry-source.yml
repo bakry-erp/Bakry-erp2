@@ -31,15 +31,15 @@ jobs:
           git -C "${SOURCE_DIR}" fetch --depth=1 origin 24c4d86e8d572c15eea8d84e32631c9213ee8df2
           git -C "${SOURCE_DIR}" checkout --detach 24c4d86e8d572c15eea8d84e32631c9213ee8df2
 
-      - name: Copy and verify the complete project
+      - name: Copy and verify the complete project except workflow files
         run: |
           SOURCE_DIR="${RUNNER_TEMP}/bakry-source"
           rsync -a --delete \
             --exclude='/.git/' \
-            --exclude='/.github/workflows/import-bakry-source.yml' \
+            --exclude='/.github/workflows/' \
             "${SOURCE_DIR}/" ./
-          SOURCE_COUNT=$(find "${SOURCE_DIR}" -type f -not -path "${SOURCE_DIR}/.git/*" | wc -l)
-          TARGET_COUNT=$(find . -type f -not -path './.git/*' -not -path './.github/workflows/import-bakry-source.yml' | wc -l)
+          SOURCE_COUNT=$(find "${SOURCE_DIR}" -type f -not -path "${SOURCE_DIR}/.git/*" -not -path "${SOURCE_DIR}/.github/workflows/*" | wc -l)
+          TARGET_COUNT=$(find . -type f -not -path './.git/*' -not -path './.github/workflows/*' | wc -l)
           echo "Source files: ${SOURCE_COUNT}; copied files: ${TARGET_COUNT}"
           test "${SOURCE_COUNT}" -eq "${TARGET_COUNT}"
 
@@ -47,7 +47,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -f .github/workflows/import-bakry-source.yml
           git add -A
           git commit -m "Import Bakry ERP source snapshot"
           git push origin HEAD:main
