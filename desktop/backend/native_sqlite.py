@@ -1027,9 +1027,35 @@ class NativeSQLiteEngine:
             if unit_id <= 0 or int(sale.get("unitId") or 0) != unit_id:
                 raise RuntimeError("قطعة المخزون المحددة لا تطابق الفاتورة؛ أوقفنا المرتجع لحماية المخزون.")
             if not db.execute("SELECT id FROM units WHERE id=?", (unit_id,)).fetchone():
-                raise RuntimeError("قطعة المخزون غير موجودة؛ أوقفنا المرتجع لحماية الشاسيه والموتور.")
+                raise RuntimeError("قطعة المخزون غير موجودة؛ أوقفنا المرتجع لحماية المخزون.")
             if db.execute("SELECT id FROM sales WHERE unit_id=? AND id<>?", (unit_id, sale_id)).fetchone():
-                raise RuntimeError("قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ لا يمكن إعادتها للمخزون بأمان.")
+                raise RuntimeError("الوحدة مرتبطة بفاتورة بيع أخرى؛ لا يمكن إعادتها للمخزون بأمان.")
+
+        product_id = plan.get("productId")
+        restocked_quantity = int(plan.get("restockedQuantity") or 0)
+        if product_id is None:
+            if restocked_quantity != 0 or sale.get("unitId") is None and NumberError:
+                raise RuntimeError("خطة استعادة كمية المنتج غير مكتملة أو غير صالحة.")
+        else:
+            try:
+                product_id = int(product_id)
+                sale_product_id = int(sale.get("productId") or 0)
+                sale_quantity = int(sale.get("quantity") or 0)
+            except (TypeError, ValueError):
+                raise RuntimeError("هوية منتج الفاتورة أو كميتها غير صالحة ضمن المرتجع.")
+            if (product_id <= 0 or sale_product_id != product_id or unit_id is not None
+                    or sale_quantity <= 0 or restocked_quantity != sale_quantity
+                    or not bool(plan.get("productStockBefore") is not None)):
+                raise RuntimeError("خطة استعادة كمية المنتج لا تطابق الفاتورة المرتجعة.")
+            product_row = db.execute("SELECT payload_json FROM products WHERE id=?", (product_id,)).fetchone()
+            current_product = json_load(product_row["payload_json"]) if product_row else None
+            try:
+                stock_before = int(current_product.get("stockQuantity")) if isinstance(current_product, dict) else -1
+                planned_stock_before = int(plan.get("productStockBefore"))
+            except (TypeError, ValueError):
+                stock_before = planned_stock_before = -1
+            if current_product is None or stock_before != planned_stock_before or stock_before < 0:
+                raise RuntimeError("تغير رصيد المنتج منذ تجهيز المرتجع؛ أعد فتح الفاتورة قبل استعادة الكمية.")
 
         expected_installments = self._normalize_financial_cascade_ids(plan.get("installmentIds"), "أقساط الفاتورة")
         expected_transactions = self._normalize_financial_cascade_ids(plan.get("transactionIds"), "حركات الفاتورة")
