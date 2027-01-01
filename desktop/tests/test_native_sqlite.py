@@ -59,6 +59,14 @@ def test_activity_profiles_use_isolated_native_sqlite_files_and_identity(tmp_pat
     assert opened["businessProfile"]["profileId"] == "accessories_mobiles_cashier"
     assert opened["businessProfile"]["activities"] == ["accessories", "mobiles"]
     assert opened["businessProfile"]["saleMode"] == "cashier"
+    assert opened["activitySchema"]["profileSpecific"] is True
+    assert opened["activitySchema"]["removedMotorcycleSchema"] is True
+    tables = {row[0] for row in engine.db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert "traffic" not in tables
+    for table_name in ("units", "outgoing_records"):
+        columns = {row["name"] for row in engine.db.execute(f'PRAGMA table_info("{table_name}")').fetchall()}
+        assert "chassis_key" not in columns
+        assert "motor_key" not in columns
     engine.dispatch("database-execute", {
         "databaseName": accessories_mobile,
         "operations": [{"store": "products", "method": "add", "value": {
