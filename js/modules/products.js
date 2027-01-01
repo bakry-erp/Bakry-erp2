@@ -88,8 +88,23 @@ App.Products = {
             document.getElementById('prod-brand').value = product.brand;
             document.getElementById('prod-type').value = product.type || '';
             document.getElementById('prod-year').value = product.year;
-            document.getElementById('prod-cc').value = product.cc;
-            document.getElementById('prod-price').value = product.price;
+            document.getElementById('prod-cc').value = product.cc || '';
+            document.getElementById('prod-price').value = product.price || '';
+            const categoryField = document.getElementById('prod-business-category');
+            if (categoryField) categoryField.value = product.businessCategory || product.category || categoryField.value;
+            ['manufacturer','modelName','storage','ram','screenSize','os'].forEach(key => {
+                const fieldId = ({manufacturer:'prod-manufacturer',modelName:'prod-model-name',storage:'prod-storage',ram:'prod-ram',screenSize:'prod-screen-size',os:'prod-os'})[key];
+                const field = document.getElementById(fieldId);
+                if (field) field.value = product[key] || '';
+            });
+            window.BakryBusinessProfile?.ensureProductFields?.();
+            const category = document.getElementById('prod-business-category');
+            if (category && product.businessCategory) category.value = product.businessCategory;
+            ['manufacturer','modelName','storage','ram','screenSize','os'].forEach(key => {
+                const fieldId = ({manufacturer:'prod-manufacturer',modelName:'prod-model-name',storage:'prod-storage',ram:'prod-ram',screenSize:'prod-screen-size',os:'prod-os'})[key];
+                const field = document.getElementById(fieldId);
+                if (field) field.value = product[key] || '';
+            });
 
             const supSelect = document.getElementById('prod-supplier-id');
             supSelect.innerHTML = '<option value="">-- اختر المورد المرتبط --</option>';
@@ -111,14 +126,29 @@ App.Products = {
             const id = document.getElementById('prod-id').value;
             const code = document.getElementById('prod-code').value;
             const brand = document.getElementById('prod-brand').value.trim();
-            const type = document.getElementById('prod-type').value;
-            const year = Number(document.getElementById('prod-year').value);
-            const cc = document.getElementById('prod-cc').value.trim();
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
+            const type = motorcycle ? (document.getElementById('prod-type')?.value || '') : '';
+            const year = motorcycle ? (Number(document.getElementById('prod-year')?.value) || null) : null;
+            const cc = motorcycle ? (document.getElementById('prod-cc')?.value.trim() || '') : '';
             const price = Number(document.getElementById('prod-price').value);
             const supplierId = Number(document.getElementById('prod-supplier-id').value) || null;
             const notes = document.getElementById('prod-notes').value.trim();
-
-            const prodObj = { code, brand, type, year, cc, price, supplierId, notes };
+            const businessCategory = document.getElementById('prod-business-category')?.value || profile?.current?.activities?.[0] || 'general';
+            const manufacturer = document.getElementById('prod-manufacturer')?.value.trim() || '';
+            const modelName = document.getElementById('prod-model-name')?.value.trim() || brand;
+            const storage = document.getElementById('prod-storage')?.value.trim() || '';
+            const ram = document.getElementById('prod-ram')?.value.trim() || '';
+            const screenSize = document.getElementById('prod-screen-size')?.value.trim() || '';
+            const os = document.getElementById('prod-os')?.value.trim() || '';
+            if (businessCategory === 'mobiles' && (!manufacturer || !modelName)) {
+                alert('يرجى إدخال الشركة المصنعة واسم موديل الهاتف.');
+                return;
+            }
+            const prodObj = {
+                code, brand, type, year, cc, price, supplierId, notes,
+                businessCategory, manufacturer, modelName, storage, ram, screenSize, os
+            };
             if (id) prodObj.id = Number(id);
 
             try {
@@ -277,9 +307,12 @@ App.Products = {
                 filtered = filtered.filter(u => {
                     const prod = allProducts.find(p => p.id === u.productId);
                     const prodBrand = prod ? prod.brand.toLowerCase() : '';
-                    return u.chassis.toLowerCase().includes(term) ||
-                           u.motor.toLowerCase().includes(term) ||
-                           u.color.toLowerCase().includes(term) ||
+                    return String(u.chassis || '').toLowerCase().includes(term) ||
+                           String(u.motor || '').toLowerCase().includes(term) ||
+                           String(u.serialNumber || '').toLowerCase().includes(term) ||
+                           String(u.imei1 || '').toLowerCase().includes(term) ||
+                           String(u.imei2 || '').toLowerCase().includes(term) ||
+                           String(u.color || '').toLowerCase().includes(term) ||
                            (u.branch && u.branch.toLowerCase().includes(term)) ||
                            prodBrand.includes(term);
                 });
@@ -289,9 +322,12 @@ App.Products = {
             const matchesSearchTerm = term ? allUnits.filter(u => {
                 const prod = allProducts.find(p => p.id === u.productId);
                 const prodBrand = prod ? prod.brand.toLowerCase() : '';
-                return u.chassis.toLowerCase().includes(term) ||
-                       u.motor.toLowerCase().includes(term) ||
-                       u.color.toLowerCase().includes(term) ||
+                return String(u.chassis || '').toLowerCase().includes(term) ||
+                       String(u.motor || '').toLowerCase().includes(term) ||
+                       String(u.serialNumber || '').toLowerCase().includes(term) ||
+                       String(u.imei1 || '').toLowerCase().includes(term) ||
+                       String(u.imei2 || '').toLowerCase().includes(term) ||
+                       String(u.color || '').toLowerCase().includes(term) ||
                        (u.branch && u.branch.toLowerCase().includes(term)) ||
                        prodBrand.includes(term);
             }) : [...allUnits];
@@ -323,7 +359,7 @@ App.Products = {
 
             pageItems.forEach(u => {
                 const prod = allProducts.find(p => p.id === u.productId);
-                const specLabel = prod ? `${prod.brand} (${prod.year}) - ${prod.cc}` : 'موديل غير معروف';
+                const specLabel = prod ? (window.BakryBusinessProfile?.isMotorcycle ? `${prod.brand} (${prod.year}) - ${prod.cc}` : (prod.modelName || prod.brand)) : 'صنف غير معروف';
                 const codeLabel = prod ? prod.code : 'P-xxxx';
                 const dateLabel = u.soldDate ? u.soldDate : 'غير مباع';
                 
@@ -336,8 +372,8 @@ App.Products = {
                 tr.innerHTML = `
                     <td><strong>${codeLabel}</strong></td>
                     <td>${specLabel}</td>
-                    <td><span class="text-cyan font-bold">${u.chassis}</span></td>
-                    <td>${u.motor}</td>
+                    <td><span class="text-cyan font-bold">${window.BakryBusinessProfile?.isMotorcycle ? (u.chassis || '-') : (u.serialNumber || u.imei1 || '-')}</span></td>
+                    <td>${window.BakryBusinessProfile?.isMotorcycle ? (u.motor || '-') : [u.imei1, u.imei2].filter(Boolean).join(' / ')}</td>
                     <td>${u.color}</td>
                     <td><span class="text-xs">${u.branch || '-'}</span></td>
                     <td><span class="text-xs text-muted">${supLabel}</span></td>
@@ -403,28 +439,43 @@ App.Products = {
             const id = document.getElementById('unit-id').value;
             const productId = Number(document.getElementById('unit-prod-id').value);
             const branch = document.getElementById('unit-branch').value;
-            const chassis = document.getElementById('unit-chassis').value.trim();
-            const motor = document.getElementById('unit-motor').value.trim();
+            const profile = window.BakryBusinessProfile;
+            const motorcycle = profile?.isMotorcycle === true;
+            const mobileActivity = profile?.hasActivity?.('mobiles') === true && !motorcycle;
+            const chassis = motorcycle ? (document.getElementById('unit-chassis')?.value.trim() || '') : '';
+            const motor = motorcycle ? (document.getElementById('unit-motor')?.value.trim() || '') : '';
             const color = document.getElementById('unit-color').value.trim();
             const cost = Number(document.getElementById('unit-cost').value);
+            const serialNumber = document.getElementById('unit-serial-number')?.value.trim() || '';
+            const imei1 = document.getElementById('unit-imei1')?.value.replace(/\s+/g, '') || '';
+            const imei2 = document.getElementById('unit-imei2')?.value.replace(/\s+/g, '') || '';
             const supplierSelect = document.getElementById('unit-supplier-id');
             const supplierId = supplierSelect ? (Number(supplierSelect.value) || null) : null;
+            if (mobileActivity) {
+                if (!imei1 || !/^\d{15}$/.test(imei1)) { alert('يرجى إدخال IMEI 1 صحيحًا ومكونًا من 15 رقمًا.'); return; }
+                if (imei2 && !/^\d{15}$/.test(imei2)) { alert('IMEI 2 يجب أن يتكون من 15 رقمًا أو يُترك فارغًا.'); return; }
+                if (imei1 === imei2 && imei2) { alert('لا يمكن تكرار IMEI 1 وIMEI 2 في نفس الجهاز.'); return; }
+            }
+            if (motorcycle && (!chassis || !motor)) { alert('رقم الشاسيه ورقم الموتور مطلوبان لهذا النشاط.'); return; }
+            const identityValues = [serialNumber, imei1, imei2].filter(Boolean).map(value => value.toLowerCase());
+            if (new Set(identityValues).size !== identityValues.length) { alert('يوجد تكرار في الأرقام التعريفية لهذا الجهاز.'); return; }
+            const duplicates = (allUnits || []).filter(unit => Number(unit.id) !== Number(id || 0) && (
+                (serialNumber && String(unit.serialNumber || '').trim().toLowerCase() === serialNumber.toLowerCase()) ||
+                (imei1 && [unit.imei1, unit.imei2].some(value => String(value || '').trim() === imei1)) ||
+                (imei2 && [unit.imei1, unit.imei2].some(value => String(value || '').trim() === imei2))
+            ));
+            if (duplicates.length) { alert('الرقم التسلسلي أو أحد أرقام IMEI مسجل بالفعل لجهاز آخر في المخزون.'); return; }
 
             const savedLocalBranch = (window.BakryTenantStorage?.get('motomax_local_branch') || null) || '';
             if (savedLocalBranch && !BRANCHES.includes(savedLocalBranch)) window.BakryTenantStorage?.remove('motomax_local_branch');
-            const productType = allProducts.find(p => Number(p.id) === productId)?.type || '';
-            const type = document.getElementById('unit-type').value || productType;
+            const product = allProducts.find(p => Number(p.id) === productId);
+            if (!product) { alert('الصنف المحدد غير موجود في كتالوج المنتجات.'); return; }
+            const productType = motorcycle ? (product.type || '') : '';
+            const type = motorcycle ? (document.getElementById('unit-type')?.value || productType) : '';
             const unitObj = {
-                productId,
-                type,
-                branch,
-                branchUuid: window.BakryBranchIdentity?.uuidForName(branch) || null,
-                chassis,
-                motor,
-                color,
-                cost,
-                supplierId,
-                status: 'متاح'
+                productId, type, businessCategory: product.businessCategory || product.category || profile?.current?.activities?.[0] || 'general',
+                branch, branchUuid: window.BakryBranchIdentity?.uuidForName(branch) || null,
+                chassis, motor, serialNumber, imei1, imei2, color, cost, supplierId, status: 'متاح'
             };
             if (id) unitObj.id = Number(id);
 
@@ -441,7 +492,7 @@ App.Products = {
                     }
                     if (window.BakryGlobalDataConsistency) { const editResult = await BakryGlobalDataConsistency.saveMaster('units', unitObj); if (editResult?.cancelled) return; }
                     else await MotoDB.update('units', unitObj);
-                    App.logActivity("تعديل شاسيه", `تعديل بيانات الشاسيه (${chassis}) للموديل (${productId})`);
+                    App.logActivity(motorcycle ? 'تعديل بيانات مركبة' : 'تعديل جهاز بالمخزون', motorcycle ? `تعديل شاسيه (${chassis}) للموديل (${productId})` : `تعديل الجهاز التسلسلي (${serialNumber || imei1 || unitObj.id})`);
                 } else {
                     const unitId = await MotoDB.add('units', unitObj);
                     
@@ -451,7 +502,9 @@ App.Products = {
                         const sup = allSuppliers.find(s => s.id === supplierId);
                         if (sup) supName = sup.name;
                     }
-                    const desc = `شراء قطعة دراجة موديل (${prod ? prod.brand : 'موتوسيكل'}) برقم شاسيه: ${chassis}${supName ? ' من المورد (' + supName + ')' : ''} لـ (${branch})`;
+                    const desc = motorcycle
+                        ? `شراء مركبة موديل (${prod ? prod.brand : ''}) برقم شاسيه: ${chassis}${supName ? ' من المورد (' + supName + ')' : ''} لـ (${branch})`
+                        : `إضافة مخزون للصنف (${prod ? (prod.modelName || prod.brand) : 'منتج'})${serialNumber ? ' — Serial: ' + serialNumber : ''}${imei1 ? ' — IMEI: ' + imei1 : ''}${supName ? ' من المورد (' + supName + ')' : ''} لـ (${branch})`;
                     
                     const txCode = await MotoDB.generateNextTxCode();
                     const now = new Date();
@@ -468,7 +521,7 @@ App.Products = {
                         user: currentRole === 'admin' ? 'Admin' : 'موظف حسابات'
                     };
                     await MotoDB.add('transactions', txObj);
-                    App.logActivity("إضافة شاسيه", `شراء شاسيه (${chassis}) للموديل (${prod ? prod.brand : 'موتوسيكل'}) لـ (${branch})`);
+                    App.logActivity(motorcycle ? 'إضافة مركبة للمخزون' : 'إضافة جهاز للمخزون', motorcycle ? `شراء شاسيه (${chassis}) للموديل (${prod ? prod.brand : 'مركبة'}) لـ (${branch})` : `إضافة (${prod ? (prod.modelName || prod.brand) : 'صنف'}) بالرقم التسلسلي (${serialNumber || imei1 || unitId}) لـ (${branch})`);
                 }
                 await App.saveAutoBackup();
 
@@ -932,10 +985,17 @@ App.Products = {
                 });
             }
 
+            window.BakryBusinessProfile?.ensureMobileUnitFields?.();
             document.getElementById('unit-type').value = unit.type || (allProducts.find(p => Number(p.id) === Number(unit.productId))?.type) || '';
-            document.getElementById('unit-chassis').value = unit.chassis;
-            document.getElementById('unit-motor').value = unit.motor;
-            document.getElementById('unit-color').value = unit.color;
+            document.getElementById('unit-chassis').value = unit.chassis || '';
+            document.getElementById('unit-motor').value = unit.motor || '';
+            document.getElementById('unit-color').value = unit.color || '';
+            const serial = document.getElementById('unit-serial-number');
+            const imeiOne = document.getElementById('unit-imei1');
+            const imeiTwo = document.getElementById('unit-imei2');
+            if (serial) serial.value = unit.serialNumber || '';
+            if (imeiOne) imeiOne.value = unit.imei1 || '';
+            if (imeiTwo) imeiTwo.value = unit.imei2 || '';
             document.getElementById('unit-cost').value = unit.cost;
 
             document.getElementById('unit-modal-title').textContent = 'تعديل قطعة شاسيه وموتور بالمخزن';
