@@ -357,7 +357,7 @@
       },
       {
         "url": "./js/data/moto-db-core.js?v=9.5.0-r68-hf68",
-        "sha256": "ffc0924f0487bde3b2dc57ef9b301fe2e13eb7f02d071afe99c76e6c87d2bfd7",
+        "sha256": "f39b63d2412ae2340c4fc7a1ce847476f572bac183e784d95dd432c48f2b279a",
         "required": true
       },
       {
@@ -627,7 +627,7 @@
       },
       {
         "url": "./js/modules/settings.js?v=9.5.0-r68-hf68",
-        "sha256": "821f3e520b72e86c9080d933ea801f12fe37046358bf8abdb01d255339909661",
+        "sha256": "f2d1b665ec2fa5943597558e925d71983fe491b01475700730e81f5710b07b65",
         "required": true
       },
       {
@@ -822,7 +822,7 @@
       },
       {
         "url": "./js/data/moto-db-core.js",
-        "sha256": "ffc0924f0487bde3b2dc57ef9b301fe2e13eb7f02d071afe99c76e6c87d2bfd7",
+        "sha256": "f39b63d2412ae2340c4fc7a1ce847476f572bac183e784d95dd432c48f2b279a",
         "required": true
       },
       {
@@ -1082,7 +1082,7 @@
       },
       {
         "url": "./js/modules/settings.js",
-        "sha256": "821f3e520b72e86c9080d933ea801f12fe37046358bf8abdb01d255339909661",
+        "sha256": "f2d1b665ec2fa5943597558e925d71983fe491b01475700730e81f5710b07b65",
         "required": true
       },
       {
@@ -1482,7 +1482,7 @@
       },
       {
         "url": "./index.html?v=9.5.0-r68-hf68",
-        "sha256": "6c856554d9af3db5905c8087a2c99d2903861b91ce03bb8a4d877568c9f5c7d6",
+        "sha256": "4b319512f78cf9377e78b38f23da97b0d41849305bc54dcef9eac3cc7f35e86d",
         "required": true
       },
       {
