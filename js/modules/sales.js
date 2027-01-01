@@ -3318,7 +3318,9 @@ App.Sales = {
   const getProduct=unit=>products().find(row=>Number(row.id)===Number(unit?.productId));
   async function purchaseIndex(){if(!purchaseLookupPromise)purchaseLookupPromise=Promise.all([MotoDB.getAll('purchase_items'),MotoDB.getAll('purchases')]).then(([items,purchases])=>({items,purchases})).catch(error=>{purchaseLookupPromise=null;throw error;});return purchaseLookupPromise;}
   async function renderVehicleDetails(unit){
-    const host=document.getElementById('sale-unit-lookup-details');if(!host||!unit)return;
+    const host=document.getElementById('sale-unit-lookup-details');
+    if(window.BakryBusinessProfile?.isMotorcycle!==true){if(host)host.innerHTML='';return;}
+    if(!host||!unit)return;
     await ensureLookupInventory();
     const product=getProduct(unit);let purchase=null;
     try{const index=await purchaseIndex();const item=index.items.find(row=>Number(row.unitId)===Number(unit.id));purchase=item?index.purchases.find(row=>Number(row.id)===Number(item.purchaseId)):null;}catch(error){console.warn('تعذر قراءة تاريخ توريد المركبة:',error);}
@@ -3373,6 +3375,7 @@ App.Sales = {
     if(wasLookupSelected){const unitSelect=document.getElementById('sale-unit-select'),productSelect=document.getElementById('sale-product-select');if(unitSelect)unitSelect.value='';if(productSelect){productSelect.value='';if(typeof App.Sales?.onProductChange==='function')App.Sales.onProductChange('');}if(typeof App.Sales?.onUnitChange==='function')App.Sales.onUnitChange('');}
   }
   function initVehicleLookup(){
+    if(window.BakryBusinessProfile?.isMotorcycle!==true)return;
     const container=document.getElementById('sale-unit-select-container');if(!container||container.dataset.hf59LookupReady==='1')return;container.dataset.hf59LookupReady='1';
     let wrapper=document.getElementById('sale-unit-lookup');
     if(!wrapper){wrapper=document.createElement('section');wrapper.className='sale-unit-lookup';wrapper.id='sale-unit-lookup';wrapper.innerHTML='<label for="sale-unit-lookup-search">بحث مباشر برقم الشاسيه أو رقم الموتور</label><input id="sale-unit-lookup-search" type="search" autocomplete="off" placeholder="اكتب رقم الشاسيه أو الموتور للبحث في المخزون…"><div id="sale-unit-lookup-results" class="sale-unit-lookup-results" role="listbox"></div><div id="sale-unit-lookup-details" class="sale-unit-lookup-details" aria-live="polite"></div>';const row=container.querySelector('.search-selection-row');container.insertBefore(wrapper,row||container.firstChild);}
