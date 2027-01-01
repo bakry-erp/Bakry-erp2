@@ -27,10 +27,19 @@
   }
 
   function currentLists() {
-    return {
-      products: Array.isArray(window.allProducts) ? window.allProducts : [],
-      units: Array.isArray(window.allUnits) ? window.allUnits : []
-    };
+    let products = [], units = [];
+    try { if (typeof allProducts !== 'undefined' && Array.isArray(allProducts)) products = allProducts; } catch (_) {}
+    try { if (typeof allUnits !== 'undefined' && Array.isArray(allUnits)) units = allUnits; } catch (_) {}
+    if (!products.length && Array.isArray(window.allProducts)) products = window.allProducts;
+    if (!units.length && Array.isArray(window.allUnits)) units = window.allUnits;
+    return { products, units };
+  }
+
+  function getBranches(units) {
+    try {
+      if (typeof BRANCHES !== 'undefined' && Array.isArray(BRANCHES) && BRANCHES.length) return BRANCHES;
+    } catch (_) {}
+    return [...new Set(units.map(unit => String(unit.branch || '').trim()).filter(Boolean))];
   }
 
   const Cashier = {
@@ -55,9 +64,7 @@
         const { products, units } = currentLists();
         const productMap = new Map(products.map(product => [Number(product.id), product]));
         const branchSelect = document.getElementById('cashier-branch-select');
-        const knownBranches = Array.isArray(window.BRANCHES) && window.BRANCHES.length
-          ? [...new Set(window.BRANCHES.map(value => String(value || '').trim()).filter(Boolean))]
-          : [...new Set(units.map(unit => String(unit.branch || '').trim()).filter(Boolean))];
+        const knownBranches = [...new Set(getBranches(units).map(value => String(value || '').trim()).filter(Boolean))];
         if (!knownBranches.length) knownBranches.push('الفرع الرئيسي');
         if (branchSelect) {
           const signature = knownBranches.join('|');
@@ -241,7 +248,7 @@
           sourceKind: 'cash-sale',
           sourceId: String(saleId),
           paymentMethod,
-          user: window.currentRole === 'admin' ? 'Admin' : 'موظف مبيعات'
+          user: (typeof currentRole !== 'undefined' && currentRole === 'admin') ? 'Admin' : 'موظف مبيعات'
         };
         await window.MotoDB.commitBusinessBundle([
           { store: 'units', method: 'put', value: unitUpdated },
