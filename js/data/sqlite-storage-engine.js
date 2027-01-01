@@ -1574,6 +1574,26 @@ function validateInvoiceReturnBundleWrites(writes, plan) {
     if (plan.unitId == null ? snapshot.unitAfter != null : Number(snapshot.unitAfter?.id) !== Number(plan.unitId)) {
       fail('قطعة المخزون في لقطة التدقيق لا تطابق الفاتورة المرتجعة.', Error);
     }
+    const productId = plan.productId == null ? null : Number(plan.productId);
+    const restockedQuantity = Number(plan.restockedQuantity || 0);
+    const productWrites = writes.filter(write => write.store === 'products' && write.method === 'put');
+    if (productId == null) {
+      if (snapshot.productBefore != null || snapshot.productAfter != null || restockedQuantity !== 0 || productWrites.length) {
+        fail('لقطة المنتج لا تطابق عملية مرتجع الفاتورة الكمية.', Error);
+      }
+    } else {
+      const before = snapshot.productBefore, after = snapshot.productAfter;
+      if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 ||
+          Number(before?.id) !== productId || Number(after?.id) !== productId ||
+          !Number.isSafeInteger(Number(before?.stockQuantity)) ||
+          Number(after?.stockQuantity) !== Number(before.stockQuantity) + restockedQuantity ||
+          productWrites.length !== 1 || Number(productWrites[0].value?.id) !== productId ||
+          Number(productWrites[0].value?.stockQuantity) !== Number(after.stockQuantity) ||
+          Number(snapshot.sale?.productId) !== productId || Number(snapshot.sale?.quantity) !== restockedQuantity ||
+          snapshot.sale?.unitId != null) {
+        fail('تحديث كمية المنتج في لقطة تدقيق المرتجع لا يطابق الفاتورة أو رصيد المخزون.', Error);
+      }
+    }
   } else if (plan.type === 'legacy-orphan-invoice-return-v1') {
     const snapshot = audit.legacyOrphanInvoiceReturnSnapshot;
     if (!snapshot || String(snapshot.returnToken || '') !== token ||
@@ -1638,6 +1658,26 @@ function validateInvoiceFullCancelBundleWrites(writes, plan) {
     if (!unitWrite || String(unitWrite.value?.status) !== 'متاح') fail('إعادة قطعة المخزون إلى الحالة متاح غير موجودة ضمن الحزمة.', Error);
     for (const field of ['chassis','chassisNumber','motor','motorNumber','productId']) {
       if (snapshot.unitBefore?.[field] !== unitWrite.value?.[field]) fail(`بيانات ${field} للدراجة لا تطابق النسخة المحفوظة قبل الإلغاء.`, Error);
+    }
+  }
+  const productId = plan.productId == null ? null : Number(plan.productId);
+  const restockedQuantity = Number(plan.restockedQuantity || 0);
+  const productWrites = writes.filter(write => write.store === 'products' && write.method === 'put');
+  if (productId == null) {
+    if (snapshot.productBefore != null || snapshot.productAfter != null || restockedQuantity !== 0 || productWrites.length) {
+      fail('لقطة المنتج لا تطابق عملية الإلغاء الكمي.', Error);
+    }
+  } else {
+    const before = snapshot.productBefore, after = snapshot.productAfter;
+    if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 ||
+        Number(before?.id) !== productId || Number(after?.id) !== productId ||
+        !Number.isSafeInteger(Number(before?.stockQuantity)) ||
+        Number(after?.stockQuantity) !== Number(before.stockQuantity) + restockedQuantity ||
+        productWrites.length !== 1 || Number(productWrites[0].value?.id) !== productId ||
+        Number(productWrites[0].value?.stockQuantity) !== Number(after.stockQuantity) ||
+        Number(snapshot.sale?.productId) !== productId || Number(snapshot.sale?.quantity) !== restockedQuantity ||
+        snapshot.sale?.unitId != null) {
+      fail('تحديث كمية المنتج في لقطة تدقيق الإلغاء الشامل لا يطابق الفاتورة أو رصيد المخزون.', Error);
     }
   }
 }
