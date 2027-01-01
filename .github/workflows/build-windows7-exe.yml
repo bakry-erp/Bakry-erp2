@@ -465,7 +465,8 @@ jobs:
           }
           $zip = "BakryERP-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.zip"
           Compress-Archive -Path "dist/BakryERP-Windows7" -DestinationPath $zip -Force
-          Get-FileHash $zip -Algorithm SHA256 | Format-List
+          $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  $zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
           Get-FileHash "setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.exe" -Algorithm SHA256 | Format-List
 
       - name: Upload Windows 7 package
@@ -477,18 +478,25 @@ jobs:
           name: BakryERP-Windows7-${{ matrix.arch }}-V9.5.0-R6.8
           path: |
             BakryERP-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.zip
+            BakryERP-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.zip.sha256
             setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.exe
             setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.exe.sha256
           if-no-files-found: error
           retention-days: 1
 
       - name: Publish verified Windows 7 installer to GitHub Release
-        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.0-R6.8-HF67' }}
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.0-R6.8-HF68' }}
+          name: "Bakry ERP 2 V9.5.0 R6.8 HF68"
+          body_path: RELEASE_NOTES_V9.5.0_R6.8_HF68.md
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
           files: |
             setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.exe
             setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.exe.sha256
             BakryERP-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.zip
+            BakryERP-Windows7-${{ matrix.arch }}-V9.5.0-R6.8.zip.sha256
           overwrite_files: true
