@@ -1034,7 +1034,9 @@ class NativeSQLiteEngine:
         product_id = plan.get("productId")
         restocked_quantity = int(plan.get("restockedQuantity") or 0)
         if product_id is None:
-            if restocked_quantity != 0 or sale.get("unitId") is None and NumberError:
+            sale_product_id = int(sale.get("productId") or 0)
+            sale_quantity = int(sale.get("quantity") or 0)
+            if restocked_quantity != 0 or (sale.get("unitId") is None and sale_product_id > 0 and sale_quantity > 0):
                 raise RuntimeError("خطة استعادة كمية المنتج غير مكتملة أو غير صالحة.")
         else:
             try:
