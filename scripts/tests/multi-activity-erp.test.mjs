@@ -89,7 +89,14 @@ test('activity profile switching requires verified external snapshot before clos
   assert.match(profile, /mirror\?\.sha256[\s\S]*backup\.sha256/);
   assert.match(profile, /mirror\?\.bytes[\s\S]*backup\?\.bytes/);
   assert.match(profile, /closeDatabase\(oldDatabaseName\)/);
+  assert.match(profile, /previousStoredProfile = localStorage\.getItem\(STORAGE_KEY\)/);
+  assert.ok(
+    profile.indexOf('localStorage.setItem(STORAGE_KEY, JSON.stringify(next))') < profile.indexOf('bridge.closeDatabase(oldDatabaseName)'),
+    'save the next profile before closing the source database'
+  );
+  assert.match(profile, /localStorage\.removeItem\(STORAGE_KEY\)/);
   assert.match(profile, /تعذر إغلاق قاعدة النشاط السابق/);
+  assert.match(profile, /showToast\(message, 'warning'\)/);
 });
 
 test('native and browser SQLite bind each activity file to an immutable profile', () => {
