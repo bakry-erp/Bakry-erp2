@@ -28,6 +28,12 @@ const runtimeScripts = [
   'js/modules/cashier.js'
 ];
 
+test('MotoDB boots the persisted activity profile database rather than a fixed legacy file', () => {
+  const core = read('js/data/moto-db-core.js');
+  assert.match(core, /dbName:\s*window\.BakryBusinessProfile\?\.databaseName\s*\|\|\s*window\.BAKRY_BOOT_DATABASE_NAME/);
+  assert.doesNotMatch(core, /dbName:\s*window\.BAKRY_BOOT_DATABASE_NAME\s*\|\|/);
+});
+
 test('multi-activity runtime JavaScript files parse successfully', () => {
   for (const relative of runtimeScripts) {
     const source = read(relative);
