@@ -28,7 +28,7 @@
   function slug(profile) {
     const categories = normalizeActivities(profile.activities).join('_');
     const mode = SALE_MODES.some(item => item.id === profile.saleMode) ? profile.saleMode : 'cashier';
-    return (categories + '_' + mode).replace(/[^a-z0-9_-]/g, '_').slice(0, 54);
+    return (categories + '_' + mode).replace(/[^a-z0-9_-]/g, '_').slice(0, 72);
   }
   function normalizeProfile(value) {
     const source = value && typeof value === 'object' ? value : {};
@@ -83,7 +83,7 @@
     hasActivity(id) { return profile.activities.includes(String(id)); },
     categoryLabel(id) { return ACTIVITY_OPTIONS.find(item => item.id === id)?.label || 'منتجات'; },
     getFormSnapshot() { return { activities: [...profile.activities], saleMode: profile.saleMode }; },
-    isBusinessDatabaseName(name) { return /^bakry_erp_activity_[a-z0-9_-]{1,54}\.sqlite$/i.test(String(name || '')); },
+    isBusinessDatabaseName(name) { return /^bakry_erp_activity_[a-z0-9_-]{1,72}\.sqlite$/i.test(String(name || '')); },
     _setText(node, value) {
       if (node && node.textContent !== String(value)) node.textContent = String(value);
     },
