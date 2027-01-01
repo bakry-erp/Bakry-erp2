@@ -237,7 +237,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     if(prior) await this._queueLocalChange(name, 'delete', prior);
     return true;
   },
-  async _returnSaleInvoiceUnlocked({ sale, installments = [], transactions = [], legacyTransactions = [], collectionNotes = [], saleGuarantors = [], linkedCases = [], linkedTraffic = [], unit = null, refundTransaction = null, refundAmount = 0, returnToken = '', returnedAt = new Date().toISOString() } = {}) {
+  async _returnSaleInvoiceUnlocked({ sale, installments = [], transactions = [], legacyTransactions = [], collectionNotes = [], saleGuarantors = [], linkedCases = [], linkedTraffic = [], unit = null, product = null, refundTransaction = null, refundAmount = 0, returnToken = '', returnedAt = new Date().toISOString() } = {}) {
     await this.ensureReady();
     this._assertUserWriteAllowed();
     if (!sale || !Number.isSafeInteger(Number(sale.id)) || Number(sale.id) <= 0) {
@@ -284,10 +284,14 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     const preparedCases = uniqueRows(linkedCases, 'القضايا المرتبطة');
     const preparedTraffic = uniqueRows(linkedTraffic, 'سجلات المرور');
     const allSales = await this.getAll('sales');
-    const relatedSales = allSales.filter(row => Number(row.unitId) === Number(preparedSale.unitId) && Number(row.id) !== preparedSale.id);
-    if (relatedSales.length) throw new Error('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
+    if (preparedSale.unitId != null) {
+      const relatedSales = allSales.filter(row => Number(row.unitId) === Number(preparedSale.unitId) && Number(row.id) !== preparedSale.id);
+      if (relatedSales.length) throw new Error('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
+    }
 
     let preparedUnit = null;
+    let preparedProduct = null;
+    let restockedQuantity = 0;
     if (unit) {
       preparedUnit = prepareRow(unit, 'قطعة المخزون');
       if (preparedSale.unitId == null || Number(preparedUnit.id) !== Number(preparedSale.unitId)) {
@@ -303,7 +307,17 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
         soldInvoiceNo: null
       };
     } else if (preparedSale.unitId != null) {
-      throw new Error('الدراجة المرتبطة بالفاتورة غير موجودة في المخزون؛ أوقفنا المرتجع حتى لا نفقد بيانات الشاسيه والموتور.');
+      throw new Error('الوحدة المرتبطة بالفاتورة غير موجودة في المخزون؛ أوقفنا المرتجع حتى لا نفقد بياناتها.');
+    } else if (Number(preparedSale.productId) > 0 && Number(preparedSale.quantity) > 0) {
+      if (!product) throw new Error('منتج الفاتورة الكمية غير موجود؛ أوقفنا المرتجع حتى لا نفقد رصيد المخزون.');
+      preparedProduct = prepareRow(product, 'منتج المخزون');
+      if (preparedProduct.id !== Number(preparedSale.productId)) throw new Error('منتج المخزون لا يطابق الفاتورة الكمية؛ أوقفنا المرتجع.');
+      restockedQuantity = Number(preparedSale.quantity);
+      const stockBefore = Number(preparedProduct.stockQuantity);
+      if (!Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 || !Number.isSafeInteger(stockBefore) || stockBefore < 0) {
+        throw new Error('بيانات كمية الفاتورة أو رصيد المنتج غير صالحة؛ أوقفنا المرتجع.');
+      }
+      preparedProduct = { ...preparedProduct, stockQuantity: stockBefore + restockedQuantity };
     }
 
     for (const row of preparedInstallments) if (Number(row.saleId) !== preparedSale.id) throw new Error('يوجد قسط لا يتبع الفاتورة المحددة؛ أوقفنا المرتجع.');
@@ -363,6 +377,9 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
         detachedTraffic,
         unitBefore: unit ? prepareRow(unit, 'قطعة المخزون قبل المرتجع') : null,
         unitAfter: preparedUnit,
+        productBefore: preparedProduct ? product : null,
+        productAfter: preparedProduct,
+        restockedQuantity,
         refundAmount: normalizedRefund,
         refundTransaction: preparedRefund,
         returnedAt
@@ -375,6 +392,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       ...detachedCases.map(row => ({ store: 'cases_records', method: 'put', value: row })),
       ...detachedTraffic.map(row => ({ store: 'traffic', method: 'put', value: row })),
       ...(preparedUnit ? [{ store: 'units', method: 'put', value: preparedUnit }] : []),
+      ...(preparedProduct ? [{ store: 'products', method: 'put', value: preparedProduct }] : []),
       { store: 'sales', method: 'delete', key: preparedSale.id }
     ];
     if (returnAudit) writes.push({ store: 'audit_logs', method: 'add', value: returnAudit });
@@ -388,6 +406,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       ...detachedCases.map(row => ({ store: 'cases_records', row, action: 'put' })),
       ...detachedTraffic.map(row => ({ store: 'traffic', row, action: 'put' })),
       ...(preparedUnit ? [{ store: 'units', row: preparedUnit, action: 'put' }] : []),
+      ...(preparedProduct ? [{ store: 'products', row: preparedProduct, action: 'put' }] : []),
       { store: 'sales', row: preparedSale, action: 'delete' }
     ];
     if (returnAudit) changes.push({ store: 'audit_logs', row: returnAudit, action: 'put' });
@@ -404,6 +423,8 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
         invoiceNo,
         customerId: Number(preparedSale.customerId),
         unitId: preparedUnit ? preparedUnit.id : null,
+        productId: preparedProduct ? preparedProduct.id : null,
+        restockedQuantity,
         installmentIds: preparedInstallments.map(row => row.id),
         transactionIds: allPreparedTransactions.map(row => row.id),
         legacyTransactionIds: preparedLegacyTransactions.map(row => row.id),
@@ -424,7 +445,7 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
     });
     this._rememberAutomaticAudit(returnAudit);
 
-    for (const name of ['sales', 'installments', 'transactions', 'collection_notes', 'sale_guarantors', 'audit_logs', 'cases_records', 'traffic', ...(preparedUnit ? ['units'] : [])]) {
+    for (const name of ['sales', 'installments', 'transactions', 'collection_notes', 'sale_guarantors', 'audit_logs', 'cases_records', 'traffic', ...(preparedUnit ? ['units'] : []), ...(preparedProduct ? ['products'] : [])]) {
       window.App?.invalidateDataSnapshot?.(name);
     }
     if (cloudQueueAvailable) Promise.resolve(window.MotoDB.getOutbox()).then(rows => {
@@ -443,6 +464,8 @@ async getById(name,id) { await this.ensureReady(); return (await this.getStorage
       deletedCollectionNotes: preparedNotes.length,
       deletedSaleGuarantors: preparedSaleGuarantors.length,
       restoredUnitId: preparedUnit?.id ?? null,
+      restockedProductId: preparedProduct?.id ?? null,
+      restockedQuantity,
       unlinkedCases: detachedCases.length,
       unlinkedTraffic: detachedTraffic.length,
       preservedCustomer: true,
