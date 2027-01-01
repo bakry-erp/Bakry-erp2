@@ -948,6 +948,18 @@ function executeSaleInvoiceFullCancel(db, plan) {
     if (!sqlOne(db, 'SELECT id FROM units WHERE id=?', [Number(plan.unitId)])) fail('قطعة المخزون غير موجودة؛ أوقفنا المرتجع لحماية الشاسيه والموتور.');
     if (sqlOne(db, 'SELECT id FROM sales WHERE unit_id=? AND id<>?', [Number(plan.unitId), saleId])) fail('قطعة المخزون مرتبطة بفاتورة بيع أخرى؛ لا يمكن إعادتها للمخزون بأمان.');
   }
+  if (plan.productId != null) {
+    const productId = Number(plan.productId), restockedQuantity = Number(plan.restockedQuantity || 0);
+    if (!Number.isSafeInteger(productId) || productId <= 0 || Number(sale.productId) !== productId ||
+        sale.unitId != null || !Number.isSafeInteger(restockedQuantity) || restockedQuantity <= 0 ||
+        Number(sale.quantity) !== restockedQuantity) fail('خطة استعادة كمية المنتج لا تطابق الفاتورة الملغاة.');
+    const product = parseRecord(sqlOne(db, 'SELECT payload_json FROM products WHERE id=?', [productId]));
+    if (!product || Number(product.stockQuantity) !== Number(plan.productStockBefore)) {
+      fail('تغير رصيد المنتج منذ فتح شاشة الإلغاء؛ أعد تحميل الفاتورة قبل استعادة الكمية.');
+    }
+  } else if (Number(plan.restockedQuantity || 0) !== 0) {
+    fail('كمية الاستعادة محددة دون منتج مخزون صالح.');
+  }
 
   const expectedInstallmentIds = normalizeCascadeIds(plan.installmentIds, 'أقساط الفاتورة');
   const expectedTransactionIds = normalizeCascadeIds(plan.transactionIds, 'حركات الفاتورة');
