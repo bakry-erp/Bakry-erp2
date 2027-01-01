@@ -1,0 +1,199 @@
+name: Bakry ERP Offline Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "tools/build_frontend_bundle.py"
+      - "tools/build_project_archive.py"
+      - "index.html"
+      - "owner.html"
+      - "sqlite-test.html"
+      - "js/**"
+      - "css/**"
+      - "database/**"
+      - "icons/**"
+      - "fonts/**"
+      - "webfonts/**"
+      - "vendor/**"
+      - "owner-app/**"
+      - "assets/**"
+      - "runtime/**"
+      - "release.json"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "owner.manifest.webmanifest"
+      - "setup/**"
+      - "scripts/**"
+      - "frontend_bundle.zip"
+      - ".github/workflows/**"
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "desktop/**"
+      - "tools/build_frontend_bundle.py"
+      - "tools/build_project_archive.py"
+      - "index.html"
+      - "owner.html"
+      - "sqlite-test.html"
+      - "js/**"
+      - "css/**"
+      - "database/**"
+      - "icons/**"
+      - "fonts/**"
+      - "webfonts/**"
+      - "vendor/**"
+      - "owner-app/**"
+      - "assets/**"
+      - "runtime/**"
+      - "release.json"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "owner.manifest.webmanifest"
+      - "setup/**"
+      - "scripts/**"
+      - "frontend_bundle.zip"
+      - ".github/workflows/**"
+  workflow_dispatch:
+    inputs:
+      keep_artifact:
+        description: "Optional debug ZIP upload; disabled by default"
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: write
+
+concurrency:
+  group: bakry-offline-validation-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  validate-modern:
+    name: Python 3.12 / Windows local regression
+    runs-on: windows-2022
+    timeout-minutes: 40
+    outputs:
+      validated_sha: ${{ steps.release_manifest.outputs.commit_sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          clean: true
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+          cache: pip
+          cache-dependency-path: desktop/requirements.txt
+      - name: Install existing Windows desktop requirements
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r desktop/requirements.txt pytest
+      - name: Check JavaScript and run Node regressions
+        shell: pwsh
+        run: |
+          Write-Host '--- Release manifest checkout diagnostic ---'
+          node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('release.json','utf8'));const p='js/modules/bakry-ai.js';const h=c.createHash('sha256').update(fs.readFileSync(p)).digest('hex');console.log('cwd='+process.cwd());console.log('release.json='+require('path').resolve('release.json'));console.log('manifest='+JSON.stringify(m.assets.resources.filter(x=>x.url.split('?')[0]==='./'+p)));console.log('rawFileSha256='+h);console.log('gitHead='+require('child_process').execSync('git rev-parse HEAD').toString().trim());"
+          node --check js/core/collection-ledger-utils.js
+          node --check js/data/customer-installment-status.js
+          node --check js/data/moto-db-records.js
+          node --check js/modules/accounting.js
+          node --check js/modules/customers.js
+          node --check js/modules/dashboard.js
+          node --check js/modules/fully-paid-customers.js
+          node --check js/modules/hf9-features.js
+          node --check js/modules/live-metrics.js
+          node --check js/modules/sales.js
+          node --check js/modules/treasury-reconciliation.js
+          node --check js/modules/reports.js
+          node --check js/data/sqlite-page-repository-bindings.js
+          $testFiles = Get-ChildItem -Path scripts/tests -Filter '*.test.mjs' -File | Select-Object -ExpandProperty FullName
+          if (-not $testFiles) { throw "No Node regression test files were found." }
+          node --test $testFiles
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate offline resource hashes without modifying the branch
+        id: release_manifest
+        shell: pwsh
+        run: |
+          node scripts/release/prepare-release-manifest.mjs --check
+          if ($LASTEXITCODE -ne 0) { throw "Offline resource hashes are stale. Update release.json in the source commit; CI will not push commits to the PR branch." }
+          $commitSha = git rev-parse HEAD
+          "commit_sha=$commitSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Build offline frontend resource bundle
+        shell: pwsh
+        run: python tools/build_frontend_bundle.py
+      - name: Run existing native SQLite and desktop regressions
+        shell: pwsh
+        run: python -m pytest desktop/tests -q
+
+  validate-windows7:
+    name: Python 3.8 / Windows 7 compatibility
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          clean: true
+          fetch-depth: 1
+      - name: Set up Python 3.8.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.8.10"
+          architecture: "x64"
+          cache: pip
+          cache-dependency-path: desktop/requirements-windows7.txt
+      - name: Install pinned legacy Windows requirements
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r desktop/requirements-windows7.txt pytest
+      - name: Verify Python 3.8 syntax and run legacy regression suite
+        shell: pwsh
+        run: |
+          python -m compileall -q desktop
+          python -m pytest desktop/tests -q
+
+  package-source:
+    name: Create complete source ZIP
+    needs: [validate-modern, validate-windows7]
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout validated commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate-modern.outputs.validated_sha }}
+          clean: true
+          fetch-depth: 1
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+      - name: Build offline frontend bundle
+        shell: pwsh
+        run: python tools/build_frontend_bundle.py
+      - name: Package complete tracked project and offline bundle
+        shell: pwsh
+        run: python tools/build_project_archive.py --output BakryERP-V9.4.23-R6.7-Full-Project.zip
+      - name: Upload complete project ZIP
+        # The release workflow publishes the source ZIP directly; debug artifacts are opt-in only.
+        if: vars.BAKRY_KEEP_DEBUG_ARTIFACTS == 'true' && inputs.keep_artifact == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: BakryERP-V9.4.23-R6.7-Full-Project
+          path: BakryERP-V9.4.23-R6.7-Full-Project.zip
+          if-no-files-found: error
+          retention-days: 1
