@@ -1756,9 +1756,15 @@ App.Sales = {
             if(!items.length)tableBody.innerHTML='<tr><td colspan="9" class="text-center text-muted">لا توجد فواتير مطابقة.</td></tr>';
             items.forEach(s=>{
                 const cust=maps.customers.get(Number(s.customerId));
-                const unit=maps.units.get(Number(s.unitId));
-                const prod=unit?maps.products.get(Number(unit.productId)):null;
-                const identity=motorcycle?(unit?.chassis||'-'):mobile?[unit?.serialNumber,unit?.imei1,unit?.imei2].filter(Boolean).join(' / ')||'-':(unit?.serialNumber||unit?.referenceNumber||'-');
+                const unit=s.unitId!=null?maps.units.get(Number(s.unitId)):null;
+                const productId=Number(s.productId||unit?.productId||0);
+                const prod=productId?maps.products.get(productId):null;
+                const category=String(s.businessCategory||unit?.businessCategory||prod?.businessCategory||prod?.category||'').toLowerCase();
+                const isMotorcycleSale=category==='motorcycles'||(!category&&motorcycle);
+                const isMobileSale=category==='mobiles'||(!category&&mobile);
+                const identity=isMotorcycleSale?(unit?.chassis||'-')
+                    :isMobileSale?[unit?.serialNumber||s.serialNumber,unit?.imei1||s.imei1,unit?.imei2||s.imei2].filter(Boolean).join(' / ')||'-'
+                    :unit?(unit.serialNumber||unit.referenceNumber||'-'):`كمية ${Math.max(1,Math.floor(Number(s.quantity)||1))}`;
                 const productName=prod?.modelName||prod?.brand||prod?.productName||s.productName||'-';
                 const tr=document.createElement('tr');
                 tr.innerHTML=`<td><strong>${s.invoiceNo||''}</strong></td><td>${window.BakryDateFields?.formatDate(s.saleDate)||s.saleDate||''}</td><td>${cust?.name||s.customerName||'عميل نقدي'}</td><td><span class="text-xs">${s.branch||'-'}</span></td><td>${productName}</td><td><span class="text-xs text-cyan font-bold" dir="ltr">${identity}</span></td><td><span class="badge-status ${s.type==='cash'?'cyan':'success'}">${s.type==='cash'?'كاش نقدي':'تقسيط قسط'}</span></td><td class="font-bold text-orange">${Number(s.salePrice||0).toLocaleString('ar-EG')} ج.م</td><td class="actions-col"><div class="action-buttons"><button class="btn btn-secondary btn-icon-only btn-edit-row allow-acc-edit" onclick="App.Sales.openEditSaleModal(${s.id})" title="تعديل الفاتورة" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewMiniInvoice(${s.id})" title="طباعة الفاتورة المصغرة"><i class="fa-solid fa-receipt text-cyan"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewInvoice(${s.id})" title="عرض الفاتورة التفصيلية والطباعة"><i class="fa-solid fa-file-invoice text-orange"></i></button><button class="btn btn-danger btn-icon-only btn-delete-row allow-acc-delete" onclick="App.Sales.deleteInvoice(${s.id})" title="مرتجع الفاتورة وإلغاء العقد" data-permission="write"><i class="fa-solid fa-rotate-left"></i></button><button class="btn btn-danger btn-icon-only allow-acc-delete" onclick="App.Sales.cancelInvoiceCompletely(${s.id})" title="إلغاء شامل للفاتورة وجميع حركاتها" data-permission="admin"><i class="fa-solid fa-file-circle-xmark"></i></button></div></td>`;
@@ -1796,14 +1802,19 @@ App.Sales = {
                 filtered = filtered.filter(s => {
                     const cust = customersById.get(Number(s.customerId));
                     const custName = cust ? String(cust.name || '').toLowerCase() : '';
-                    const unit = unitsById.get(Number(s.unitId));
-                    const motorcycle=window.BakryBusinessProfile?.isMotorcycle===true;
-                    const identifiers=unit?(motorcycle?[unit.chassis,unit.motor]:[unit.serialNumber,unit.imei1,unit.imei2,unit.referenceNumber]).map(value=>String(value||'').toLowerCase()):[];
-                    const product=unit?productsById.get(Number(unit.productId)):null;
-                    const productName=String(product?.modelName||product?.brand||product?.productName||'').toLowerCase();
+                    const unit = s.unitId != null ? unitsById.get(Number(s.unitId)) : null;
+                    const productId = Number(s.productId || unit?.productId || 0);
+                    const product = productId ? productsById.get(productId) : null;
+                    const identifiers = [
+                        unit?.chassis, unit?.motor, unit?.serialNumber, unit?.imei1, unit?.imei2,
+                        s.serialNumber, s.imei1, s.imei2, s.productCode
+                    ].map(value=>String(value||'').toLowerCase());
+                    const productName=String(product?.modelName||product?.brand||product?.productName||s.productName||'').toLowerCase();
                     const invoiceNo = String(s.invoiceNo || '').toLowerCase();
                     const branchName = String(s.branch || '').toLowerCase();
-                    return invoiceNo.includes(term) || custName.includes(term) || branchName.includes(term) || productName.includes(term) || identifiers.some(value=>value.includes(term));
+                    const quantityText = String(s.quantity || '').toLowerCase();
+                    return invoiceNo.includes(term) || custName.includes(term) || branchName.includes(term)
+                        || productName.includes(term) || quantityText.includes(term) || identifiers.some(value=>value.includes(term));
                 });
             }
 
