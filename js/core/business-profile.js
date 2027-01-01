@@ -67,6 +67,12 @@
     categoryLabel(id) { return ACTIVITY_OPTIONS.find(item => item.id === id)?.label || 'منتجات'; },
     getFormSnapshot() { return { activities: [...profile.activities], saleMode: profile.saleMode }; },
     isBusinessDatabaseName(name) { return /^bakry_erp_activity_[a-z0-9_-]{1,54}\.sqlite$/i.test(String(name || '')); },
+    _setText(node, value) {
+      if (node && node.textContent !== String(value)) node.textContent = String(value);
+    },
+    _setHTML(node, value) {
+      if (node && node.innerHTML !== String(value)) node.innerHTML = String(value);
+    },
 
     apply() {
       const root = document.documentElement;
@@ -107,7 +113,7 @@
       if (salesMenu) {
         salesMenu.hidden = this.isCashier;
         const label = salesMenu.querySelector('span');
-        if (label) label.textContent = 'إدارة العقود والبيع بالتقسيط';
+        this._setText(label, 'إدارة العقود والبيع بالتقسيط');
       }
       if (salesPage) salesPage.hidden = this.isCashier;
       const cashierMenu = document.getElementById('menu-cashier');
@@ -115,12 +121,11 @@
       if (cashierMenu) cashierMenu.hidden = !this.isCashier;
       if (cashierPage) cashierPage.hidden = !this.isCashier;
       const menuProducts = document.querySelector('.menu-item[data-tab="products"] span');
-      if (menuProducts) menuProducts.textContent = 'المنتجات والمخزون';
+      this._setText(menuProducts, 'المنتجات والمخزون');
       const unitsTab = document.querySelector('#products-page [data-subtab="units"]');
-      if (unitsTab && !this.isMotorcycle) unitsTab.textContent = this.hasActivity('mobiles') ? 'الأجهزة والأرقام التسلسلية' : 'الوحدات والمخزون';
-      if (unitsTab && this.isMotorcycle) unitsTab.textContent = 'القطع العينية (الشاسيهات والمحركات)';
+      this._setText(unitsTab, this.isMotorcycle ? 'القطع العينية (الشاسيهات والمحركات)' : (this.hasActivity('mobiles') ? 'الأجهزة والأرقام التسلسلية' : 'الوحدات والمخزون'));
       const menuCustomers = document.querySelector('.menu-item[data-tab="customers"] span');
-      if (menuCustomers) menuCustomers.textContent = this.isInstallment ? 'عملاء العقود' : 'العملاء';
+      this._setText(menuCustomers, this.isInstallment ? 'عملاء العقود' : 'العملاء');
     },
 
     _hideElement(element) {
@@ -171,7 +176,7 @@
       const globalSearch = document.getElementById('global-search');
       if (globalSearch && /الشاسيه|الموتور/.test(globalSearch.placeholder)) globalSearch.placeholder = 'بحث بالاسم أو الهاتف أو كود المنتج أو الفاتورة...';
       const loginSubtitle = document.querySelector('#login-overlay .login-header p');
-      if (loginSubtitle) loginSubtitle.textContent = 'نظام إدارة الأنشطة التجارية والمبيعات والمخزون';
+      this._setText(loginSubtitle, 'نظام إدارة الأنشطة التجارية والمبيعات والمخزون');
       const bikeIcons = document.querySelectorAll('#login-default-icon, .sidebar-brand .fa-motorcycle');
       bikeIcons.forEach(icon => { icon.className = 'fa-solid fa-store'; });
     },
@@ -190,22 +195,22 @@
 
     _applyBranding() {
       const brand = document.getElementById('sidebar-brand-name');
-      if (brand && !brand.dataset.customName) brand.querySelector('span') && (brand.querySelector('span').textContent = 'منشأتك التجارية');
+      if (brand && !brand.dataset.customName) this._setText(brand.querySelector('span'), 'منشأتك التجارية');
       const loginTitle = document.querySelector('#login-overlay .login-header h2');
-      if (loginTitle && /Bakry ERP|معرض البكري/i.test(loginTitle.textContent)) loginTitle.textContent = 'نظام إدارة المنشأة';
+      if (loginTitle && /Bakry ERP|معرض البكري/i.test(loginTitle.textContent)) this._setText(loginTitle, 'نظام إدارة المنشأة');
       const demo = document.querySelector('#demo-mode-banner span');
-      if (demo) demo.textContent = 'نظام إدارة المنشأة';
+      this._setText(demo, 'نظام إدارة المنشأة');
       const title = document.querySelector('#dashboard-page .page-title-row h1');
-      if (title && !this.isMotorcycle) title.textContent = 'لوحة تحكم المنشأة';
+      if (title && !this.isMotorcycle) this._setText(title, 'لوحة تحكم المنشأة');
     },
 
     _applyCategoryLabels() {
       const productTitle = document.querySelector('#products-page .page-title-row h1');
-      if (productTitle) productTitle.textContent = this.isMotorcycle ? 'المخزون والقطع' : 'المنتجات والمخزون';
+      this._setText(productTitle, this.isMotorcycle ? 'المخزون والقطع' : 'المنتجات والمخزون');
       const addButton = document.querySelector('#products-page .page-title-row .btn-primary');
-      if (addButton && !this.isMotorcycle) addButton.innerHTML = '<i class="fa-solid fa-plus-circle"></i> إضافة منتج للمخزون';
+      if (addButton && !this.isMotorcycle) this._setHTML(addButton, '<i class="fa-solid fa-plus-circle"></i> إضافة منتج للمخزون');
       const modelsButton = document.querySelector('#products-page [data-subtab="models"]');
-      if (modelsButton && !this.isMotorcycle) modelsButton.textContent = this.hasActivity('mobiles') ? 'مكتبة الموديلات والمنتجات' : 'قائمة المنتجات';
+      this._setText(modelsButton, this.hasActivity('mobiles') ? 'مكتبة الموديلات والمنتجات' : 'قائمة المنتجات');
     },
 
     renderSettings() {
@@ -345,19 +350,23 @@
       const categorySelect = categoryHost.querySelector('#prod-business-category');
       if (categorySelect) {
         const current = categorySelect.value;
-        categorySelect.replaceChildren();
-        profile.activities.forEach(id => {
-          const option = document.createElement('option');
-          option.value = id;
-          option.textContent = this.categoryLabel(id);
-          categorySelect.append(option);
-        });
-        if (profile.activities.includes(current)) categorySelect.value = current;
-        else if (profile.activities.length) categorySelect.value = profile.activities[0];
+        const signature = profile.activities.join('|');
+        if (categorySelect.dataset.activitySignature !== signature) {
+          categorySelect.replaceChildren();
+          profile.activities.forEach(id => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = this.categoryLabel(id);
+            categorySelect.append(option);
+          });
+          categorySelect.dataset.activitySignature = signature;
+          if (profile.activities.includes(current)) categorySelect.value = current;
+          else if (profile.activities.length) categorySelect.value = profile.activities[0];
+        }
       }
       if (brandInput) {
         const label = brandGroup.querySelector('label');
-        if (label) label.textContent = this.isMotorcycle ? 'الماركة والنوع بالتفصيل (إلزامي):' : 'اسم المنتج / الماركة (إلزامي):';
+        this._setText(label, this.isMotorcycle ? 'الماركة والنوع بالتفصيل (إلزامي):' : 'اسم المنتج / الماركة (إلزامي):');
         if (!this.isMotorcycle) brandInput.placeholder = 'مثال: Samsung Galaxy A Series أو خلاط كهربائي...';
       }
       ['prod-type', 'prod-year', 'prod-cc'].forEach(id => {
