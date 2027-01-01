@@ -129,6 +129,24 @@ test('installment checkout supports quantity stock without creating a fake physi
   assert.match(records, /currentStock < units/);
 });
 
+test('editing a quantity invoice preserves product and quantity without assigning a physical unit', () => {
+  const sales = read('js/modules/sales.js');
+  const openStart = sales.indexOf('openEditSaleModal: async function(saleId)');
+  const saveStart = sales.indexOf('saveEditSale: async function(e)');
+  assert.ok(openStart >= 0 && saveStart > openStart, 'invoice editing methods must be present');
+  const openMethod = sales.slice(openStart, sales.indexOf('populateEditSaleUnits: function', openStart));
+  const saveMethod = sales.slice(saveStart, sales.indexOf('\n        }\n    };', saveStart));
+  assert.match(openMethod, /const quantityInvoice = !currentUnit && Number\(sale\.productId\) > 0 && Number\(sale\.quantity\) > 0/);
+  assert.match(openMethod, /quantityInvoice \? Number\(sale\.productId\)/);
+  assert.match(openMethod, /unitSelect\.disabled = true/);
+  assert.match(saveMethod, /const quantityInvoice = sale\.unitId == null && Number\(sale\.productId\) > 0 && Number\(sale\.quantity\) > 0/);
+  assert.match(saveMethod, /const newUnitId = quantityInvoice \? 0/);
+  assert.match(saveMethod, /if \(!quantityInvoice && !unitToEdit\)/);
+  assert.match(saveMethod, /if \(!quantityInvoice && isUnitChanged\)/);
+  assert.match(saveMethod, /const saleUnitForDesc = quantityInvoice \? null/);
+  assert.match(saveMethod, /sale\.quantity/);
+});
+
 test('quantity invoice return and full cancellation restore the exact stock quantity', () => {
   const records = read('js/data/moto-db-records.js');
   assert.match(records, /restockedQuantity = Number\(preparedSale\.quantity\)/);
