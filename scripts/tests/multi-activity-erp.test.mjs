@@ -31,7 +31,7 @@ const runtimeScripts = [
 test('multi-activity runtime JavaScript files parse successfully', () => {
   for (const relative of runtimeScripts) {
     const source = read(relative);
-    const isModule = /^\\s*(?:import\\s+(?:[\\w*{]|['"])|export\\s+)/m.test(source);
+    const isModule = /^\s*(?:import\s+(?:[\w*{]|['"])|export\s+)/m.test(source);
     if (isModule) {
       const result = spawnSync(process.execPath, ['--input-type=module', '--check'], {
         input: source,
