@@ -3153,6 +3153,26 @@ App.Sales = {
                 const saleUnitForDesc = stagedUnitUpdates.find(item => Number(item.row.id) === Number(sale.unitId))?.row || await MotoDB.getById('units', sale.unitId);
                 const unitProduct = saleUnitForDesc ? await MotoDB.getById('products', saleUnitForDesc.productId) : null;
                 const supplierForDesc = saleUnitForDesc?.supplierId ? await MotoDB.getById('suppliers', saleUnitForDesc.supplierId) : null;
+                sale.businessCategory = saleUnitForDesc?.businessCategory || unitProduct?.businessCategory || unitProduct?.category || window.BakryBusinessProfile?.current?.activities?.[0] || 'general';
+                sale.productName = unitProduct?.modelName || unitProduct?.brand || unitProduct?.productName || 'منتج';
+                sale.productCode = unitProduct?.code || '';
+                sale.productManufacturer = unitProduct?.manufacturer || '';
+                sale.productModel = unitProduct?.modelName || unitProduct?.brand || '';
+                if (mobileActivity) {
+                    sale.serialNumber = saleUnitForDesc?.serialNumber || newSerialNumber;
+                    sale.imei1 = saleUnitForDesc?.imei1 || newImei1;
+                    sale.imei2 = saleUnitForDesc?.imei2 || newImei2;
+                } else if (!motorcycleActivity) {
+                    sale.serialNumber = saleUnitForDesc?.serialNumber || newSerialNumber;
+                    sale.referenceNumber = saleUnitForDesc?.referenceNumber || newReferenceNumber;
+                    delete sale.imei1;
+                    delete sale.imei2;
+                } else {
+                    delete sale.serialNumber;
+                    delete sale.imei1;
+                    delete sale.imei2;
+                    delete sale.referenceNumber;
+                }
                 const priorUnitForDesc = allUnits.find(item => Number(item.id) === Number(sale.unitId));
                 const priorProductForDesc = priorUnitForDesc ? await MotoDB.getById('products', priorUnitForDesc.productId) : null;
                 const paymentMethod = document.getElementById('edit-sale-payment-method')?.value || 'نقدي';
@@ -3195,17 +3215,27 @@ App.Sales = {
                     // Never rewrite posted installment receipts or their historic customer descriptions.
                     // The difference in downpayment, when any, is a separate treasury entry in the same transaction.
                     if (sale.type === 'cash' && Number(tx.refId) === saleId && tx.category === 'مبيعات كاش') {
-                        const description = `فاتورة بيع كاش رقم (${sale.invoiceNo}) للعميل (${selectedCustomer.name || ''}) - فرع (${sale.branch}) - شاسيه: ${saleUnitForDesc?.chassis || ''}`;
+                        const identityText = motorcycleActivity
+                          ? `شاسيه: ${saleUnitForDesc?.chassis || ''} — موتور: ${saleUnitForDesc?.motor || ''}`
+                          : mobileActivity
+                            ? [saleUnitForDesc?.serialNumber, saleUnitForDesc?.imei1, saleUnitForDesc?.imei2].filter(Boolean).join(' — ')
+                            : [saleUnitForDesc?.serialNumber, saleUnitForDesc?.referenceNumber].filter(Boolean).join(' — ');
+                        const description = `فاتورة بيع كاش رقم (${sale.invoiceNo}) للعميل (${selectedCustomer.name || ''}) - فرع (${sale.branch}) - ${identityText}`;
                         linkedUpdates.push({ store: 'transactions', row: { ...tx, amount: salePrice, date: `${saleDate} ${(String(tx.date || '').split(' ')[1] || '12:00')}`, description, paymentMethod }, expectedCloudRevision: Number(tx._cloudRevision || 0) });
                     }
                     if (tx.category === 'شراء بضاعة' && Number(tx.refId) === Number(sale.unitId)) {
                         let description = String(tx.description || '');
                         const originalUnit = allUnits.find(item => Number(item.id) === Number(sale.unitId));
                         if (originalUnit) {
-                            if (originalUnit.chassis) description = description.split(String(originalUnit.chassis)).join(String(saleUnitForDesc?.chassis || ''));
-                            if (originalUnit.motor) description = description.split(String(originalUnit.motor)).join(String(saleUnitForDesc?.motor || ''));
+                            const beforeIds = motorcycleActivity ? [originalUnit.chassis, originalUnit.motor]
+                              : [originalUnit.serialNumber, originalUnit.imei1, originalUnit.imei2, originalUnit.referenceNumber];
+                            const afterIds = motorcycleActivity ? [saleUnitForDesc?.chassis, saleUnitForDesc?.motor]
+                              : [saleUnitForDesc?.serialNumber, saleUnitForDesc?.imei1, saleUnitForDesc?.imei2, saleUnitForDesc?.referenceNumber];
+                            beforeIds.forEach((value,index) => { if (value) description = description.split(String(value)).join(String(afterIds[index] || '')); });
                         }
-                        if (priorProductForDesc?.brand && unitProduct?.brand) description = description.split(String(priorProductForDesc.brand)).join(String(unitProduct.brand));
+                        const beforeProduct = priorProductForDesc?.modelName || priorProductForDesc?.brand;
+                        const afterProduct = unitProduct?.modelName || unitProduct?.brand;
+                        if (beforeProduct && afterProduct) description = description.split(String(beforeProduct)).join(String(afterProduct));
                         description = description.replace(/\s*من المورد \([^)]*\)/, '');
                         if (supplierForDesc?.name) description += ` من المورد (${supplierForDesc.name})`;
                         linkedUpdates.push({ store: 'transactions', row: { ...tx, description }, expectedCloudRevision: Number(tx._cloudRevision || 0) });
@@ -3215,10 +3245,15 @@ App.Sales = {
                 const linkedMap = new Map();
                 for (const item of linkedUpdates) linkedMap.set(`${item.store}:${Number(item.row.id)}`, item);
                 const atomicExtras = [...linkedMap.values()];
+                const identitySummary = motorcycleActivity
+                    ? [`الشاسيه: ${saleUnitForDesc?.chassis || ''}`, `الموتور: ${saleUnitForDesc?.motor || ''}`]
+                    : mobileActivity
+                        ? [`Serial: ${saleUnitForDesc?.serialNumber || ''}`, `IMEI 1: ${saleUnitForDesc?.imei1 || ''}`, `IMEI 2: ${saleUnitForDesc?.imei2 || ''}`]
+                        : [`معرّف الوحدة: ${saleUnitForDesc?.serialNumber || saleUnitForDesc?.referenceNumber || ''}`];
                 const changedFields = [
                     `تاريخ البيع: ${saleDate}`, `قيمة الفاتورة: ${salePrice.toLocaleString('ar-EG')} ج.م`,
-                    `العميل: ${selectedCustomer.name}`, `الشاسيه: ${saleUnitForDesc?.chassis || ''}`,
-                    `الموتور: ${saleUnitForDesc?.motor || ''}`, `المورد: ${supplierForDesc?.name || 'بدون مورد'}`,
+                    `العميل: ${selectedCustomer.name}`, ...identitySummary,
+                    `المورد: ${supplierForDesc?.name || 'بدون مورد'}`,
                     `طريقة السداد: ${paymentMethod}`
                 ];
                 const adjustmentSummary = additionalTransactions.length ? `\n\nتسوية الخزينة التي ستُسجل مع التعديل: ${additionalTransactions.map(item => `${item.row.type} ${Number(item.row.amount).toLocaleString('ar-EG')} ج.م — ${item.row.description}`).join('\n')}\nلن يتم تعديل إيصالات المقدم القديمة.` : '';
