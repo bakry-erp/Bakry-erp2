@@ -25,15 +25,20 @@ App.Suppliers = {
 
             let filtered = [...allSuppliers];
             const productsById = new Map((allProducts || []).map(product => [Number(product.id), product]));
-            const supplierMotors = new Map();
+            const supplierUnitSearch = new Map();
             for (const unit of (allUnits || [])) {
                 const product = productsById.get(Number(unit.productId));
                 const supplierId = Number(unit.supplierId || product?.supplierId || 0);
-                const motor = String(unit.motor || '').toLowerCase();
-                if (!supplierId || !motor) continue;
-                const list = supplierMotors.get(supplierId) || [];
-                list.push(motor);
-                supplierMotors.set(supplierId, list);
+                if (!supplierId) continue;
+                const values = [
+                    product?.brand, product?.modelName, product?.name, product?.productName,
+                    unit.serialNumber, unit.imei1, unit.imei2, unit.referenceNumber,
+                    ...(window.BakryBusinessProfile?.isMotorcycle === true ? [unit.chassis, unit.motor] : [])
+                ].map(value => String(value || '').toLowerCase()).filter(Boolean);
+                if (!values.length) continue;
+                const list = supplierUnitSearch.get(supplierId) || [];
+                list.push(...values);
+                supplierUnitSearch.set(supplierId, list);
             }
             if (term) {
                 filtered = filtered.filter(s =>
@@ -41,7 +46,7 @@ App.Suppliers = {
                     String(s.name || '').toLowerCase().includes(term) ||
                     String(s.phone || '').toLowerCase().includes(term) ||
                     String(s.nid || '').toLowerCase().includes(term) ||
-                    (supplierMotors.get(Number(s.id)) || []).some(motor => motor.includes(term))
+                    (supplierUnitSearch.get(Number(s.id)) || []).some(value => value.includes(term))
                 );
             }
 
