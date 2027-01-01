@@ -310,6 +310,7 @@ async function openOperationalDatabase(databaseName) {
   const db = openedHandle.db;
   try {
     const schemaResult = initializeSchema(db, schemaSql, migrations);
+    const businessProfile = ensureBusinessProfileIdentity(db, safeName);
     operationalSchemaVersion = schemaResult.schemaVersion;
     legacyRestoreForeignKeyWarnings = Number(schemaResult.foreignKeyViolations || 0);
     if (schemaResult.foreignKeyViolations > 0) {
@@ -324,7 +325,7 @@ async function openOperationalDatabase(databaseName) {
     activeStorageBackend = openedHandle.backend;
     return {
       opened: true, databaseName: safeName, engineVersion: SQLITE_ENGINE_VERSION,
-      sqliteVersion: sqlite3Module.version.libVersion, ...schemaResult,
+      sqliteVersion: sqlite3Module.version.libVersion, ...schemaResult, businessProfile,
       storageBackend: openedHandle.backend,
       storageBackendProfileLocked: openedHandle.profileLocked,
       storageBackendFallbackUsed: openedHandle.fallbackUsed,
@@ -351,6 +352,52 @@ function closeOperationalDatabase(databaseName) {
   if (!operationalDb || operationalDatabaseName !== safeName) return { closed: false, alreadyClosed: true };
   try { operationalDb.close(); } finally { operationalDb = null; operationalDatabaseName = null; operationalSchemaVersion = 0; activeStorageBackend = null; }
   return { closed: true, databaseName: safeName };
+}
+
+function businessProfileIdentity(databaseName) {
+  if (databaseName === CLEAN_DATABASE_NAME) {
+    return { profileId: 'legacy_motorcycles_installment', activities: ['motorcycles'], saleMode: 'installment' };
+  }
+  const prefix = 'bakry_erp_activity_';
+  if (!ACTIVITY_DATABASE_NAME.test(databaseName)) throw new Error('ملف قاعدة SQLite ليس تابعًا لنشاط تجاري معتمد.');
+  const stem = databaseName.slice(prefix.length, -'.sqlite'.length);
+  const parts = stem.split('_');
+  const saleMode = parts.pop();
+  const activities = parts;
+  const allowed = new Set(['mobiles','accessories','homeware','clothing','gifts','general','motorcycles']);
+  const sorted = [...new Set(activities)].sort();
+  if (!['cashier','installment'].includes(saleMode) || !activities.length
+    || activities.some(item => !allowed.has(item))
+    || activities.join('_') !== sorted.join('_')
+    || (activities.includes('motorcycles') && activities.length !== 1)) {
+    throw new Error('هوية النشاط داخل اسم ملف SQLite غير صحيحة أو غير قياسية.');
+  }
+  return { profileId: stem, activities, saleMode };
+}
+
+function ensureBusinessProfileIdentity(db, databaseName) {
+  const expected = businessProfileIdentity(databaseName);
+  const rows = [];
+  db.exec({
+    sql: 'SELECT profile_id, activities_json, sale_mode, database_name FROM bakry_business_profile WHERE id=1;',
+    rowMode: 'object', resultRows: rows
+  });
+  const existing = rows[0];
+  const activitiesJson = JSON.stringify(expected.activities);
+  if (existing) {
+    if (String(existing.profile_id) !== expected.profileId
+      || String(existing.activities_json) !== activitiesJson
+      || String(existing.sale_mode) !== expected.saleMode
+      || String(existing.database_name) !== databaseName) {
+      throw new Error('هوية قاعدة SQLite لا تطابق النشاط المختار. أوقفنا فتحها لمنع خلط بيانات الأنشطة.');
+    }
+    return { ...expected, created: false };
+  }
+  db.exec({
+    sql: 'INSERT INTO bakry_business_profile(id, profile_id, activities_json, sale_mode, database_name, created_at, updated_at) VALUES(1,?,?,?,?,?,?);',
+    bind: [expected.profileId, activitiesJson, expected.saleMode, databaseName, new Date().toISOString(), new Date().toISOString()]
+  });
+  return { ...expected, created: true };
 }
 
 function licenseSqlRows(db, sql, bind = []) {
