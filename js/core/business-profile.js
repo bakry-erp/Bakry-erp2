@@ -55,18 +55,18 @@
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (!stored) return normalizeProfile({
-        activities: ['motorcycles'],
-        saleMode: 'installment',
+        activities: ['general'],
+        saleMode: 'cashier',
         configured: false,
-        useLegacyDatabase: true
+        useLegacyDatabase: false
       });
       return normalizeProfile(JSON.parse(stored));
     } catch (_) {
       return normalizeProfile({
-        activities: ['motorcycles'],
-        saleMode: 'installment',
+        activities: ['general'],
+        saleMode: 'cashier',
         configured: false,
-        useLegacyDatabase: true
+        useLegacyDatabase: false
       });
     }
   }
@@ -251,6 +251,20 @@
       if (addButton && !this.isMotorcycle) this._setHTML(addButton, '<i class="fa-solid fa-plus-circle"></i> إضافة منتج للمخزون');
       const modelsButton = document.querySelector('#products-page [data-subtab="models"]');
       this._setText(modelsButton, this.hasActivity('mobiles') ? 'مكتبة الموديلات والمنتجات' : 'قائمة المنتجات');
+      const unitSearch = document.getElementById('unit-search-term');
+      if (unitSearch) unitSearch.placeholder = this.isMotorcycle
+        ? 'البحث برقم الشاسيه أو الموتور أو اللون أو الموديل...'
+        : (this.hasActivity('mobiles')
+          ? 'البحث برقم Serial أو IMEI أو اللون أو الموديل...'
+          : 'البحث باسم المنتج أو الكود أو اللون أو المورد...');
+      const globalSearch = document.getElementById('global-search');
+      if (globalSearch) globalSearch.placeholder = this.isMotorcycle
+        ? 'بحث بالاسم أو الهاتف أو رقم الشاسيه أو الموتور أو الفاتورة...'
+        : 'بحث بالاسم أو الهاتف أو كود المنتج أو الرقم التسلسلي أو الفاتورة...';
+      const unitLookup = document.getElementById('sale-unit-lookup-search');
+      if (unitLookup) unitLookup.placeholder = this.isMotorcycle
+        ? 'ابحث برقم الشاسيه أو الموتور أو الموديل...'
+        : (this.hasActivity('mobiles') ? 'ابحث برقم Serial أو IMEI أو موديل الهاتف...' : 'ابحث باسم المنتج أو كود الصنف...');
     },
 
     renderActivityProductTabs() {
