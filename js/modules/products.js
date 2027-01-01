@@ -321,8 +321,9 @@ App.Products = {
             const product = await MotoDB.getById('products', id);
             if (!product) return;
             const profile = window.BakryBusinessProfile;
-            const motorcycle = profile?.isMotorcycle === true;
-            const mobile = String(product.businessCategory || product.category || '').toLowerCase() === 'mobiles';
+            const category = String(product.businessCategory || product.category || profile?.productCategory || '').trim().toLowerCase();
+            const motorcycle = category === 'motorcycles';
+            const mobile = category === 'mobiles';
             const supplier = allSuppliers.find(row => Number(row.id) === Number(product.supplierId));
             const supplierName = supplier?.name || '—';
             const units = (allUnits || []).filter(unit => Number(unit.productId) === Number(id));
@@ -381,9 +382,10 @@ App.Products = {
                     <div class="info-cell"><span>المورد:</span><strong>${escape(supplierName)}</strong></div>
                     <div class="info-cell col-span-2"><span>ملاحظات:</span><strong>${escape(product.notes || 'لا توجد ملاحظات.')}</strong></div>
                 </div>
-                <div class="details-section-title"><i class="fa-solid fa-barcode"></i> الوحدات الفعلية في المخزون</div>
+                <div class="details-section-title"><i class="fa-solid fa-barcode"></i> ${motorcycle || mobile ? "الأجهزة / القطع الفعلية" : "الوحدات الفعلية"} في المخزون (${units.length})</div>
                 ${unitsListHtml}`;
-            App.openDetailsViewer("تفاصيل المنتج والمخزون", contentHtml);
+            App.openDetailsViewer(motorcycle ? "تفاصيل الموديل والمخزون" : (mobile ? "تفاصيل موديل الهاتف والمخزون" : "تفاصيل المنتج والمخزون"), contentHtml);
+            App.applyPermissions();
         },
 
         unitsCurrentPage: 1,
