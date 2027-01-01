@@ -233,9 +233,6 @@
         const unitUpdated = unit ? {
           ...unit, status: 'مباع', soldPrice: totalAmount, soldDate: date, soldInvoiceNo: invoiceNo
         } : null;
-        const productUpdated = item.kind === 'product' ? {
-          ...product, stockQuantity: Math.max(0, Math.floor(Number(product.stockQuantity || 0)) - quantity)
-        } : null;
         const sale = {
           id: saleId,
           _cloudUuid: window.MotoDB.makeRecordUuid(),
@@ -287,15 +284,27 @@
           paymentMethod,
           user: (typeof currentRole !== 'undefined' && currentRole === 'admin') ? 'Admin' : 'موظف مبيعات'
         };
-        const writes = [];
-        if (unitUpdated) writes.push({ store: 'units', method: 'put', value: unitUpdated });
-        if (productUpdated) writes.push({ store: 'products', method: 'put', value: productUpdated });
-        writes.push({ store: 'sales', method: 'add', value: sale });
-        writes.push({ store: 'transactions', method: 'add', value: transaction });
-        await window.MotoDB.commitBusinessBundle(writes, {
-          details: 'بيع كاش ' + invoiceNo + ' لصنف ' + (product.modelName || product.brand || 'منتج') +
-            ' — كمية ' + quantity + ' — تحديث المخزون والخزينة في معاملة SQLite واحدة.'
-        });
+        const details = 'بيع كاش ' + invoiceNo + ' لصنف ' + (product.modelName || product.brand || 'منتج') +
+          ' — كمية ' + quantity + ' — تحديث المخزون والخزينة في معاملة SQLite واحدة.';
+        if (item.kind === 'product') {
+          if (typeof window.MotoDB.commitQuantitySale !== 'function') {
+            fail('إصدار قاعدة البيانات لا يدعم الخصم الآمن للرصيد الكمي. لم يتم تسجيل الفاتورة.');
+          }
+          await window.MotoDB.commitQuantitySale({
+            productId: Number(product.id),
+            quantity,
+            sale,
+            transaction,
+            details
+          });
+        } else {
+          if (!unitUpdated) fail('تعذر تجهيز الوحدة الفردية للبيع.');
+          await window.MotoDB.commitBusinessBundle([
+            { store: 'units', method: 'put', value: unitUpdated },
+            { store: 'sales', method: 'add', value: sale },
+            { store: 'transactions', method: 'add', value: transaction }
+          ], { details });
+        }
         if (feedback) feedback.textContent = 'تم تسجيل الفاتورة ' + invoiceNo + ' — كمية ' + quantity + ' — ' + totalAmount.toLocaleString('ar-EG') + ' ج.م.';
         window.App?.showDesktopToast?.('تم تسجيل فاتورة كاش', invoiceNo + ' — ' + totalAmount.toLocaleString('ar-EG') + ' ج.م', { kind: 'success', category: 'sales' });
         await window.App.loadAllData();
