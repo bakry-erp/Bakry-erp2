@@ -192,7 +192,7 @@ class NativeSQLiteEngine:
             return
         folder = self.data_dir / "migration-safety"
         folder.mkdir(exist_ok=True)
-        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", (self.db_name or CLEAN_DATABASE_NAME).removesuffix(".sqlite"))
+        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", re.sub(r"\.sqlite$", "", self.db_name or CLEAN_DATABASE_NAME, flags=re.I))
         target = folder / f"Bakry_{profile_stem}_before_schema_{version}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite"
         dst = self._new_connection(target)
         try:
@@ -298,7 +298,7 @@ class NativeSQLiteEngine:
             return "legacy_motorcycles_installment", ["motorcycles"], "installment"
         if not ACTIVITY_DATABASE_NAME.fullmatch(database_name):
             raise ValueError("اسم قاعدة النشاط غير معتمد.")
-        stem = database_name.removeprefix("bakry_erp_activity_").removesuffix(".sqlite")
+        stem = database_name[len("bakry_erp_activity_"):-len(".sqlite")]
         try:
             activity_part, sale_mode = stem.rsplit("_", 1)
         except ValueError as exc:
@@ -2553,7 +2553,7 @@ class NativeSQLiteEngine:
         automatic = bool(payload.get("automatic", False))
         folder = self.data_dir / "backups"
         folder.mkdir(parents=True, exist_ok=True)
-        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", (self.db_name or CLEAN_DATABASE_NAME).removesuffix(".sqlite"))
+        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", re.sub(r"\.sqlite$", "", self.db_name or CLEAN_DATABASE_NAME, flags=re.I))
         prefix = f"Bakry_ERP_SQLite_{profile_stem}_Auto_" if automatic else f"Bakry_ERP_SQLite_{profile_stem}_Manual_"
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         target = folder / f"{prefix}{stamp}.sqlite"
