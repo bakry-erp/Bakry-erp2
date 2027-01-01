@@ -70,6 +70,7 @@
   }
 
   let profile = readStoredProfile();
+  let activeProductCategory = profile.activities[0] || 'general';
   const api = {
     version: '1.0.0',
     storageKey: STORAGE_KEY,
@@ -80,6 +81,7 @@
     get isMotorcycle() { return profile.activities.includes('motorcycles'); },
     get isCashier() { return profile.saleMode === 'cashier'; },
     get isInstallment() { return profile.saleMode === 'installment'; },
+    get productCategory() { return activeProductCategory; },
     hasActivity(id) { return profile.activities.includes(String(id)); },
     categoryLabel(id) { return ACTIVITY_OPTIONS.find(item => item.id === id)?.label || 'منتجات'; },
     getFormSnapshot() { return { activities: [...profile.activities], saleMode: profile.saleMode }; },
@@ -103,6 +105,7 @@
       this._applySaleModeVisibility();
       this._applyBranding();
       this._applyCategoryLabels();
+      this.renderActivityProductTabs();
       this.ensureProductFields();
       this.ensureMobileUnitFields();
       this.ensureEditSaleDeviceFields();
@@ -246,6 +249,67 @@
       if (addButton && !this.isMotorcycle) this._setHTML(addButton, '<i class="fa-solid fa-plus-circle"></i> إضافة منتج للمخزون');
       const modelsButton = document.querySelector('#products-page [data-subtab="models"]');
       this._setText(modelsButton, this.hasActivity('mobiles') ? 'مكتبة الموديلات والمنتجات' : 'قائمة المنتجات');
+    },
+
+    renderActivityProductTabs() {
+      const page = document.getElementById('products-page');
+      const titleRow = page?.querySelector('.page-title-row');
+      if (!page || !titleRow) return;
+      let host = document.getElementById('activity-product-tabs');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'activity-product-tabs';
+        host.className = 'activity-product-tabs';
+        titleRow.after(host);
+      }
+      if (!profile.activities.includes(activeProductCategory)) {
+        activeProductCategory = profile.activities[0] || 'general';
+      }
+      const signature = profile.activities.join('|');
+      if (host.dataset.activitySignature !== signature) {
+        host.replaceChildren();
+        profile.activities.forEach(id => {
+          const item = ACTIVITY_OPTIONS.find(option => option.id === id);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'activity-product-tab';
+          button.dataset.activityCategory = id;
+          button.textContent = item?.label || id;
+          button.addEventListener('click', () => this.setProductCategory(id));
+          host.append(button);
+        });
+        host.dataset.activitySignature = signature;
+      }
+      host.hidden = profile.activities.length < 2;
+      host.querySelectorAll('[data-activity-category]').forEach(button => {
+        const active = button.dataset.activityCategory === activeProductCategory;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      const categoryLabel = document.getElementById('products-active-category-label');
+      this._setText(categoryLabel, this.categoryLabel(activeProductCategory));
+    },
+    setProductCategory(categoryId) {
+      const id = String(categoryId || '').trim().toLowerCase();
+      if (!profile.activities.includes(id)) return false;
+      if (activeProductCategory === id) return true;
+      activeProductCategory = id;
+      this.renderActivityProductTabs();
+      const productsPage = document.getElementById('products-page');
+      if (productsPage?.classList.contains('active')) {
+        const products = window.App?.Products;
+        if (products) {
+          products.modelsCurrentPage = 1;
+          products.unitsCurrentPage = 1;
+          products.searchModels?.();
+          products.searchUnits?.();
+        }
+      }
+      const saleProduct = document.getElementById('sale-product-select');
+      if (saleProduct && document.getElementById('sales-page')?.classList.contains('active')) {
+        window.App?.Sales?.render?.();
+      }
+      return true;
     },
 
     renderSettings() {
