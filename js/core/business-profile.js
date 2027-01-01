@@ -36,7 +36,9 @@
     const saleMode = SALE_MODES.some(item => item.id === source.saleMode) ? source.saleMode : 'cashier';
     const id = slug({ activities, saleMode });
     const configured = source.configured === true;
-    const useLegacyDatabase = source.useLegacyDatabase === true && !configured;
+    // Keep the original motorcycle database as its own activity profile. This
+    // preserves historical records and lets the user return to them later.
+    const useLegacyDatabase = activities.length === 1 && activities[0] === 'motorcycles';
     return Object.freeze({
       id,
       activities: Object.freeze(activities),
