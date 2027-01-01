@@ -1054,7 +1054,7 @@ App.Sales = {
                 } else if (this.unitMode === 'quantity') {
                     const preProduct = allProducts.find(product => Number(product.id) === Number(this.selectedProductId));
                     const productCategory = String(preProduct?.businessCategory || preProduct?.category || '').trim().toLowerCase();
-                    const quantity = Math.floor(Number(document.getElementById('sale-stock-quantity')?.value || 0));
+                    const quantity = Number(document.getElementById('sale-stock-quantity')?.value || 0);
                     const stock = Math.floor(Number(preProduct?.stockQuantity || 0));
                     if (!preProduct || ['mobiles', 'motorcycles'].includes(productCategory)) {
                         rejectBeforeSave('اختيار المنتج الكمي غير صالح لهذا النشاط.'); return;
@@ -1288,7 +1288,7 @@ App.Sales = {
                 const type = document.querySelector('input[name="sale_type"]:checked').value;
                 const isQuantitySale = this.unitMode === 'quantity';
                 const saleQuantity = isQuantitySale
-                    ? Math.floor(Number(document.getElementById('sale-stock-quantity')?.value || 0))
+                    ? Number(document.getElementById('sale-stock-quantity')?.value || 0)
                     : 1;
                 const salePrice = Number(document.getElementById('sale-price-input').value) || 0;
                 if (isQuantitySale && (!Number.isSafeInteger(saleQuantity) || saleQuantity <= 0)) {
