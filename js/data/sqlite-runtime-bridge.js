@@ -79,7 +79,7 @@
       status: {
         connected: true, workerType: 'DedicatedWorker', workerVersion: workerInfo?.workerVersion || null,
         bridgeProtocol: workerInfo?.bridgeProtocol || null, opfsSyncAccessHandle: workerInfo?.opfsSyncAccessHandle === true,
-        liveWritesEnabled: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,54})\\.sqlite$/i.test(String(operationalDatabaseName || '')), businessDatabaseOpen: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,54})\\.sqlite$/i.test(String(operationalDatabaseName || '')),
+        liveWritesEnabled: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,54})\.sqlite$/i.test(String(operationalDatabaseName || '')), businessDatabaseOpen: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,54})\.sqlite$/i.test(String(operationalDatabaseName || '')),
         operationalDatabaseName, sourceEngine: 'SQLite WASM/OPFS', engineVersion: workerInfo?.engineVersion || null,
         storageBackend: workerInfo?.storageBackend || null, storageBackends: workerInfo?.storageBackends || []
       }
