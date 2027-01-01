@@ -23,6 +23,7 @@ from typing import Any
 from .device_identity import get_device_fingerprint
 
 CLEAN_DATABASE_NAME = "bakry_erp_clean_local_v1.sqlite"
+ACTIVITY_DATABASE_NAME = re.compile(r"^bakry_erp_activity_[a-z0-9_-]{1,54}\\.sqlite$", re.I)
 LICENSE_DATABASE_NAME = "bakry_local_licenses_v1.sqlite"
 SCHEMA_VERSION = 8
 RECORD_NAME = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
@@ -191,7 +192,8 @@ class NativeSQLiteEngine:
             return
         folder = self.data_dir / "migration-safety"
         folder.mkdir(exist_ok=True)
-        target = folder / f"Bakry_before_schema_{version}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite"
+        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", (self.db_name or CLEAN_DATABASE_NAME).removesuffix(".sqlite"))
+        target = folder / f"Bakry_{profile_stem}_before_schema_{version}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.sqlite"
         dst = self._new_connection(target)
         try:
             conn.backup(dst)
@@ -276,13 +278,31 @@ class NativeSQLiteEngine:
             raise RuntimeError(f"فشل فحص SQLite بعد التهيئة: {integrity}.")
         return current
 
+    @staticmethod
+    def is_business_database_name(database_name: Any) -> bool:
+        value = str(database_name or "")
+        return value == CLEAN_DATABASE_NAME or bool(ACTIVITY_DATABASE_NAME.fullmatch(value))
+
+    def _database_path(self, database_name: str) -> Path:
+        if not self.is_business_database_name(database_name):
+            raise ValueError("اسم قاعدة بيانات النشاط غير معتمد.")
+        path = self.data_dir / database_name
+        # A profile name must resolve to a direct child of the local data directory.
+        if path.resolve().parent != self.data_dir:
+            raise ValueError("مسار قاعدة بيانات النشاط خارج مجلد بيانات البرنامج.")
+        return path
+
     def open_business(self, database_name: str = CLEAN_DATABASE_NAME) -> dict:
-        if database_name != CLEAN_DATABASE_NAME:
-            raise ValueError("نسخة Windows تسمح بقاعدة الأعمال المحلية المعتمدة فقط.")
+        database_name = str(database_name or CLEAN_DATABASE_NAME)
+        path = self._database_path(database_name)
         with self._lock:
             if self.db is not None:
-                return self._open_result(already_open=True)
-            conn = self._connect(self.db_path)
+                if self.db_name == database_name:
+                    return self._open_result(already_open=True)
+                raise RuntimeError("قاعدة نشاط أخرى ما زالت مفتوحة. أغلق القاعدة الحالية بعد التحقق من نسختها الاحتياطية قبل فتح نشاط آخر.")
+            previous_path = self.db_path
+            self.db_path = path
+            conn = self._connect(path)
             try:
                 schema_version = self._initialize_schema(conn)
                 # Historical imports with intentionally unresolved legacy references are
@@ -296,6 +316,7 @@ class NativeSQLiteEngine:
                 return self._open_result(schema_version=schema_version, fk_warnings=len(fk))
             except Exception:
                 conn.close()
+                self.db_path = previous_path
                 raise
 
     def _open_result(self, already_open: bool = False, schema_version: int | None = None, fk_warnings: int = 0) -> dict:
@@ -320,13 +341,15 @@ class NativeSQLiteEngine:
             self.db.close()
             self.db = None
             self.db_name = None
+            self.db_path = self.data_dir / CLEAN_DATABASE_NAME
             return {"closed": True, "databaseName": database_name}
 
     def require_db(self, database_name: str | None = None) -> sqlite3.Connection:
-        if database_name not in (None, CLEAN_DATABASE_NAME):
+        requested = self.db_name if database_name is None else str(database_name)
+        if not self.is_business_database_name(requested):
             raise ValueError("اسم قاعدة البيانات غير معتمد.")
-        if self.db is None or self.db_name != CLEAN_DATABASE_NAME:
-            raise RuntimeError("قاعدة SQLite الأصلية غير مفتوحة. افتح قاعدة التشغيل أولًا.")
+        if self.db is None or self.db_name != requested:
+            raise RuntimeError("قاعدة SQLite المطلوبة غير مفتوحة. افتح قاعدة النشاط المختارة أولًا.")
         return self.db
 
     def _tables(self, db: sqlite3.Connection) -> set[str]:
@@ -2237,7 +2260,7 @@ class NativeSQLiteEngine:
             if action == "database-integrity-check":
                 value = db.execute("PRAGMA integrity_check").fetchone()[0]; return {"integrityCheck": value, "passed": value == "ok", "businessDatabase": True, "liveWritesEnabled": True}
             if action == "database-storage-stats":
-                p = self.db_path; return {"databaseName": CLEAN_DATABASE_NAME, "databaseBytes": p.stat().st_size if p.exists() else 0,
+                p = self.db_path; return {"databaseName": self.db_name or CLEAN_DATABASE_NAME, "databaseBytes": p.stat().st_size if p.exists() else 0,
                                            "sqliteVersion": sqlite3.sqlite_version, "schemaVersion": SCHEMA_VERSION, "journalMode": db.execute("PRAGMA journal_mode").fetchone()[0]}
             if action == "database-export-snapshot":
                 temp = self.data_dir / f"export-{uuid.uuid4().hex}.sqlite"
@@ -2268,7 +2291,8 @@ class NativeSQLiteEngine:
         automatic = bool(payload.get("automatic", False))
         folder = self.data_dir / "backups"
         folder.mkdir(parents=True, exist_ok=True)
-        prefix = "Bakry_ERP_SQLite_Auto_" if automatic else "Bakry_ERP_SQLite_Manual_"
+        profile_stem = re.sub(r"[^A-Za-z0-9_-]", "_", (self.db_name or CLEAN_DATABASE_NAME).removesuffix(".sqlite"))
+        prefix = f"Bakry_{profile_stem}_SQLite_Auto_" if automatic else f"Bakry_{profile_stem}_SQLite_Manual_"
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         target = folder / f"{prefix}{stamp}.sqlite"
         temp = folder / f".{target.stem}.{uuid.uuid4().hex}.tmp"
