@@ -235,7 +235,7 @@
       return this.request('database-clear-audit-logs', { adminConfirmed }, 60000);
     },
     async close() {
-      try { if (databaseOpen) await this.closeCleanDatabase(); } finally { connected = false; token = null; workerInfo = null; }
+      try { if (databaseOpen) await this.closeDatabase(databaseName || 'bakry_erp_clean_local_v1.sqlite'); } finally { connected = false; token = null; workerInfo = null; databaseOpen = false; databaseName = null; }
       return { closed: true, nativeDatabaseReleased: true };
     }
   });
