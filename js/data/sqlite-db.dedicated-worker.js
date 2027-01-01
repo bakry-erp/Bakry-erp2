@@ -33,6 +33,11 @@ const ASSETS = Object.freeze({
 });
 
 const CLEAN_DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
+const ACTIVITY_DATABASE_NAME = /^bakry_erp_activity_[a-z0-9_-]{1,54}\.sqlite$/i;
+function isBusinessDatabaseName(value) {
+  const name = String(value || '');
+  return name === CLEAN_DATABASE_NAME || ACTIVITY_DATABASE_NAME.test(name);
+}
 const IMPORT_STAGE_DATABASE = SQLITE_IMPORT_STAGE_DATABASE;
 const STAGE_B5_PROBE_DATABASE = 'bakry_erp_stage_b5_core_probe.sqlite';
 const STAGE_B5_MARKER_PREFIX = 'BAKRY_B5_PROBE:';
@@ -276,7 +281,7 @@ async function loadSchemaMigrations() {
 async function openOperationalDatabase(databaseName) {
   const safeName = assertDatabaseName(databaseName);
   if (operationalDb && operationalDatabaseName === safeName) {
-    return { opened: true, databaseName: safeName, alreadyOpen: true, engineVersion: SQLITE_ENGINE_VERSION, sqliteVersion: sqlite3Module.version.libVersion, schemaVersion: operationalSchemaVersion, storageBackend: activeStorageBackend, liveWritesEnabled: safeName === CLEAN_DATABASE_NAME, purpose: safeName === CLEAN_DATABASE_NAME ? 'production-local-business-database' : 'isolated-diagnostic-database' };
+    return { opened: true, databaseName: safeName, alreadyOpen: true, engineVersion: SQLITE_ENGINE_VERSION, sqliteVersion: sqlite3Module.version.libVersion, schemaVersion: operationalSchemaVersion, storageBackend: activeStorageBackend, liveWritesEnabled: isBusinessDatabaseName(safeName), purpose: isBusinessDatabaseName(safeName) ? 'production-local-business-database' : 'isolated-diagnostic-database' };
   }
   if (operationalDb && operationalDatabaseName !== safeName) {
     throw new Error('يوجد ملف SQLite تجريبي آخر مفتوح في العامل الحالي. أغلقه أولًا قبل فتح ملف آخر لمنع خلط بيانات المنشآت.');
@@ -296,7 +301,7 @@ async function openOperationalDatabase(databaseName) {
   const migrations = await loadSchemaMigrations();
   let openedHandle;
   try {
-    openedHandle = await browserVfsAdapter.openDatabase(safeName, { allowFirstUseFallback: safeName === CLEAN_DATABASE_NAME || safeName === STAGE_B5_PROBE_DATABASE || safeName === IMPORT_STAGE_DATABASE });
+    openedHandle = await browserVfsAdapter.openDatabase(safeName, { allowFirstUseFallback: isBusinessDatabaseName(safeName) || safeName === STAGE_B5_PROBE_DATABASE || safeName === IMPORT_STAGE_DATABASE });
   } catch (error) {
     const opfsProbe = await diagnoseSQLiteOpfsAccess(navigator.storage);
     error.details = { ...(error.details || {}), opfsProbe, sahPoolInitializationError };
@@ -325,7 +330,7 @@ async function openOperationalDatabase(databaseName) {
       storageBackendFallbackUsed: openedHandle.fallbackUsed,
       storageBackendAttempts: openedHandle.attempts,
       availableStorageBackends: openedHandle.availableBackends,
-      liveWritesEnabled: safeName === CLEAN_DATABASE_NAME, purpose: safeName === CLEAN_DATABASE_NAME ? 'production-local-business-database' : (safeName === IMPORT_STAGE_DATABASE ? 'isolated-json-import-shadow' : 'isolated-local-diagnostic-probe'), indexedDbTouched: false
+      liveWritesEnabled: isBusinessDatabaseName(safeName), purpose: isBusinessDatabaseName(safeName) ? 'production-local-business-database' : (safeName === IMPORT_STAGE_DATABASE ? 'isolated-json-import-shadow' : 'isolated-local-diagnostic-probe'), indexedDbTouched: false
     };
   } catch (error) {
     try { db.close(); } catch (_) {}
@@ -624,11 +629,11 @@ async function inspectRuntime() {
     dedicatedWorkerOwner: true,
     workerType: 'DedicatedWorker',
     opfsSyncAccessHandle: typeof FileSystemFileHandle !== 'undefined' && typeof FileSystemFileHandle.prototype?.createSyncAccessHandle === 'function',
-    liveWritesEnabled: operationalDatabaseName === CLEAN_DATABASE_NAME,
-    businessDatabaseOpened: operationalDatabaseName === CLEAN_DATABASE_NAME,
+    liveWritesEnabled: isBusinessDatabaseName(operationalDatabaseName),
+    businessDatabaseOpened: isBusinessDatabaseName(operationalDatabaseName),
     isolatedDatabaseOpened: Boolean(operationalDb),
     isolatedDatabaseName: operationalDatabaseName,
-    sourceEngine: operationalDatabaseName === CLEAN_DATABASE_NAME ? 'SQLite WASM/OPFS' : 'SQLite diagnostic',
+    sourceEngine: isBusinessDatabaseName(operationalDatabaseName) ? 'SQLite WASM/OPFS' : 'SQLite diagnostic',
     availableStorageBackends: browserVfsAdapter?.availableBackends || [],
     activeStorageBackend,
     sahPoolInitializationError
@@ -1849,8 +1854,8 @@ async function dispatch(action, payload = {}, reportProgress = () => {}) {
   if (action === 'database-restore-exact') throw new Error('طريقة الاستعادة الأرشيفية القديمة معطلة. استخدم الاستيراد التشغيلي الدفعي الكامل.');
   if (action === 'database-restore-sqlite-batched') return restoreSQLiteSnapshotBatched(payload, reportProgress);
   if (action === 'database-import-json-batch') {
-    if (payload.databaseName !== CLEAN_DATABASE_NAME) throw new Error('استيراد JSON محصور في قاعدة الأعمال المحلية المعتمدة.');
-    const db = requireOperationalDatabase(CLEAN_DATABASE_NAME);
+    if (!isBusinessDatabaseName(payload.databaseName)) throw new Error('استيراد JSON محصور في قاعدة نشاط معتمدة.');
+    const db = requireOperationalDatabase(payload.databaseName);
     return importJsonBackupBatched(db, payload, validateDomainRecord, { onProgress: reportProgress });
   }
   if (action === 'database-export-snapshot') return exportDatabaseSnapshot(payload);
