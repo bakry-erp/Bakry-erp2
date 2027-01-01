@@ -82,27 +82,29 @@ loadAllData: async function() {
             }
         });
         
-        // Check traffic letters overdue count for sidebar badge
-        try {
-            const sales = dataSnapshot.sales;
-            let criticalTrafficCount = 0;
-            sales.forEach(s => {
-                if (s.traffic_letter_status !== 'received' && s.saleDate) {
-                    const bDays = App.Traffic && typeof App.Traffic.calculateBusinessDays === 'function' ? App.Traffic.calculateBusinessDays(s.saleDate, todayStr) : 0;
-                    if (bDays >= 12) criticalTrafficCount++;
+        // The traffic tracker exists only in the motorcycle activity profile.
+        const trafficBadge = document.getElementById('sidebar-traffic-badge');
+        if (window.BakryBusinessProfile?.isMotorcycle === true) {
+            try {
+                const sales = dataSnapshot.sales;
+                let criticalTrafficCount = 0;
+                sales.forEach(s => {
+                    if (s.traffic_letter_status !== 'received' && s.saleDate) {
+                        const bDays = App.Traffic && typeof App.Traffic.calculateBusinessDays === 'function'
+                            ? App.Traffic.calculateBusinessDays(s.saleDate, todayStr) : 0;
+                        if (bDays >= 12) criticalTrafficCount++;
+                    }
+                });
+                if (trafficBadge) {
+                    trafficBadge.textContent = criticalTrafficCount;
+                    trafficBadge.style.display = criticalTrafficCount > 0 ? 'inline-block' : 'none';
                 }
-            });
-            const sbTrafficBadge = document.getElementById('sidebar-traffic-badge');
-            if (sbTrafficBadge) {
-                if (criticalTrafficCount > 0) {
-                    sbTrafficBadge.textContent = criticalTrafficCount;
-                    sbTrafficBadge.style.display = 'inline-block';
-                } else {
-                    sbTrafficBadge.style.display = 'none';
-                }
+            } catch (tErr) {
+                console.warn("تعذر تحديث تنبيه المرور:", tErr);
             }
-        } catch (tErr) {
-            console.warn("Traffic badge check warning:", tErr);
+        } else if (trafficBadge) {
+            trafficBadge.textContent = '';
+            trafficBadge.style.display = 'none';
         }
 
         window.BakryLocalBackupCoordinator?.schedule('local-workspace-opened', 12000);
