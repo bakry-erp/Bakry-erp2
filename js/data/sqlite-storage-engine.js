@@ -1896,7 +1896,7 @@ export function hasIndex(dbOrStore, storeOrIndex, maybeIndex) {
 }
 export function assertDatabaseName(name) {
   const value = String(name || '');
-  if (!( /^(?:bakry_erp_stage(?:3(?:c|f|g)|4|5)_[a-z0-9_-]{1,60}|bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,54})\.sqlite$/i.test(value)
+  if (!( /^(?:bakry_erp_stage(?:3(?:c|f|g)|4|5)_[a-z0-9_-]{1,60}|bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(value)
     || value === 'bakry_erp_stage_b5_core_probe.sqlite'
     || value === 'bakry_erp_json_import_stage_v1.sqlite')) fail('اسم قاعدة SQLite يجب أن يكون قاعدة اختبار معزولة أو قاعدة المحرك المحلي النظيفة المعتمدة.', TypeError);
   return value;
