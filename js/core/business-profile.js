@@ -317,9 +317,14 @@
         });
         const mirror = backup?.externalMirror || backup?.externalBackup || null;
         const nativeSaved = window.BakryDesktopRuntime?.isDesktop === true && Boolean(backup?.path || backup?.saved_natively);
-        const externalVerified = Boolean(mirror?.saved && mirror?.verified !== false && (mirror?.path || mirror?.filename));
-        if (!backup?.saved || backup?.format !== 'sqlite' || (!externalVerified && !nativeSaved)) {
-          throw new Error('لم يتم التحقق من وجود نسخة SQLite مستقلة خارج قاعدة التشغيل على الكمبيوتر. تم إلغاء تغيير النشاط ولم تُمس البيانات.');
+        const externalVerified = Boolean(
+          mirror?.saved === true && mirror?.verified === true &&
+          String(mirror?.sha256 || '') === String(backup?.sha256 || '') &&
+          Number(mirror?.bytes) === Number(backup?.bytes) &&
+          (mirror?.path || mirror?.filename)
+        );
+        if (!backup?.saved || backup?.format !== 'sqlite' || !externalVerified) {
+          throw new Error('لم يتم التحقق من النسخة الخارجية: يجب تطابق الحجم وبصمة SHA-256 مع نسخة SQLite الأصلية. تم إلغاء تغيير النشاط دون حذف البيانات.');
         }
         const oldDatabaseName = String(window.MotoDB.dbName || profile.databaseName || '');
         const bridge = window.BakrySQLiteBridge;
