@@ -355,12 +355,96 @@ class NativeSQLiteEngine:
             return [NativeSQLiteEngine._without_traffic_reference(item) for item in value if item != "traffic"]
         return value
 
+    @staticmethod
+    def _quote_sqlite_identifier(value: str) -> str:
+        return '"' + str(value).replace('"', '""') + '"'
+
+    def _rebuild_table_without_columns(self, conn: sqlite3.Connection, table_name: str, removed_columns: set[str]) -> None:
+        """Rebuild a small payload table without optional domain-specific columns.
+
+        This intentionally avoids ALTER TABLE DROP COLUMN, which is unavailable
+        in the SQLite library bundled with some supported Windows 7/Python 3.8
+        builds. The operation runs inside the caller's transaction.
+        """
+        quoted_table = self._quote_sqlite_identifier(table_name)
+        info = conn.execute(f"PRAGMA table_info({quoted_table})").fetchall()
+        retained = [row for row in info if str(row["name"]) not in removed_columns]
+        if len(retained) == len(info):
+            return
+        if not retained or not any(str(row["name"]) == "id" for row in retained):
+            raise RuntimeError(f"تعذر إعادة بناء جدول {table_name}: عمود المفتاح الأساسي غير موجود.")
+
+        indexes = conn.execute(
+            "SELECT type, sql FROM sqlite_master WHERE tbl_name=? AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
+            (table_name,)
+        ).fetchall()
+        keep_sql: list[str] = []
+        removed_pattern = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in removed_columns) + r")\b", re.I)
+        for row in indexes:
+            statement = str(row["sql"] or "").strip()
+            if statement and not removed_pattern.search(statement):
+                keep_sql.append(statement)
+
+        foreign_keys = conn.execute(f"PRAGMA foreign_key_list({quoted_table})").fetchall()
+        definitions: list[str] = []
+        for row in retained:
+            name = str(row["name"])
+            quoted_name = self._quote_sqlite_identifier(name)
+            column_type = str(row["type"] or "TEXT")
+            pieces = [quoted_name, column_type]
+            if int(row["notnull"] or 0):
+                pieces.append("NOT NULL")
+            if row["dflt_value"] is not None:
+                pieces.append("DEFAULT " + str(row["dflt_value"]))
+            if int(row["pk"] or 0):
+                pieces.append("PRIMARY KEY")
+            if name == "id":
+                pieces.append("CHECK (" + quoted_name + " > 0)")
+            if name == "payload_json":
+                pieces.append("CHECK (json_valid(" + quoted_name + "))")
+            definitions.append(" ".join(pieces))
+
+        for row in foreign_keys:
+            source = str(row["from"] or "")
+            if source in removed_columns or source not in {str(item["name"]) for item in retained}:
+                continue
+            target_table = self._quote_sqlite_identifier(str(row["table"]))
+            target_column = self._quote_sqlite_identifier(str(row["to"] or "id"))
+            source_column = self._quote_sqlite_identifier(source)
+            on_delete = str(row["on_delete"] or "NO ACTION").upper()
+            on_update = str(row["on_update"] or "NO ACTION").upper()
+            if on_delete not in {"NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"}:
+                on_delete = "NO ACTION"
+            if on_update not in {"NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"}:
+                on_update = "NO ACTION"
+            definitions.append(
+                f"FOREIGN KEY ({source_column}) REFERENCES {target_table} ({target_column}) "
+                f"ON UPDATE {on_update} ON DELETE {on_delete}"
+            )
+
+        temp_table_name = f"__bakry_activity_{table_name}"
+        quoted_temp = self._quote_sqlite_identifier(temp_table_name)
+        conn.execute(f"DROP TABLE IF EXISTS {quoted_temp}")
+        conn.execute(f"CREATE TABLE {quoted_temp} (" + ", ".join(definitions) + ")")
+        column_names = [str(row["name"]) for row in retained]
+        selected_columns = ", ".join(self._quote_sqlite_identifier(name) for name in column_names)
+        conn.execute(
+            f"INSERT INTO {quoted_temp} ({selected_columns}) SELECT {selected_columns} FROM {quoted_table}"
+        )
+        conn.execute(f"DROP TABLE {quoted_table}")
+        conn.execute(f"ALTER TABLE {quoted_temp} RENAME TO {quoted_table}")
+        for statement in keep_sql:
+            conn.execute(statement)
+
     def _apply_activity_schema(self, conn: sqlite3.Connection, profile_identity: dict) -> dict:
         activities = list(profile_identity.get("activities") or [])
         if "motorcycles" in activities or profile_identity.get("profileBinding") is False:
             return {"profileSpecific": False, "removedMotorcycleSchema": False}
         # New non-motorcycle activity files are independent databases. Remove
         # motorcycle-only storage and metadata before any page can use them.
+        foreign_keys_enabled = bool(conn.execute("PRAGMA foreign_keys").fetchone()[0])
+        if foreign_keys_enabled:
+            conn.execute("PRAGMA foreign_keys=OFF")
         conn.execute("BEGIN IMMEDIATE")
         try:
             for index_name in (
@@ -423,17 +507,18 @@ class NativeSQLiteEngine:
                 conn.execute("DROP TABLE traffic")
 
             for table_name in ("units", "outgoing_records"):
-                if not self._table_exists(conn, table_name):
-                    continue
-                for column_name in ("chassis_key", "motor_key"):
-                    if self._column_exists(conn, table_name, column_name):
-                        conn.execute(f'ALTER TABLE "{table_name}" DROP COLUMN "{column_name}"')
+                if self._table_exists(conn, table_name):
+                    self._rebuild_table_without_columns(conn, table_name, {"chassis_key", "motor_key"})
 
             conn.execute("COMMIT")
             return {"profileSpecific": True, "removedMotorcycleSchema": True}
         except Exception:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
+        finally:
+            if foreign_keys_enabled:
+                conn.execute("PRAGMA foreign_keys=ON")
 
     def open_business(self, database_name: str = CLEAN_DATABASE_NAME) -> dict:
         database_name = str(database_name or CLEAN_DATABASE_NAME)
