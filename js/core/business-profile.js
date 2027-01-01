@@ -501,6 +501,7 @@
           const input = document.getElementById(id);
           if (input) input.required = isMobileModel;
         });
+        if (brandInput) brandInput.required = !isMobileModel;
       };
       if (categorySelect && categorySelect.dataset.mobileFieldsBound !== '1') {
         categorySelect.addEventListener('change', updateMobileModelFields);
