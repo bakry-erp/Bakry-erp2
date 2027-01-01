@@ -83,7 +83,7 @@ test('quantity cashier sales use a locked conditional stock deduction', () => {
   const records = read('js/data/moto-db-records.js');
   const cashier = read('js/modules/cashier.js');
   assert.match(records, /async commitQuantitySale\(/);
-  assert.match(records, /lockManager\\.request\\(/);
+  assert.ok(records.includes('lockManager.request('));
   assert.match(records, /currentStock < units/);
   assert.match(records, /_commitBusinessBundleUnlocked\(/);
   assert.match(cashier, /MotoDB\.commitQuantitySale\(/);
