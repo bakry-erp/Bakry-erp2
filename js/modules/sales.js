@@ -482,6 +482,13 @@ App.Sales = {
             document.getElementById('selected-unit-details').classList.add('hidden');
 
             document.getElementById('sale-price-input').value = 0;
+            delete document.getElementById('sale-price-input').dataset.quantityPriceManaged;
+            const quantityInput = document.getElementById('sale-stock-quantity');
+            if (quantityInput) {
+                quantityInput.value = '1';
+                quantityInput.removeAttribute('max');
+                quantityInput.disabled = false;
+            }
             document.getElementById('sale-original-price-hint').textContent = 'السعر الافتراضي: 0.00 ج.م';
             document.getElementById('sale-downpayment').value = 0;
             if (document.getElementById('sale-rate-input')) document.getElementById('sale-rate-input').value = 0;
