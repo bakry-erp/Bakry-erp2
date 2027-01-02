@@ -127,7 +127,7 @@ def launch_client(url: str, data_dir: Path, native_api: DesktopNativeBridge) -> 
         return False
     run_native_window(
         url,
-        title="Bakry ERP - نظام إدارة معرض البكري",
+        title="QistERP - نظام إدارة معرض جديد",
         storage_path=data_dir / "webview-data",
         data_dir=data_dir,
         native_api=native_api,

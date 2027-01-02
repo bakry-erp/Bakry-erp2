@@ -68,7 +68,7 @@ def _windows_prerequisites_missing() -> list[str]:
 def run_native_window(
     url: str,
     *,
-    title: str = "Bakry ERP",
+    title: str = "QistERP - نظام إدارة معرض جديد",
     storage_path: Path | None = None,
     data_dir: Path | None = None,
     native_api=None,

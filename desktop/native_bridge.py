@@ -79,7 +79,7 @@ class DesktopNativeBridge:
         host, while retaining the same Python native implementation.
         """
         allowed = {
-            "save_file", "begin_save_file", "write_save_file_chunk", "finalize_save_file", "cancel_save_file", "toggle_fullscreen", "close_app",
+            "save_file", "begin_save_file", "write_save_file_chunk", "finalize_save_file", "cancel_save_file", "toggle_fullscreen", "close_app", "set_window_title",
             "get_latest_installer_info", "download_latest_installer",
             "get_download_progress", "launch_downloaded_installer",
             "import_case_image", "scan_case_image", "read_case_image",
@@ -1300,6 +1300,22 @@ class DesktopNativeBridge:
         if self.window is not None:
             threading.Timer(1.0, self.window.destroy).start()
         return {"started": True, "path": str(path)}
+
+    def set_window_title(self, title: str) -> dict:
+        """Update the visible Windows title without changing internal app or data identifiers."""
+        if self.window is None:
+            raise RuntimeError("نافذة QistERP غير جاهزة لتحديث العنوان.")
+        value = str(title or "").strip()
+        if len(value) > 180 or any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise ValueError("عنوان نافذة QistERP غير صالح.")
+        if not value.startswith("QistERP - نظام إدارة معرض "):
+            raise ValueError("عنوان النافذة يجب أن يبدأ بهوية QistERP واسم المعرض.")
+        setter = getattr(self.window, "set_title", None)
+        if callable(setter):
+            setter(value)
+        else:
+            self.window.title = value
+        return {"updated": True, "title": value}
 
     def toggle_fullscreen(self) -> dict:
         if self.window is None: return {"ok": False}

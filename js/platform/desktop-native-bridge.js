@@ -15,7 +15,7 @@
     'read_pending_case_image', 'finalize_pending_case_images', 'discard_pending_case_images',
     'rollback_case_images',
     'choose_case_image_folder', 'get_case_image_folder_status',
-    'get_app_data_location', 'get_native_status',
+    'get_app_data_location', 'get_native_status', 'set_window_title',
     'choose_backup_directory', 'get_backup_directory_status',
     'clear_backup_directory', 'mirror_backup_file', 'save_backup_file', 'save_change_journal_file'
   ]);

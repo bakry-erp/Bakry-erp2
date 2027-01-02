@@ -164,7 +164,12 @@ App.Settings = {
             document.querySelectorAll('#sidebar-logo-img, #header-brand-logo').forEach(el => el.remove());
             const headerNameEl = document.getElementById('header-brand-name');
             if (headerNameEl) headerNameEl.remove();
-            document.title = name + ' - نظام إدارة المعرض';
+            const applicationTitle = 'QistERP - نظام إدارة معرض ' + name;
+            document.title = applicationTitle;
+            if (window.__BAKRY_LOCAL_DESKTOP__ === true && typeof window.BakryDesktopBridge?.callNative === 'function') {
+                window.BakryDesktopBridge.callNative('set_window_title', applicationTitle)
+                    .catch(error => console.warn('QistERP native window title update failed:', error));
+            }
         },
 
         saveBranding: async function(e) {
@@ -367,6 +372,7 @@ App.Settings = {
                 BRANCHES = [...branchState.names];
                 this.populateBranchDropdowns();
                 this.renderBranchesList();
+                this.applyBrandingToUI();
                 this._branchConfigurationLoaded = true;
                 return true;
             })().finally(() => {
