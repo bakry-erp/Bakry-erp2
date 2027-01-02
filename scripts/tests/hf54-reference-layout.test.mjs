@@ -23,13 +23,13 @@ const affectedPages = [
   'audit-page'
 ];
 
-test('HF54 applies the Customers reference page canvas to all 14 affected pages', async () => {
+test('HF54 applies the Customers reference page canvas to all 13 remaining affected pages', async () => {
   const [html, css, release] = await Promise.all([
     read('index.html'),
     read('css/hf31-layout-alignment.css'),
     read('release.json')
   ]);
-  const hf54 = css.slice(css.indexOf('HF54 — 14-page layout restoration'));
+  const hf54 = css.slice(css.indexOf('HF54 — 13-page layout restoration'));
   assert.ok(hf54.length > 0, 'HF54 reference layout layer must be present');
   assert.match(hf54, /--bakry-reference-page-gutter:\s*30px/);
   assert.match(hf54, /padding-inline:\s*var\(--bakry-reference-page-gutter\)/);
@@ -63,7 +63,7 @@ test('HF54 applies the Customers reference page canvas to all 14 affected pages'
 
 test('HF54 constrains page children without rewriting global sidebar or business behavior', async () => {
   const css = await read('css/hf31-layout-alignment.css');
-  const hf54 = css.slice(css.indexOf('HF54 — 14-page layout restoration'));
+  const hf54 = css.slice(css.indexOf('HF54 — 13-page layout restoration'));
   assert.doesNotMatch(hf54, /\.sidebar\s*\{/);
   assert.doesNotMatch(hf54, /\.main-content\s*\{[^}]*width\s*:/s);
   assert.match(hf54, /box-sizing:\s*border-box/);

@@ -1,7 +1,7 @@
 {
   "product": "Bakry ERP 2",
   "version": "9.6.0",
-  "resourceCount": 358,
+  "resourceCount": 357,
   "displayVersion": "V9.6.0",
   "release": "R7.0",
   "workerBuild": "9.6.0-r71",
@@ -102,7 +102,7 @@
   ],
   "assets": {
     "resourceSetVersion": "9.6.0-r71-hf71",
-    "resourceCount": 358,
+    "resourceCount": 357,
     "resources": [
       {
         "url": "./js/platform/local-runtime-policy.js?v=9.6.0-r71-hf71",
@@ -581,7 +581,7 @@
       },
       {
         "url": "./js/modules/products.js?v=9.6.0-r71-hf71",
-        "sha256": "8ba58bdaff2eaa5f3d0ff777703f6699b10c997a3fac152a92ac77c6cecc8e48",
+        "sha256": "d5f078afb594eda54576a595e0d6b7341655726b95af0b7bfb1dbd48da51ff00",
         "required": true
       },
       {
@@ -1056,7 +1056,7 @@
       },
       {
         "url": "./js/modules/products.js",
-        "sha256": "8ba58bdaff2eaa5f3d0ff777703f6699b10c997a3fac152a92ac77c6cecc8e48",
+        "sha256": "d5f078afb594eda54576a595e0d6b7341655726b95af0b7bfb1dbd48da51ff00",
         "required": true
       },
       {
@@ -1475,11 +1475,6 @@
         "required": true
       },
       {
-        "url": "./icons/bakry-motorcycles-logo-source.png",
-        "sha256": "8ea684939fa09fc17ee36962df6e697ac7fda726424300d8f35058aeedb2ddcc",
-        "required": true
-      },
-      {
         "url": "./icons/favicon-32.png",
         "sha256": "2842f6bd154a3e5edc4a9b4b6231de7ba78d5a75e56700fbafea5b14a5304500",
         "required": true
@@ -1776,7 +1771,7 @@
       },
       {
         "url": "./js/modules/purchase-returns.js?v=9.6.0-r71-hf71",
-        "sha256": "c8bf784eb5781848958b8dc8676519b9731a2cb2adb12c942dd39d16bae6521e",
+        "sha256": "e31a71a79dedd1670edc8881536201b97a67030ec04cb964a004a18b940872bd",
         "required": true
       },
       {
@@ -1841,7 +1836,7 @@
       },
       {
         "url": "./css/hf31-layout-alignment.css?v=9.6.0-r71-hf71",
-        "sha256": "8c9e502acad5824edbfcc5f4f685f572f8a4d71b126e854833beef4921baa704",
+        "sha256": "74b04b1c85f762450fc4213214b26eef4d0330bc97cf7875a4fc6bef82fcdc7a",
         "required": true
       },
       {
