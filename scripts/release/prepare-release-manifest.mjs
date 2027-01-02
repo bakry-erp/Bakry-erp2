@@ -112,7 +112,10 @@ function validateIdentity(manifest) {
   if (manifest.invoiceVersion !== manifest.displayVersion) fail('invoiceVersion does not match displayVersion.');
   if (!/^bakry-erp-local-v\d+[a-z0-9-]*$/i.test(String(manifest.cacheName || ''))) fail('Invalid application cache name.');
   if (manifest.assets?.resourceCount !== manifest.assets?.resources?.length && mode === 'check') {
-    fail(`resourceCount mismatch: manifest says ${manifest.assets?.resourceCount}, list contains ${manifest.assets?.resources?.length}.`);
+    fail(`assets.resourceCount mismatch: manifest says ${manifest.assets?.resourceCount}, list contains ${manifest.assets?.resources?.length}.`);
+  }
+  if (manifest.resourceCount !== manifest.assets?.resources?.length && mode === 'check') {
+    fail(`root resourceCount mismatch: manifest says ${manifest.resourceCount}, list contains ${manifest.assets?.resources?.length}.`);
   }
 }
 
@@ -142,6 +145,7 @@ function validateCentralReleaseReferences(manifest) {
   const requiredReferences = [
     ['js/core/app-release.js', `RELEASE_VERSION = '${displayVersion}'`, 'central UI release version'],
     ['js/core/app-release.js', `build: '${manifest.release}'`, 'central UI release build'],
+    ['js/core/app-release.js', `hotfixRevision: ${revision}`, 'central UI hotfix revision'],
     ['index.html', `name="bakry-app-version" content="${version}"`, 'HTML release meta'],
     ['sw.js', `const MIGRATION_RELEASE = '${displayVersion}'`, 'stable service-worker migration version'],
     ['js/data/sqlite-runtime-bridge.js', `const VERSION = '${workerBuild}'`, 'browser SQLite bridge build'],
@@ -149,7 +153,7 @@ function validateCentralReleaseReferences(manifest) {
     ['js/data/sqlite-db.dedicated-worker.js', `const CACHE_NAME = '${expectedRuntimeCache}'`, 'Dedicated Worker runtime cache'],
     ['js/data/sqlite-desktop-runtime-bridge.js', `version: '${workerBuild}-native'`, 'native desktop bridge build'],
     ['desktop/backend/native_sqlite.py', `"workerVersion": "${workerBuild}-native"`, 'native SQLite service build'],
-    ['setup/BakryERP.iss', `#define AppVersion "${version}.${build.slice(1)}${hotfixNumber}"`, 'Windows installer version'],
+    ['setup/BakryERP.iss', `#define AppVersion "${version}.${hotfixNumber || revision || build.slice(1)}"`, 'Windows installer version'],
     ['.github/workflows/build-windows-exe.yml', `V${version}-${manifest.release}`, 'Windows x64 artifact identity'],
     ['.github/workflows/build-windows7-exe.yml', `V${version}-${manifest.release}`, 'Windows 7 artifact identity'],
   ];
@@ -187,6 +191,7 @@ function run() {
   const normalized = normalizeResources(manifest.assets?.resources);
   manifest.assets.resources = normalized.resources;
   manifest.assets.resourceCount = normalized.resources.length;
+  manifest.resourceCount = normalized.resources.length;
   validateIdentity(manifest);
   validateCentralReleaseReferences(manifest);
 
