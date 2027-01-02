@@ -35,7 +35,7 @@ test('all four product families and editable specification schemas remain availa
   const profile = read('js/core/business-profile.js');
   const catalog = read('js/data/retail-product-catalog.js');
   assert.match(profile, /RETAIL_ACTIVITY_IDS = Object\.freeze\(\['mobiles', 'accessories', 'homeware', 'airpods'\]\)/);
-  assert.match(profile, /specsSchema =/);
+  assert.match(profile, /specsSchema\s*=/);
   for (const category of ['mobiles','homeware','accessories','airpods']) assert.ok(profile.includes(category));
   assert.match(profile, /اختيارية وقابلة للإدخال اليدوي/);
   assert.match(catalog, /listByManufacturer/);
