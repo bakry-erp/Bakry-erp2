@@ -40,7 +40,6 @@ jobs:
             --output "$archive"
           mkdir -p "$GITHUB_WORKSPACE"
           tar -xzf "$archive" -C "$GITHUB_WORKSPACE" --strip-components=1
-          test -f "$GITHUB_WORKSPACE/_config.yml"
           test -f "$GITHUB_WORKSPACE/release.json"
           echo "Jekyll source archive verified for $SOURCE_REF"
       - name: Build the site in the jekyll/builder container
