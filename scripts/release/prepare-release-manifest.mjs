@@ -133,7 +133,7 @@ function validateCentralReleaseReferences(manifest) {
   const hotfixNumber = hotfix ? hotfix.replace(/\D/g, '') : '';
   const versionDigits = version.replace(/\D/g, '');
   const expectedCacheName = `bakry-erp2-local-v${versionDigits}-${build}${cacheSuffix}`;
-  const expectedRuntimeCache = `bakry-erp2-sqlite-runtime-${manifest.sqliteRuntime}-${build}${hotfix ? `-${hotfix}` : ''}`;
+  const expectedRuntimeCache = `bakry-erp2-sqlite-runtime-${manifest.sqliteRuntime}-${build}${cacheSuffix}`;
 
   if (manifest.displayVersion !== displayVersion || manifest.invoiceVersion !== displayVersion) {
     fail('Display and invoice versions must match the central semantic version.');
