@@ -611,17 +611,17 @@
       },
       {
         "url": "./js/modules/inventory-audit.js?v=9.6.0-r71-hf71",
-        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
+        "sha256": "4283d3b5016c2fd9f37a8e6efaf561cec646eb717e02d8b3b0f0ac681150e32e",
         "required": true
       },
       {
         "url": "./js/modules/inventory-audit-pdf.js?v=9.6.0-r71-hf71",
-        "sha256": "b1579bda94cf3e7ca271a037df4510d718dad153546c4c8c21e178b9b30df23b",
+        "sha256": "d4d1dcef9888071034a625f0f45049463071810aacaaba2c119df0a85340b84e",
         "required": true
       },
       {
         "url": "./js/modules/settings.js?v=9.6.0-r71-hf71",
-        "sha256": "68f5f57888b461f9dd3adf693e76b630ecb5f485787661fdce5af830570e983d",
+        "sha256": "45d992408953ef28977de007779e44f3c78aa591500e42cb21c229f206c4e1c4",
         "required": true
       },
       {
@@ -986,7 +986,7 @@
       },
       {
         "url": "./js/excel-export-worker.js",
-        "sha256": "e6131e9ac07504899ccf038fc1d7df4d14b62fdb67671532d7d119cec0de5d14",
+        "sha256": "ad8ee3ede91ca3071301f123b77db5a49a5127a69b4f30d6fc47a64d3fc8c1a6",
         "required": true
       },
       {
@@ -1041,12 +1041,12 @@
       },
       {
         "url": "./js/modules/inventory-audit-pdf.js",
-        "sha256": "b1579bda94cf3e7ca271a037df4510d718dad153546c4c8c21e178b9b30df23b",
+        "sha256": "d4d1dcef9888071034a625f0f45049463071810aacaaba2c119df0a85340b84e",
         "required": true
       },
       {
         "url": "./js/modules/inventory-audit.js",
-        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
+        "sha256": "4283d3b5016c2fd9f37a8e6efaf561cec646eb717e02d8b3b0f0ac681150e32e",
         "required": true
       },
       {
@@ -1066,7 +1066,7 @@
       },
       {
         "url": "./js/modules/settings.js",
-        "sha256": "68f5f57888b461f9dd3adf693e76b630ecb5f485787661fdce5af830570e983d",
+        "sha256": "45d992408953ef28977de007779e44f3c78aa591500e42cb21c229f206c4e1c4",
         "required": true
       },
       {
@@ -1386,7 +1386,7 @@
       },
       {
         "url": "./js/excel-export-worker.js?v=9.6.0-r71-hf71",
-        "sha256": "e6131e9ac07504899ccf038fc1d7df4d14b62fdb67671532d7d119cec0de5d14",
+        "sha256": "ad8ee3ede91ca3071301f123b77db5a49a5127a69b4f30d6fc47a64d3fc8c1a6",
         "required": true
       },
       {
@@ -1846,12 +1846,12 @@
       },
       {
         "url": "./css/hf9-customer-statement.css?v=9.6.0-r71-hf71",
-        "sha256": "ec1d4f4c77c1f9346cd7afa0762ffceb8431c39df4d2f8f93b3cabecf61ab22e",
+        "sha256": "741c82c2189d3a82da9019298d5b36fbaefb688e749ab827275d5b1f9d750d9c",
         "required": true
       },
       {
         "url": "./css/document-export.css?v=9.6.0-r71-hf71",
-        "sha256": "8a9b5bd587b427961576b786e91c4acbf128335675f22c0c036e89fe81031754",
+        "sha256": "04ca3cbb60cd01aa13507c6d3c697f3c75934c0e9771bbaaed6c6946d8fcdfd3",
         "required": true
       },
       {
