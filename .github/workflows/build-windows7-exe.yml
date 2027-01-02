@@ -446,7 +446,7 @@ jobs:
           if (-not (Test-Path -LiteralPath "$distDir/QistERP.exe" -PathType Leaf)) { throw "Windows 7 executable is missing from $distDir" }
           & $compiler /DTargetArch=${{ matrix.arch }} /DTargetOS=win7 "setup/BakryERP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
-          $setup = "setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.exe"
+          $setup = "setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.exe"
           if (-not (Test-Path -LiteralPath $setup) -or (Get-Item $setup).Length -lt 1000000) { throw "The Windows 7 offline Setup.exe was not produced correctly." }
           $installerName = Split-Path -Leaf $setup
           $installerHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -463,11 +463,11 @@ jobs:
           if ($file.Length -lt 100000) {
             throw "Windows 7 executable is unexpectedly small ($($file.Length) bytes)."
           }
-          $zip = "QistERP-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.zip"
+          $zip = "QistERP-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.zip"
           Compress-Archive -Path "dist/QistERP-Windows7" -DestinationPath $zip -Force
           $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$zipHash  $zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
-          Get-FileHash "setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.exe" -Algorithm SHA256 | Format-List
+          Get-FileHash "setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.exe" -Algorithm SHA256 | Format-List
 
       - name: Upload Windows 7 package
         # Release builds upload the installer directly to GitHub Releases.
@@ -475,12 +475,12 @@ jobs:
         if: github.event_name == 'push' || (vars.BAKRY_KEEP_DEBUG_ARTIFACTS == 'true' && inputs.keep_artifact == true && inputs.release_tag == '')
         uses: actions/upload-artifact@v4
         with:
-          name: QistERP-Windows7-${{ matrix.arch }}-V9.6.3-R7.3
+          name: QistERP-Windows7-${{ matrix.arch }}-V9.6.4-R7.4
           path: |
-            QistERP-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.zip
-            QistERP-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.zip.sha256
-            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.exe
-            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.exe.sha256
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.zip
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.zip.sha256
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.exe
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.exe.sha256
           if-no-files-found: error
           retention-days: 1
 
@@ -488,15 +488,15 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.6.3-R7.3-HF74' }}
-          name: "QistERP V9.6.3 R7.3 HF74"
-          body_path: RELEASE_NOTES_V9.6.3_R7.3_HF74.md
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.6.4-R7.4-HF75' }}
+          name: "QistERP V9.6.4 R7.4 HF75"
+          body_path: RELEASE_NOTES_V9.6.4_R7.4_HF75.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
           files: |
-            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.exe
-            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.exe.sha256
-            QistERP-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.zip
-            QistERP-Windows7-${{ matrix.arch }}-V9.6.3-R7.3.zip.sha256
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.exe
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.exe.sha256
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.zip
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.4-R7.4.zip.sha256
           overwrite_files: true

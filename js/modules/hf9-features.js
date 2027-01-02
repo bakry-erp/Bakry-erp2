@@ -168,10 +168,6 @@
     return {customers,sales,installments,products,units,suppliers,branches,activeBranches,purchases,purchaseItems,dues,transactions,notes};
   }
 
-  function purchaseProduct(line) {
-    const productId = Number(line?.querySelector(".hf9-line-product")?.value || 0);
-    return (window.__hf9Products || []).find(row => Number(row.id) === productId) || null;
-  }
   function purchaseCategory(product, line=null) {
     const selected=String(line?.querySelector(".hf9-line-category")?.value||"").trim().toLowerCase();
     return selected || String(product?.businessCategory || product?.category || "").trim().toLowerCase();
@@ -179,108 +175,134 @@
   function purchaseLineProductRows(line) {
     const category=String(line?.querySelector(".hf9-line-category")?.value||"").trim().toLowerCase();
     const maker=String(line?.querySelector(".hf9-line-manufacturer")?.value||"").trim();
-    return (window.__hf9Products||[]).filter(product =>
+    if(!category||!maker||maker==="__manual__")return [];
+    const normalize=value=>String(value||"").trim().toLocaleLowerCase("ar");
+    const existing=(window.__hf9Products||[]).filter(product=>
       String(product.businessCategory||product.category||"").toLowerCase()===category &&
-      String(product.manufacturer||product.brand||"").trim()===maker
-    );
+      normalize(product.manufacturer||product.brand)===normalize(maker));
+    const known=new Set(existing.map(product=>normalize(product.modelName||product.productName||product.brand)));
+    const catalog=(window.BakryRetailProductCatalog?.listByManufacturer(category,maker)||[])
+      .filter(item=>!known.has(normalize(item.modelName)))
+      .map(item=>({...item,id:"catalog:"+String(item.id),_purchaseCatalogId:String(item.id),_purchaseNewProduct:true}));
+    return [...existing,...catalog];
+  }
+  function updatePurchaseManualInputs(line) {
+    if(!line)return;
+    const maker=line.querySelector(".hf9-line-manufacturer")?.value||"";
+    const product=line.querySelector(".hf9-line-product")?.value||"";
+    const makerLabel=line.querySelector(".hf9-line-new-manufacturer")?.closest("label");
+    const modelLabel=line.querySelector(".hf9-line-new-name")?.closest("label");
+    if(makerLabel)makerLabel.hidden=maker!=="__manual__";
+    if(modelLabel)modelLabel.hidden=maker!=="__manual__"&&product!=="__manual__";
+  }
+  function updatePurchaseProductOptions(line,preserve="") {
+    const maker=line?.querySelector(".hf9-line-manufacturer"),productSelect=line?.querySelector(".hf9-line-product");
+    if(!maker||!productSelect)return;
+    const old=preserve||productSelect.value;
+    productSelect.replaceChildren(new Option("-- اختر الموديل / المنتج --",""));
+    if(maker.value==="__manual__"){
+      productSelect.add(new Option("إدخال اسم المنتج يدويًا","__manual__"));
+      productSelect.disabled=false;productSelect.value="__manual__";updatePurchaseManualInputs(line);return;
+    }
+    if(!maker.value){productSelect.disabled=true;updatePurchaseManualInputs(line);return;}
+    const rows=purchaseLineProductRows(line);
+    rows.forEach(product=>{
+      const catalog=Boolean(product._purchaseCatalogId);
+      productSelect.add(new Option([product.modelName||product.productName||product.brand||"منتج",product.code||(catalog?"سيُضاف للمخزون عند الحفظ":"")].filter(Boolean).join(" · "),
+        catalog?"catalog:"+product._purchaseCatalogId:String(product.id)));
+    });
+    productSelect.add(new Option("إضافة موديل / منتج جديد يدويًا","__manual__"));
+    productSelect.disabled=false;
+    productSelect.value=[...productSelect.options].some(option=>option.value===old)?old:"";
+    updatePurchaseManualInputs(line);
+  }
+  function purchaseProduct(line) {
+    const raw=String(line?.querySelector(".hf9-line-product")?.value||"");
+    if(raw==="__manual__"){
+      const category=purchaseCategory(null,line),makerSelect=String(line?.querySelector(".hf9-line-manufacturer")?.value||"");
+      const manufacturer=makerSelect==="__manual__"?String(line?.querySelector(".hf9-line-new-manufacturer")?.value||"").trim():makerSelect;
+      const name=String(line?.querySelector(".hf9-line-new-name")?.value||"").trim();
+      if(!manufacturer||!name)return null;
+      return {id:0,code:"",brand:name,productName:name,modelName:name,manufacturer,businessCategory:category,category,
+        price:0,stockQuantity:category==="mobiles"?null:0,specifications:{},_purchaseNewProduct:true};
+    }
+    if(raw.startsWith("catalog:"))return purchaseLineProductRows(line).find(product=>String(product._purchaseCatalogId||"")===raw.slice(8))||null;
+    const productId=Number(raw||0);
+    return (window.__hf9Products||[]).find(row=>Number(row.id)===productId)||null;
   }
   function refreshPurchaseManufacturers(line, preferred="") {
-    const categorySelect=line?.querySelector(".hf9-line-category");
-    const maker=line?.querySelector(".hf9-line-manufacturer");
-    const productSelect=line?.querySelector(".hf9-line-product");
-    if(!categorySelect||!maker||!productSelect)return;
-    const category=String(categorySelect.value||"").toLowerCase();
-    const oldMaker=preferred||maker.value;
-    const oldProduct=productSelect.value;
+    const categorySelect=line?.querySelector(".hf9-line-category"),maker=line?.querySelector(".hf9-line-manufacturer");
+    if(!categorySelect||!maker)return;
+    const category=String(categorySelect.value||"").toLowerCase(),oldMaker=preferred||maker.value;
     maker.disabled=!category;
-    const names=[...new Set((window.__hf9Products||[])
-      .filter(product=>String(product.businessCategory||product.category||"").toLowerCase()===category)
-      .map(product=>String(product.manufacturer||product.brand||"").trim()).filter(Boolean))]
-      .sort((a,b)=>a.localeCompare(b,"ar"));
+    const names=[...new Set([
+      ...(window.__hf9Products||[]).filter(product=>String(product.businessCategory||product.category||"").toLowerCase()===category)
+        .map(product=>String(product.manufacturer||product.brand||"").trim()),
+      ...(window.BakryRetailProductCatalog?.manufacturers(category)||[])
+    ].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
     maker.replaceChildren(new Option("-- اختر الشركة / الماركة --",""));
     names.forEach(name=>maker.add(new Option(name,name)));
-    maker.value=names.includes(oldMaker)?oldMaker:"";
-    productSelect.replaceChildren(new Option("-- اختر الموديل / المنتج --",""));
-    if(maker.value){
-      const rows=purchaseLineProductRows(line);
-      rows.forEach(product=>productSelect.add(new Option(
-        [product.modelName||product.productName||product.brand||"منتج",product.code||""].filter(Boolean).join(" · "),
-        String(product.id)
-      )));
-      productSelect.disabled=false;
-      productSelect.value=rows.some(product=>String(product.id)===oldProduct)?oldProduct:"";
-    }else productSelect.disabled=true;
+    maker.add(new Option("شركة / ماركة أخرى (إدخال يدوي)","__manual__"));
+    maker.value=[...maker.options].some(option=>option.value===oldMaker)?oldMaker:"";
+    updatePurchaseProductOptions(line);
   }
   function ensurePurchaseCascadingFields(line) {
     if(!line)return;
-    const productSelect=line.querySelector(".hf9-line-product");
-    const productLabel=productSelect?.closest("label");
+    const productSelect=line.querySelector(".hf9-line-product"),productLabel=productSelect?.closest("label");
     if(!productSelect||!productLabel)return;
-    const currentProduct=(window.__hf9Products||[]).find(row=>Number(row.id)===Number(productSelect.value));
+    const currentProduct=purchaseProduct(line);
     let categoryLabel=line.querySelector(".hf9-line-category")?.closest("label");
     if(!categoryLabel){
-      categoryLabel=document.createElement("label");
-      categoryLabel.textContent="فئة المنتج";
-      const category=document.createElement("select");
-      category.className="hf9-line-category";
+      categoryLabel=document.createElement("label");categoryLabel.textContent="فئة المنتج";
+      const category=document.createElement("select");category.className="hf9-line-category";
       category.append(new Option("اختر فئة المنتج",""));
-      [["mobiles","هواتف محمولة"],["accessories","إكسسوارات"],["homeware","أجهزة منزلية وكهربائية"],["airpods","إيربودز"]]
-        .forEach(([value,label])=>category.add(new Option(label,value)));
-      categoryLabel.append(category);
-      productLabel.before(categoryLabel);
+      [["mobiles","هواتف محمولة"],["accessories","إكسسوارات"],["homeware","أجهزة منزلية وكهربائية"],["airpods","سماعات وإيربودز"]].forEach(([value,label])=>category.add(new Option(label,value)));
+      categoryLabel.append(category);productLabel.before(categoryLabel);
     }
     let makerLabel=line.querySelector(".hf9-line-manufacturer")?.closest("label");
     if(!makerLabel){
       makerLabel=document.createElement("label");makerLabel.textContent="الشركة / الماركة";
       const maker=document.createElement("select");maker.className="hf9-line-manufacturer";maker.disabled=true;
-      maker.append(new Option("اختر الفئة أولًا",""));makerLabel.append(maker);
-      productLabel.before(makerLabel);
+      maker.append(new Option("اختر الفئة أولًا",""));makerLabel.append(maker);productLabel.before(makerLabel);
     }
-    const category=categoryLabel.querySelector("select");
-    const maker=makerLabel.querySelector("select");
+    const maker=line.querySelector(".hf9-line-manufacturer");
+    let manualMakerLabel=line.querySelector(".hf9-line-new-manufacturer")?.closest("label");
+    if(!manualMakerLabel){
+      manualMakerLabel=document.createElement("label");manualMakerLabel.textContent="اسم الشركة / الماركة الجديدة";
+      const input=document.createElement("input");input.type="text";input.maxLength=120;input.className="hf9-line-new-manufacturer";input.placeholder="اكتب اسم الشركة / الماركة";
+      manualMakerLabel.append(input);makerLabel.after(manualMakerLabel);
+    }
+    let manualModelLabel=line.querySelector(".hf9-line-new-name")?.closest("label");
+    if(!manualModelLabel){
+      manualModelLabel=document.createElement("label");manualModelLabel.textContent="اسم المنتج / الموديل الجديد";
+      const input=document.createElement("input");input.type="text";input.maxLength=160;input.className="hf9-line-new-name";input.placeholder="اكتب اسم المنتج أو الموديل";
+      manualModelLabel.append(input);productLabel.before(manualModelLabel);
+    }
+    const category=line.querySelector(".hf9-line-category");
     let conditionLabel=line.querySelector(".hf9-line-condition")?.closest("label");
     if(!conditionLabel){
       conditionLabel=document.createElement("label");conditionLabel.textContent="حالة الهاتف";
       const condition=document.createElement("select");condition.className="hf9-line-condition";
-      condition.add(new Option("جديد","new"));condition.add(new Option("مستعمل","used"));
-      conditionLabel.append(condition);
-      const colorLabel=line.querySelector(".hf9-line-color")?.closest("label");
-      (colorLabel||productLabel).after(conditionLabel);
+      condition.add(new Option("جديد","new"));condition.add(new Option("مستعمل","used"));conditionLabel.append(condition);
+      const colorLabel=line.querySelector(".hf9-line-color")?.closest("label");(colorLabel||productLabel).after(conditionLabel);
     }
     if(currentProduct&&!category.value)category.value=String(currentProduct.businessCategory||currentProduct.category||"");
     if(category.dataset.bound!=="1"){
-      category.addEventListener("change",()=>{
-        refreshPurchaseManufacturers(line,"");
-        productSelect.value="";
-        syncPurchaseSerialRows(line);
-      });
+      category.addEventListener("change",()=>{refreshPurchaseManufacturers(line,"");productSelect.value="";syncPurchaseSerialRows(line);});
       category.dataset.bound="1";
     }
-    if(maker.dataset.bound!=="1"){
-      maker.addEventListener("change",()=>{
-        const old=productSelect.value;
-        productSelect.replaceChildren(new Option("-- اختر الموديل / المنتج --",""));
-        const rows=purchaseLineProductRows(line);
-        rows.forEach(product=>productSelect.add(new Option(
-          [product.modelName||product.productName||product.brand||"منتج",product.code||""].filter(Boolean).join(" · "),
-          String(product.id)
-        )));
-        productSelect.disabled=!maker.value;
-        productSelect.value=rows.some(product=>String(product.id)===old)?old:"";
-        syncPurchaseSerialRows(line);
-      });
-      maker.dataset.bound="1";
-    }
+    if(maker.dataset.bound!=="1"){maker.addEventListener("change",()=>{updatePurchaseProductOptions(line);syncPurchaseSerialRows(line);});maker.dataset.bound="1";}
+    if(productSelect.dataset.manualBound!=="1"){productSelect.addEventListener("change",()=>updatePurchaseManualInputs(line));productSelect.dataset.manualBound="1";}
+    const newMaker=line.querySelector(".hf9-line-new-manufacturer"),newName=line.querySelector(".hf9-line-new-name");
+    if(newMaker&&newMaker.dataset.bound!=="1"){newMaker.addEventListener("input",()=>syncPurchaseSerialRows(line));newMaker.dataset.bound="1";}
+    if(newName&&newName.dataset.bound!=="1"){newName.addEventListener("input",()=>syncPurchaseSerialRows(line));newName.dataset.bound="1";}
     if(category.value){
-      const selectedManufacturer=String(currentProduct?.manufacturer||currentProduct?.brand||maker.value||"");
+      const selectedManufacturer=String(maker.value||currentProduct?.manufacturer||currentProduct?.brand||"");
       refreshPurchaseManufacturers(line,selectedManufacturer);
-      if(currentProduct)productSelect.value=String(currentProduct.id);
-    }else{
-      maker.replaceChildren(new Option("اختر الفئة أولًا",""));
-      maker.disabled=true;
-      productSelect.replaceChildren(new Option("اختر الشركة أولًا",""));
-      productSelect.disabled=true;
-    }
+      if(currentProduct&&!currentProduct._purchaseNewProduct)productSelect.value=String(currentProduct.id);
+      else if(currentProduct?._purchaseCatalogId)productSelect.value="catalog:"+currentProduct._purchaseCatalogId;
+    }else{maker.replaceChildren(new Option("اختر الفئة أولًا",""));maker.disabled=true;productSelect.replaceChildren(new Option("اختر الشركة أولًا",""));productSelect.disabled=true;}
+    updatePurchaseManualInputs(line);
   }
   function onPurchaseCategoryChange(select) {
     const line=select?.closest(".hf9-purchase-line");if(!line)return;
@@ -289,16 +311,7 @@
   }
   function onPurchaseManufacturerChange(select) {
     const line=select?.closest(".hf9-purchase-line");if(!line)return;
-    const maker=select;
-    const productSelect=line.querySelector(".hf9-line-product");
-    if(!maker||!productSelect)return;
-    productSelect.replaceChildren(new Option("-- اختر الموديل / المنتج --",""));
-    const rows=purchaseLineProductRows(line);
-    rows.forEach(product=>productSelect.add(new Option(
-      [product.modelName||product.productName||product.brand||"منتج",product.code||""].filter(Boolean).join(" · "),
-      String(product.id)
-    )));
-    productSelect.disabled=!maker.value;
+    updatePurchaseProductOptions(line);
     syncPurchaseSerialRows(line);
   }
   function renderPurchaseLine() {
@@ -390,7 +403,7 @@
   function purchaseLineValues(line) {
     const product = purchaseProduct(line), category = purchaseCategory(product,line);
     return {
-      productId: Number(product?.id || 0), product, category,
+      productId: product?._purchaseNewProduct ? 0 : Number(product?.id || 0), product, category,
       productName: product?.modelName || product?.productName || product?.brand || "منتج غير محدد",
       qty: Number(line.querySelector(".hf9-line-qty")?.value),
       cost: Number(line.querySelector(".hf9-line-cost")?.value),
@@ -425,7 +438,7 @@
     const fail = message => { if (error) error.textContent = message; };
     if (!value.category) return fail("اختر فئة المنتج أولًا.");
     if (!line.querySelector('.hf9-line-manufacturer')?.value) return fail("اختر الشركة أو الماركة.");
-    if (!value.productId || !value.product || String(value.product.businessCategory||value.product.category||'').toLowerCase()!==value.category) return fail("اختر موديلًا تابعًا للفئة والشركة المحددتين.");
+    if (!value.product || !value.productName || String(value.product.businessCategory||value.product.category||'').toLowerCase()!==value.category) return fail("اختر موديلًا تابعًا للفئة والشركة المحددتين أو أدخل اسم الصنف الجديد.");
     if (!Number.isSafeInteger(value.qty) || value.qty < 1 || value.qty > 500) return fail("الكمية يجب أن تكون عددًا صحيحًا من 1 إلى 500.");
     if (!Number.isFinite(value.cost) || value.cost < 0) return fail("أدخل سعر شراء صحيحًا.");
     if (value.category === "mobiles") {
@@ -440,7 +453,7 @@
     if (summary) summary.textContent = value.productName + " · " +
       (value.category === "mobiles" ? ("هواتف " + (value.condition==="used"?"مستعملة":"جديدة") + " بأرقام مستقلة") : "مخزون كمي") +
       " · الكمية " + value.qty + " · سعر الوحدة " + value.cost.toLocaleString("ar-EG") +
-      " ج.م · " + (value.category === "mobiles" ? "الأجهزة المسجلة " + value.serials.length : "إضافة إلى رصيد المنتج");
+      " ج.م · " + (value.product?._purchaseNewProduct ? "سيُضاف المنتج إلى المخزون تلقائيًا" : (value.category === "mobiles" ? "الأجهزة المسجلة " + value.serials.length : "إضافة إلى رصيد المنتج"));
     line.classList.add("is-committed");
     line.querySelector(".hf9-purchase-line-fields").hidden = true;
     line.querySelector(".hf9-line-summary").hidden = false;
@@ -486,14 +499,43 @@
       if (!branchRow) fail(data.activeBranches.length ? "اختر فرعًا نشطًا من الفروع المسجلة في الإعدادات." : "لا توجد فروع تشغيل نشطة. أضف فرعًا من الإعدادات أولاً.");
       const lineEls = [...document.querySelectorAll("#hf9-purchase-lines .hf9-purchase-line")];
       if (!lineEls.length) fail("أضف صنفًا واحدًا على الأقل.");
-      const units = [], items = [], productUpdates = new Map();
+      const units = [], items = [], productUpdates = new Map(), productsToAdd = new Map(), newProductsByKey = new Map();
+      const reservedProductCodes = new Set(data.products.map(row=>String(row.code||"").trim().toUpperCase()).filter(Boolean));
       let subtotal = 0, lineNo = 0;
+      const now = new Date().toISOString();
       const serialKnown = new Set(data.units.map(row => String(row.serialNumber || "").trim().toLowerCase()).filter(Boolean));
       const imeiKnown = new Set(data.units.flatMap(row => [row.imei1, row.imei2]).map(value => String(value || "").trim()).filter(Boolean));
       for (const line of lineEls) {
         const value = purchaseLineValues(line);
-        const product = value.product, productId = value.productId, qty = value.qty, cost = value.cost, color = value.color, category = value.category;
-        if (!product || !productId) fail("يوجد صنف غير محدد أو منتج غير صحيح.");
+        let product = value.product, productId = value.productId;
+        const qty = value.qty, cost = value.cost, color = value.color, category = value.category;
+        if (!product || !value.productName) fail("يوجد صنف غير محدد أو اسم منتج فارغ.");
+        if (!productId) {
+          const maker=String(product.manufacturer||product.brand||"").trim();
+          const model=String(product.modelName||product.productName||product.brand||value.productName).trim();
+          if (!maker || !model) fail("أدخل الشركة / الماركة واسم المنتج قبل إضافة الصنف للمخزون.");
+          const normalize=value=>String(value||"").trim().toLocaleLowerCase("ar");
+          const existing=data.products.find(row=>String(row.businessCategory||row.category||"").toLowerCase()===category
+            && normalize(row.manufacturer||row.brand)===normalize(maker)
+            && normalize(row.modelName||row.productName||row.brand)===normalize(model));
+          const key=[category,normalize(maker),normalize(model)].join("|");
+          if(existing){product=existing;productId=Number(existing.id);}
+          else if(newProductsByKey.has(key)){product=newProductsByKey.get(key);productId=Number(product.id);}
+          else {
+            let code=await MotoDB.generateNextCode("products","P");
+            const baseCode=String(code||"P-NEW").trim().toUpperCase();if(!code)code=baseCode;let suffix=1;
+            while(reservedProductCodes.has(String(code).trim().toUpperCase())){code=baseCode+"-"+suffix++;}
+            reservedProductCodes.add(String(code).trim().toUpperCase());
+            const record={
+              id:id(),code:String(code),brand:model,productName:model,manufacturer:maker,modelName:model,
+              businessCategory:category,category,storage:product.storage||"",ram:product.ram||"",screenSize:product.screenSize||"",os:product.os||"",
+              price:Math.max(0,Number(product.price)||0),supplierId,notes:"",
+              stockQuantity:category==="mobiles"?null:0,specifications:{...(product.specifications||{})},
+              createdAt:now,_cloudUuid:uuid(),_cloudRevision:0
+            };
+            productsToAdd.set(Number(record.id),record);newProductsByKey.set(key,record);product=record;productId=Number(record.id);
+          }
+        }
         if (!Number.isSafeInteger(qty) || qty < 1 || qty > 500) fail("الكمية يجب أن تكون عددًا صحيحًا من 1 إلى 500.");
         if (!Number.isFinite(cost) || cost < 0) fail("سعر الشراء غير صحيح.");
         if (category === "mobiles") {
@@ -516,10 +558,14 @@
             items.push({id:id(),productId,unitId,lineNumber:lineNo,quantity:1,unitCost:cost,lineTotal:cost,color,condition:value.condition,_cloudUuid:uuid(),_cloudRevision:0});
           }
         } else {
-          const existing = productUpdates.get(productId) || product;
-          productUpdates.set(productId, {
-            ...existing, stockQuantity: Math.max(0, Math.floor(Number(existing.stockQuantity) || 0)) + qty
-          });
+          const created=productsToAdd.get(productId);
+          if(created)created.stockQuantity=Math.max(0,Math.floor(Number(created.stockQuantity)||0))+qty;
+          else {
+            const existing = productUpdates.get(productId) || product;
+            productUpdates.set(productId, {
+              ...existing, stockQuantity: Math.max(0, Math.floor(Number(existing.stockQuantity) || 0)) + qty
+            });
+          }
           lineNo++;
           items.push({id:id(),productId,unitId:null,lineNumber:lineNo,quantity:qty,unitCost:cost,lineTotal:qty*cost,color,_cloudUuid:uuid(),_cloudRevision:0});
         }
@@ -530,7 +576,7 @@
       const total = Math.max(0, subtotal - discount);
       if (discount > subtotal) fail("الخصم لا يمكن أن يتجاوز إجمالي الشراء.");
       if (paid > total) fail("المدفوع لا يمكن أن يتجاوز إجمالي الفاتورة.");
-      const remain = total - paid, purchaseId = id(), now = new Date().toISOString();
+      const remain = total - paid, purchaseId = id();
       const factor = subtotal > 0 ? total / subtotal : 1;
       const allocations = items.map((item,index) => {
         const rawCents = Number(item.lineTotal) * factor * 100;
@@ -563,6 +609,7 @@
       items.forEach(item => { item.purchaseId = purchaseId; });
       const writes = [
         {store:"purchases",method:"add",value:purchase},
+        ...[...productsToAdd.values()].map(value => ({store:"products",method:"add",value})),
         ...units.map(value => ({store:"units",method:"add",value})),
         ...items.map(value => ({store:"purchase_items",method:"add",value})),
         ...[...productUpdates.values()].map(value => ({store:"products",method:"update",value}))
@@ -1224,7 +1271,7 @@
     hookCreditCards();
     hookUnclassifiedEditor();
     const routeMap={purchases:renderPurchases,'customer-credit':renderCreditPage,'guarantor-risk':renderGuarantorRisk,'unclassified-customers':renderUnclassified};
-    App.HF9Features=Object.freeze({renderPurchases,addPurchaseLine:()=>openPurchaseLineEditor(),editPurchaseLine,removePurchaseLine,commitPurchaseLine,cancelPurchaseLine,syncPurchaseSerialRows,onPurchaseProductChange:select=>{const line=select?.closest('.hf9-purchase-line');if(line)syncPurchaseSerialRows(line);},onPurchaseCategoryChange,onPurchaseManufacturerChange,savePurchase,printPurchase,renderCreditPage,filterCreditCustomers,showCustomerCredit,hideCustomerCredit,setCustomerCreditTab,printCustomerStatement,getCustomerCreditProfile:customerProfile,getCustomerStatementData:customerStatementData,saveManualCreditRating,assessCustomerCredit,reassessCustomerCredit,restoreAutomaticCreditRating,renderPromises,loadPromiseContracts,savePromise,fulfillPromise,cancelPromise,renderGuarantorRisk,saveGuarantorRiskLimit,onLeaveGuarantorRisk,renderUnclassified,filterUnclassified,openUnclassified,editUnclassified,deleteUnclassified,renderCreditForNid,openGuarantorContract,closeGuarantorContract,searchPurchases,searchPromises,searchGuarantorRisk,searchUnclassified,searchCreditContracts,changePage:(key,delta)=>{if(key==='creditContracts'){creditContractPage=Math.max(0,creditContractPage+delta);paintCustomerContracts();return;}if(!Object.prototype.hasOwnProperty.call(pageIndex,key))return;pageIndex[key]=Math.max(0,pageIndex[key]+delta);if(key==='purchases')paintPurchaseHistory();else if(key==='credit')renderCreditCustomerOptions($('hf9-credit-search')?.value||'');else if(key==='promises'||key==='promiseCustomers')paintPromises();else if(key==='risk')paintGuarantorRisk();else if(key==='unclassified')paintUnclassified();},renderRoute:async route=>{await routeMap[route]?.();}});
+    App.HF9Features=Object.freeze({renderPurchases,addPurchaseLine:()=>openPurchaseLineEditor(),editPurchaseLine,removePurchaseLine,commitPurchaseLine,cancelPurchaseLine,syncPurchaseSerialRows,onPurchaseProductChange:select=>{const line=select?.closest('.hf9-purchase-line');if(line){updatePurchaseManualInputs(line);syncPurchaseSerialRows(line);}},onPurchaseCategoryChange,onPurchaseManufacturerChange,savePurchase,printPurchase,renderCreditPage,filterCreditCustomers,showCustomerCredit,hideCustomerCredit,setCustomerCreditTab,printCustomerStatement,getCustomerCreditProfile:customerProfile,getCustomerStatementData:customerStatementData,saveManualCreditRating,assessCustomerCredit,reassessCustomerCredit,restoreAutomaticCreditRating,renderPromises,loadPromiseContracts,savePromise,fulfillPromise,cancelPromise,renderGuarantorRisk,saveGuarantorRiskLimit,onLeaveGuarantorRisk,renderUnclassified,filterUnclassified,openUnclassified,editUnclassified,deleteUnclassified,renderCreditForNid,openGuarantorContract,closeGuarantorContract,searchPurchases,searchPromises,searchGuarantorRisk,searchUnclassified,searchCreditContracts,changePage:(key,delta)=>{if(key==='creditContracts'){creditContractPage=Math.max(0,creditContractPage+delta);paintCustomerContracts();return;}if(!Object.prototype.hasOwnProperty.call(pageIndex,key))return;pageIndex[key]=Math.max(0,pageIndex[key]+delta);if(key==='purchases')paintPurchaseHistory();else if(key==='credit')renderCreditCustomerOptions($('hf9-credit-search')?.value||'');else if(key==='promises'||key==='promiseCustomers')paintPromises();else if(key==='risk')paintGuarantorRisk();else if(key==='unclassified')paintUnclassified();},renderRoute:async route=>{await routeMap[route]?.();}});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
