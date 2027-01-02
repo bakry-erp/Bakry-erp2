@@ -146,6 +146,8 @@ App.Settings = {
             const sidebarBrand = document.getElementById('sidebar-brand-name');
             const sidebarText = sidebarBrand?.querySelector('span') || sidebarBrand;
             buildBrandMarkup(sidebarText);
+            const showroomSubtitle = document.getElementById('qisterp-showroom-subtitle');
+            if (showroomSubtitle) showroomSubtitle.textContent = 'نظام إدارة معرض ' + name;
             if (sidebarBrand) {
                 sidebarBrand.dataset.customName = '1';
                 const sidebarIcon = sidebarBrand.querySelector('i');

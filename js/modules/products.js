@@ -180,7 +180,14 @@ Object.assign(App.Products, {
     const id=document.getElementById('prod-id');if(id)id.value='';
     window.BakryBusinessProfile?.ensureProductFields?.();
     const category=document.getElementById('prod-business-category');
-    if(category){category.value=window.BakryBusinessProfile?.productCategory||'mobiles';category.dispatchEvent(new Event('change',{bubbles:true}));}
+    if(category){
+      if(!category.dataset.qisterpUnitPanelBound){
+        category.addEventListener('change',()=>this.renderProductUnitPanel(document.getElementById('prod-id')?.value||'',category.value));
+        category.dataset.qisterpUnitPanelBound='1';
+      }
+      category.value=window.BakryBusinessProfile?.productCategory||'mobiles';
+      category.dispatchEvent(new Event('change',{bubbles:true}));
+    }
     const stock=document.getElementById('prod-stock-quantity');if(stock)stock.value='0';
     document.getElementById('product-modal-title').textContent='إضافة منتج جديد للمخزون';
     const maker=document.getElementById('retail-catalog-manufacturer'),model=document.getElementById('retail-product-model-catalog-select');
@@ -204,7 +211,14 @@ Object.assign(App.Products, {
     set('prod-model-name',product.modelName);set('prod-storage',product.storage);set('prod-ram',product.ram);
     set('prod-screen-size',product.screenSize);set('prod-os',product.os);set('prod-stock-quantity',product.stockQuantity??0);
     const category=document.getElementById('prod-business-category');
-    if(category){category.value=product.businessCategory||product.category||'mobiles';category.dispatchEvent(new Event('change',{bubbles:true}));}
+    if(category){
+      if(!category.dataset.qisterpUnitPanelBound){
+        category.addEventListener('change',()=>this.renderProductUnitPanel(document.getElementById('prod-id')?.value||'',category.value));
+        category.dataset.qisterpUnitPanelBound='1';
+      }
+      category.value=product.businessCategory||product.category||'mobiles';
+      category.dispatchEvent(new Event('change',{bubbles:true}));
+    }
     Object.entries(product.specifications||{}).forEach(([key,value])=>set('prod-spec-'+key,value));
     const match=window.BakryRetailProductCatalog?.match?.(product.businessCategory||product.category,product.manufacturer,product.modelName||product.brand);
     const maker=document.getElementById('retail-catalog-manufacturer'),model=document.getElementById('retail-product-model-catalog-select');
@@ -213,6 +227,7 @@ Object.assign(App.Products, {
     if(supplier){supplier.replaceChildren(new Option('-- اختر المورد (اختياري) --',''));(allSuppliers||[]).forEach(item=>supplier.add(new Option(item.name,String(item.id),false,Number(item.id)===Number(product.supplierId))));}
     document.getElementById('product-modal-title').textContent='تعديل بيانات المنتج ومواصفاته';
     document.getElementById('product-modal')?.classList.remove('hidden');
+    await this.renderProductUnitPanel(product.id,category?.value||'mobiles');
   },
 
   async saveProduct(event) {
