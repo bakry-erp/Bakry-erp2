@@ -12,7 +12,7 @@
     if (status) status.textContent = 'جارٍ فحص تسجيل الصفحات والمخازن في SQLite بوضع القراءة فقط...';
     try {
       const bindings = window.BakrySQLitePageBindings;
-      if (!bindings) throw new Error('ملف ربط صفحات SQLite غير محمّل. حدّث ملفات الإصدار V9.4.21.');
+      if (!bindings) throw new Error('ملف ربط صفحات SQLite غير محمّل. حدّث ملفات الإصدار V9.5.1 HF69.');
       const report = await bindings.verifyDatabaseBindings();
       output.textContent = JSON.stringify(report, null, 2);
       if (status) status.textContent = report.status === 'page-bindings-ready-readonly'
@@ -20,7 +20,7 @@
         : 'اكتمل الفحص مع وجود عناصر تحتاج مراجعة. أرسل التقرير كما هو.';
     } catch (error) {
       const report = {
-        release: window.BakryAppRelease?.version || 'V9.4.21',
+        release: window.BakryAppRelease?.version || 'V9.5.1',
         stage: 'B4-page-repository-bindings',
         status: 'blocked',
         error: error?.message || String(error),
