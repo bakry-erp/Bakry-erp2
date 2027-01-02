@@ -225,7 +225,12 @@ Object.assign(App.Products, {
     if(category==='mobiles'&&!modelName&&!typedName){alert('يرجى إدخال موديل الهاتف أو اختياره من المكتبة.');return;}
     const existing=id?(allProducts||[]).find(item=>Number(item.id)===Number(id)):null;
     const specifications={...(existing?.specifications||{})};
-    const categorySpecKeys={accessories:['accessoryType','compatibility','material','output','warranty'],homeware:['applianceType','capacity','power','voltage','energyRating','warranty'],airpods:['connection','bluetooth','batteryLife','chargingCase','noiseCancellation','microphone','compatibility','warranty']};
+    const categorySpecKeys={
+      mobiles:['processor','gpu','displayType','resolution','refreshRate','battery','charging','rearCamera','frontCamera','network','sim','nfc','bluetooth','wifi','dimensions','weight','waterResistance','features','warranty'],
+      accessories:['accessoryType','compatibility','material','output','warranty'],
+      homeware:['applianceType','capacity','power','voltage','energyRating','warranty'],
+      airpods:['connection','bluetooth','batteryLife','chargingCase','noiseCancellation','microphone','compatibility','warranty']
+    };
     (categorySpecKeys[category]||[]).forEach(key=>{const field=document.getElementById('prod-spec-'+key);if(field){const value=String(field.value||'').trim();if(value)specifications[key]=value;else delete specifications[key];}});
     const product={
       code:read('prod-code'),brand,productName:brand,manufacturer,modelName:modelName||brand,
@@ -335,6 +340,10 @@ Object.assign(App.Products, {
     const form=document.getElementById('unit-form');if(form)form.reset();
     const linkedProduct=productId?(allProducts||[]).find(item=>Number(item.id)===Number(productId)):null;
     const category=String(linkedProduct?.businessCategory||linkedProduct?.category||window.BakryBusinessProfile?.productCategory||'mobiles').toLowerCase();
+    if(category!=='mobiles'){
+      alert('هذا القسم يُدار برصيد الكمية. تسجيل Serial وIMEI مخصص للهواتف فقط.');
+      return;
+    }
     const select=document.getElementById('unit-prod-id');select.replaceChildren(new Option('-- اختر المنتج المرتبط --',''));
     (allProducts||[]).filter(item=>String(item.businessCategory||item.category||'').toLowerCase()===category).forEach(item=>{
       const option=new Option((item.manufacturer?item.manufacturer+' — ':'')+(item.modelName||item.brand||item.productName||item.code),String(item.id));

@@ -178,7 +178,7 @@
     if (!branchName) throw new Error('يرجى إدخال اسم الفرع الجديد.');
     if (LEGACY.has(branchName)) throw new Error('هذا الاسم من أسماء الفروع التجريبية القديمة؛ اختر اسم فرع مخصصًا.')
     await refreshCache();
-    const duplicate = cache.find(row => cleanName(row.name).toLocaleLowerCase() === branchName.toLocaleLowerCase());
+    const duplicate = cache.find(row => cleanName(row.branchName || row.name || row.branch_name).toLocaleLowerCase() === branchName.toLocaleLowerCase());
     if (duplicate) {
       if (duplicate.active === false) {
         const duplicateName=cleanName(duplicate.branchName||duplicate.name||duplicate.branch_name||branchName);
@@ -240,7 +240,7 @@
     await refreshCache();
     const row = cache.find(item => item.branchUuid === String(branchUuid));
     if (!row) throw new Error('الفرع المطلوب استعادته غير موجود.');
-    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.name).toLocaleLowerCase() === cleanName(row.name).toLocaleLowerCase());
+    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.branchName || item.name || item.branch_name).toLocaleLowerCase() === cleanName(row.branchName || row.name || row.branch_name).toLocaleLowerCase());
     if (duplicate) throw new Error('يوجد فرع نشط بالاسم نفسه بالفعل.');
     const currentName = cleanName(row.branchName || row.name || row.branch_name);
     await MotoDB.update(BRANCH_STORE, { ...row, branchName: currentName, name: currentName, branch_name: currentName, active: true });

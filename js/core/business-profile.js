@@ -306,12 +306,20 @@
         stockHost.innerHTML='<label for="prod-stock-quantity">رصيد المخزون الحالي (الكمية)</label><input id="prod-stock-quantity" type="number" min="0" step="1" value="0" class="form-control"><small class="text-muted">للأصناف التي تدار بالكميات؛ الهواتف ذات الأرقام التسلسلية تدار كوحدات مستقلة.</small>';
         catalogHost.after(stockHost);
       }
+      let mobileSpecsHost=form.querySelector('#qisterp-mobile-specifications');
+      if(!mobileSpecsHost){
+        mobileSpecsHost=document.createElement('section');
+        mobileSpecsHost.id='qisterp-mobile-specifications';
+        mobileSpecsHost.className='qisterp-field-section col-span-2 qisterp-mobile-specs-section';
+        mobileSpecsHost.innerHTML='<div class="qisterp-section-heading"><strong>مواصفات الهاتف</strong><small>تفاصيل فنية خاصة بالهواتف فقط، ويمكن تعديلها يدويًا.</small></div><div id="qisterp-mobile-specs-grid" class="qisterp-category-fields-grid"></div>';
+        stockHost.after(mobileSpecsHost);
+      }
       let categoryFieldsHost=form.querySelector('#retail-category-fields');
       if(!categoryFieldsHost){
         categoryFieldsHost=document.createElement('section');categoryFieldsHost.id='retail-category-fields';
         categoryFieldsHost.className='qisterp-field-section col-span-2';
         categoryFieldsHost.innerHTML='<div class="qisterp-section-heading"><strong>بيانات خاصة بالقسم</strong><small>تظهر بيانات القسم المختار فقط.</small></div><div id="retail-category-fields-grid" class="qisterp-category-fields-grid"></div>';
-        stockHost.after(categoryFieldsHost);
+        mobileSpecsHost.after(categoryFieldsHost);
       }
       let productUnitsHost=form.querySelector('#qisterp-product-units-panel');
       if(!productUnitsHost){
@@ -321,6 +329,13 @@
         categoryFieldsHost.after(productUnitsHost);
         productUnitsHost.querySelector('#qisterp-add-model-unit')?.addEventListener('click',()=>window.App?.Products?.addUnitForProduct?.(document.getElementById('prod-id')?.value));
       }
+      const mobileSpecsSchema=[
+        ['processor','المعالج'],['gpu','معالج الرسوميات'],['displayType','نوع الشاشة'],['resolution','دقة الشاشة'],
+        ['refreshRate','معدل التحديث'],['battery','سعة البطارية'],['charging','قدرة الشحن'],['rearCamera','الكاميرا الخلفية'],
+        ['frontCamera','الكاميرا الأمامية'],['network','الشبكات'],['sim','شرائح الاتصال'],['nfc','NFC'],
+        ['bluetooth','Bluetooth'],['wifi','Wi-Fi'],['dimensions','الأبعاد'],['weight','الوزن'],
+        ['waterResistance','مقاومة الماء والغبار'],['features','المميزات'],['warranty','الضمان']
+      ];
       const categoryFieldsSchema={
         accessories:[['accessoryType','نوع الإكسسوار'],['compatibility','التوافق مع الأجهزة'],['material','الخامة'],['output','نوع/منفذ التوصيل'],['warranty','الضمان']],
         homeware:[['applianceType','نوع الجهاز'],['capacity','السعة'],['power','القدرة الكهربائية'],['voltage','الجهد الكهربائي'],['energyRating','كفاءة الطاقة'],['warranty','الضمان']],
@@ -364,6 +379,19 @@
         mobileHost.hidden=!isMobile;
         mobileHost.setAttribute('aria-hidden',String(!isMobile));
         stockHost.hidden=isMobile;
+        const mobileGrid=mobileSpecsHost.querySelector('#qisterp-mobile-specs-grid');
+        const mobileSignature=mobileSpecsSchema.map(item=>item[0]).join('|');
+        mobileSpecsHost.hidden=!isMobile;
+        if(mobileGrid&&mobileSpecsHost.dataset.mobileSchema!==mobileSignature){
+          mobileGrid.replaceChildren();
+          mobileSpecsSchema.forEach(([key,label])=>{
+            const group=document.createElement('div');group.className='form-group';
+            const caption=document.createElement('label');caption.htmlFor='prod-spec-'+key;caption.textContent=label;
+            const input=document.createElement('input');input.type='text';input.id='prod-spec-'+key;input.maxLength=240;input.placeholder='أدخل '+label;
+            group.append(caption,input);mobileGrid.append(group);
+          });
+          mobileSpecsHost.dataset.mobileSchema=mobileSignature;
+        }
         const fields=categoryFieldsSchema[category]||[];
         const fieldsGrid=categoryFieldsHost.querySelector('#retail-category-fields-grid');
         const signature=category+':'+fields.map(item=>item[0]).join('|');

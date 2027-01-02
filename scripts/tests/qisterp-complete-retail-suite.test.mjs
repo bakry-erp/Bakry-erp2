@@ -15,12 +15,11 @@ test('mobile inventory is serialized and other retail categories use saved stock
  assert.match(products,/متوفر بالمخزن/);assert.match(products,/غير متوفر \(نافد\)/);
 });
 test('category-specific fields and mobile-only device identifiers are scoped',()=>{
- const profile=read('js/core/business-profile.js');
+ const profile=read('js/core/business-profile.js'),products=read('js/modules/products.js');
  assert.match(profile,/categoryFieldsSchema/);for(const key of ['accessoryType','applianceType','connection','compatibility','warranty'])assert.ok(profile.includes(key));
  assert.match(profile,/mobileHost\.hidden=!isMobile/);assert.match(profile,/host\.hidden=!mobile/);
  assert.doesNotMatch(profile,/retail-product-specifications|المواصفات الفنية/);
- assert.match(profile,/qisterp-product-units-panel/);
- assert.match(products=/x/,""); 
+ assert.match(profile,/qisterp-product-units-panel/);\n assert.match(profile,/qisterp-mobile-specifications/);\n assert.match(products,/mobiles:\['processor','gpu','displayType'/);
 });
 test('unit form can open directly for the chosen model, regardless of the page category',()=>{
  const products=read('js/modules/products.js');
