@@ -6,7 +6,8 @@
   const ACTIVITY_OPTIONS = Object.freeze([
     { id: 'mobiles', label: 'هواتف محمولة', icon: 'fa-mobile-screen-button' },
     { id: 'accessories', label: 'إكسسوارات', icon: 'fa-headphones' },
-    { id: 'homeware', label: 'أدوات منزلية', icon: 'fa-house' },
+    { id: 'homeware', label: 'أجهزة كهربائية ومنزلية', icon: 'fa-plug' },
+    { id: 'airpods', label: 'سماعات وإيربودز', icon: 'fa-headphones' },
     { id: 'clothing', label: 'ملابس', icon: 'fa-shirt' },
     { id: 'gifts', label: 'ساعات وهدايا', icon: 'fa-gift' },
     { id: 'general', label: 'منتجات متنوعة', icon: 'fa-boxes-stacked' },
@@ -16,6 +17,8 @@
     { id: 'cashier', label: 'كاشير وبيع نقدي', description: 'شاشة نقطة بيع ومخزون وفواتير نقدية.' },
     { id: 'installment', label: 'معرض وبيع بالتقسيط', description: 'العملاء والعقود والأقساط والضامنين والتحصيل.' }
   ]);
+  const RETAIL_ACTIVITY_IDS = Object.freeze(['mobiles', 'accessories', 'homeware', 'airpods']);
+  const RETAIL_ACTIVITY_OPTIONS = Object.freeze(ACTIVITY_OPTIONS.filter(item => RETAIL_ACTIVITY_IDS.includes(item.id)));
   const VALID_ACTIVITIES = new Set(ACTIVITY_OPTIONS.map(item => item.id));
   const LEGACY_DATABASE_NAME = 'bakry_erp2_clean_local_v1.sqlite';
 
@@ -71,13 +74,21 @@
     }
   }
 
-  let profile = readStoredProfile();
-  let activeProductCategory = profile.activities[0] || 'general';
+  // Keep the persisted SQLite filename/profile identity untouched. The retail UI
+  // is fixed to the four requested product families and installment workflow.
+  // This avoids opening a new empty database or changing an existing profile binding.
+  const persistedDatabaseIdentity = readStoredProfile();
+  let profile = Object.freeze({
+    ...persistedDatabaseIdentity,
+    activities: Object.freeze([...RETAIL_ACTIVITY_IDS]),
+    saleMode: 'installment'
+  });
+  let activeProductCategory = 'mobiles';
   const api = {
     version: '1.0.0',
     storageKey: STORAGE_KEY,
-    activities: ACTIVITY_OPTIONS,
-    saleModes: SALE_MODES,
+    activities: RETAIL_ACTIVITY_OPTIONS,
+    saleModes: Object.freeze([]),
     get current() { return profile; },
     get databaseName() { return profile.databaseName; },
     get isMotorcycle() { return profile.activities.includes('motorcycles'); },
@@ -86,7 +97,7 @@
     get productCategory() { return activeProductCategory; },
     hasActivity(id) { return profile.activities.includes(String(id)); },
     categoryLabel(id) { return ACTIVITY_OPTIONS.find(item => item.id === id)?.label || 'منتجات'; },
-    getFormSnapshot() { return { activities: [...profile.activities], saleMode: profile.saleMode }; },
+    getFormSnapshot() { return { activities: [...RETAIL_ACTIVITY_IDS], saleMode: 'installment' }; },
     isBusinessDatabaseName(name) { return /^bakry_erp2_activity_[a-z0-9_-]{1,72}\.sqlite$/i.test(String(name || '')); },
     _setText(node, value) {
       if (node && node.textContent !== String(value)) node.textContent = String(value);
@@ -776,6 +787,45 @@
       if (unit?.serialNumber) details.push(`S/N: ${unit.serialNumber}`);
       return details.join(' — ');
     }
+  };
+
+  // No activity or sale-mode selection is exposed in this dedicated retail edition.
+  api.saveFromSettings = async () => false;
+  api._renderActivityOptions = function() {};
+  api._renderActiveSummary = function() {};
+  api.renderSettings = function() { document.getElementById('business-profile-settings')?.remove(); };
+  api.renderCashierPage = function() { document.getElementById('cashier-page')?.remove(); };
+  api.switchProfile = async function() { throw new Error('إعدادات النشاط وطريقة البيع مثبتة في هذه النسخة التجارية.'); };
+  api._applyBranding = function() {
+    const name = String((typeof BRANDING !== 'undefined' && BRANDING?.name) || 'معرض جديد').trim() || 'معرض جديد';
+    const brand = document.getElementById('sidebar-brand-name');
+    this._setText(brand?.querySelector('span') || brand, name);
+    if (brand) brand.dataset.customName = '1';
+    const demo = document.querySelector('#demo-mode-banner span');
+    this._setText(demo, name);
+    const loginTitle = document.querySelector('#login-overlay .login-header h2');
+    if (loginTitle && /Bakry ERP|معرض البكري|نظام إدارة المنشأة/i.test(loginTitle.textContent)) this._setText(loginTitle, 'نظام إدارة المعرض');
+  };
+  const applyRetailNavigation = api._applyNavigation;
+  api._applyNavigation = function() {
+    applyRetailNavigation.call(this);
+    for (const id of ['cashier', 'traffic', 'outgoing-register']) {
+      document.querySelectorAll('.menu-item[data-tab="' + id + '"], #menu-' + id + ', #' + id + '-page').forEach(node => { node.hidden = true; node.setAttribute('aria-hidden', 'true'); });
+    }
+  };
+  api.setProductCategory = function(categoryId) {
+    const id = String(categoryId || '').trim().toLowerCase();
+    if (!RETAIL_ACTIVITY_IDS.includes(id)) return false;
+    if (activeProductCategory === id) return true;
+    activeProductCategory = id;
+    this.renderActivityProductTabs();
+    const productsPage = document.getElementById('products-page');
+    if (productsPage?.classList.contains('active')) {
+      const products = window.App?.Products;
+      if (products) { products.modelsCurrentPage = 1; products.unitsCurrentPage = 1; products.searchModels?.(); products.searchUnits?.(); }
+    }
+    if (document.getElementById('sales-page')?.classList.contains('active')) window.App?.Sales?.render?.();
+    return true;
   };
 
   window.BakryBusinessProfile = api;
