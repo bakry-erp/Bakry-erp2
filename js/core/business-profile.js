@@ -245,7 +245,7 @@
       return true;
     },
 
-remove activity settings and DB switch methods    async filterProducts(products) {
+    async filterProducts(products) {
       const rows=Array.isArray(products)?products:[];
       return rows.filter(product=>RETAIL_ACTIVITY_IDS.includes(String(product.businessCategory||product.category||'').trim().toLowerCase()));
     },
@@ -311,11 +311,11 @@ remove activity settings and DB switch methods    async filterProducts(products)
         specsHost=document.createElement('section');
         specsHost.id='retail-product-specifications';
         specsHost.className='form-grid col-span-2';
-        specsHost.innerHTML='<div class="col-span-2 details-section-title"><i class="fa-solid fa-list-check"></i> المواصفات الفنية (اختيارية وقابلة للتعديل اليدوي)</div>';
+        specsHost.innerHTML='<div class="col-span-2 details-section-title"><i class="fa-solid fa-list-check"></i> المواصفات الفنية (اختيارية وقابلة للإدخال اليدوي)</div>';
         const notes=document.getElementById('prod-notes')?.closest('.form-group');
         if(notes?.parentNode)notes.parentNode.insertBefore(specsHost,notes);else form.append(specsHost);
       }
-      const schema={
+      const specsSchema={
         mobiles:[['processor','المعالج'],['gpu','معالج الرسوميات'],['displayType','نوع الشاشة'],['resolution','دقة الشاشة'],['refreshRate','معدل التحديث'],['battery','سعة البطارية'],['charging','قدرة الشحن'],['rearCamera','الكاميرا الخلفية'],['frontCamera','الكاميرا الأمامية'],['network','الشبكات'],['bluetooth','Bluetooth'],['wifi','Wi-Fi'],['dimensions','الأبعاد'],['weight','الوزن'],['waterResistance','مقاومة الماء والغبار'],['sim','شرائح الاتصال'],['nfc','NFC']],
         homeware:[['applianceType','نوع الجهاز'],['capacity','السعة'],['power','القدرة الكهربائية'],['voltage','الجهد الكهربائي'],['energyRating','كفاءة الطاقة'],['dimensions','الأبعاد'],['weight','الوزن'],['features','المميزات'],['warranty','الضمان']],
         accessories:[['accessoryType','نوع الإكسسوار'],['compatibility','التوافق'],['power','القدرة'],['output','مخرج الشحن'],['material','الخامة'],['length','الطول'],['features','المميزات'],['warranty','الضمان']],
@@ -346,7 +346,7 @@ remove activity settings and DB switch methods    async filterProducts(products)
         ['prod-storage','prod-ram','prod-screen-size','prod-os'].forEach(id=>{const group=document.getElementById(id)?.closest('.form-group');if(group)group.hidden=!isMobile;});
         if(brandInput){brandInput.required=true;brandInput.placeholder=isMobile?'اسم الموديل أو اختره من المكتبة':'اسم المنتج أو الموديل';}
         stockHost.hidden=isMobile;
-        const fields=schema[category]||schema.accessories;
+        const fields=specsSchema[category]||specsSchema.accessories;
         const signature=fields.map(item=>item[0]).join('|');
         if(specsHost.dataset.retailSchema!==signature){
           const heading=specsHost.firstElementChild;
