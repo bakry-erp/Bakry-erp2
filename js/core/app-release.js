@@ -1,7 +1,7 @@
-/* Central release identity — V9.6.0 R7.0 / HF71 (offline retail ERP). */
+/* Central release identity — V9.6.1 R7.1 / HF72 (offline retail ERP). */
 (() => {
   'use strict';
-  const RELEASE_VERSION = 'V9.6.0';
+  const RELEASE_VERSION = 'V9.6.1';
   const meta = document.querySelector('meta[name="bakry-app-version"]');
   if (meta) meta.content = RELEASE_VERSION.slice(1);
   const root = document.documentElement;
@@ -10,6 +10,6 @@
     node.textContent = RELEASE_VERSION;
     node.setAttribute('aria-label', `إصدار البرنامج ${RELEASE_VERSION}`);
   });
-  window.BakryAppRelease = Object.freeze({ version: RELEASE_VERSION, build: 'R7.0', hotfixRevision: 71, invoiceVersion: RELEASE_VERSION, notes: ['HF71: تحويل Bakry ERP 2 إلى نظام تجارة محلي متخصص في الهواتف والإكسسوارات والأجهزة المنزلية والكهربائية والسماعات، مع مكتبة منتجات ومواصفات اختيارية تعمل دون إنترنت، وربط المخزون بالبيع النقدي والتقسيط. إزالة واجهات الكاشير والمرور والصادر ونماذج المركبات، وتنظيف الفواتير والتقارير والتصدير والطباعة. الحفاظ على هوية قاعدة SQLite الحالية والسجلات المالية التاريخية.']
+  window.BakryAppRelease = Object.freeze({ version: RELEASE_VERSION, build: 'R7.1', hotfixRevision: 72, invoiceVersion: RELEASE_VERSION, notes: ['HF72: تحويل QistERP إلى نظام تجارة محلي متخصص في الهواتف والإكسسوارات والأجهزة المنزلية والكهربائية والسماعات، مع مكتبة منتجات ومواصفات اختيارية تعمل دون إنترنت، وربط المخزون بالبيع النقدي والتقسيط. إزالة واجهات الكاشير والمرور والصادر ونماذج المركبات، وتنظيف الفواتير والتقارير والتصدير والطباعة. الحفاظ على هوية قاعدة SQLite الحالية والسجلات المالية التاريخية.']
   });
 })();
