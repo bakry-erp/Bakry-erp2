@@ -45,7 +45,7 @@ test('HF63 branch identity never places UUIDs into the visible sales branch sele
 test('retail purchase editor uses Serial and IMEI rows only for phones', () => {
   const features = read('js/modules/hf9-features.js');
   const css = read('css/hf61-purchase-monthly-ui.css');
-  assert.match(features, /function makePurchaseSerialField\\(kind, index\\)/);
+  assert.match(features, /function makePurchaseSerialField\\(kind,\\s*index\\)/);
   assert.match(features, /function syncPurchaseSerialRows\\(target\\)/);
   assert.match(features, /makePurchaseSerialField\\('serial', index\\)/);
   assert.match(features, /makePurchaseSerialField\\('imei1', index\\)/);
