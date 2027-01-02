@@ -162,27 +162,20 @@ App.Installments = {
             });
 
             let filtered = [];
-
-            for (let s of instSales) {
-                const cust = customersById.get(Number(s.customerId));
-                const unit = unitsById.get(Number(s.unitId));
-                const prod = unit ? productsById.get(Number(unit.productId)) : null;
-                
-                const custName = cust ? cust.name : 'عميل مجهول';
-                const prodBrand = prod ? prod.brand : 'دراجة نارية';
-                const chassisNo = unit ? unit.chassis : '';
-                const motorNo = unit ? String(unit.motor || '') : '';
-
+            for (const sale of instSales) {
+                const cust = customersById.get(Number(sale.customerId));
+                const unit = unitsById.get(Number(sale.unitId));
+                const productId = Number(sale.productId || unit?.productId || 0);
+                const prod = productId ? productsById.get(productId) : null;
+                const custName = cust?.name || "عميل مجهول";
+                const productName = prod?.modelName || prod?.productName || prod?.brand || sale.productName || "منتج";
+                const identifiers = [unit?.serialNumber || sale.serialNumber,unit?.imei1 || sale.imei1,unit?.imei2 || sale.imei2].filter(Boolean).join(" / ");
+                const quantity = Math.max(1,Math.floor(Number(sale.quantity)||1));
                 if (term) {
-                    if (!custName.toLowerCase().includes(term) &&
-                        !String(s.invoiceNo || '').toLowerCase().includes(term) &&
-                        !String(chassisNo || '').toLowerCase().includes(term) &&
-                        !motorNo.toLowerCase().includes(term)) {
-                        continue;
-                    }
+                    const searchText = [custName,sale.invoiceNo,productName,prod?.code,prod?.manufacturer,identifiers,JSON.stringify(prod?.specifications||{})].filter(Boolean).join(" ").toLocaleLowerCase("ar-EG");
+                    if (!searchText.includes(term.toLocaleLowerCase("ar-EG"))) continue;
                 }
-
-                filtered.push({ s, cust, prod, unit, custName, prodBrand, chassisNo, motorNo });
+                filtered.push({s:sale,cust,prod,unit,custName,prodBrand:productName,productName,identifiers,quantity});
             }
 
             this._planRows=filtered;this._planMaps={installmentsBySale};this.plansPage=1;this.renderPlansPage();
@@ -190,7 +183,7 @@ App.Installments = {
 
         prevPlansPage(){if(this.plansPage>1){this.plansPage--;this.renderPlansPage();}},
         nextPlansPage(){if(this.plansPage<Math.ceil(this._planRows.length/this.plansPageSize)){this.plansPage++;this.renderPlansPage();}},
-        renderPlansPage(){const body=document.getElementById('installment-plans-table-body');if(!body)return;const total=this._planRows.length,pages=Math.max(1,Math.ceil(total/this.plansPageSize));this.plansPage=Math.min(Math.max(1,this.plansPage),pages);const start=(this.plansPage-1)*this.plansPageSize,items=this._planRows.slice(start,start+this.plansPageSize);body.replaceChildren();if(!items.length)body.innerHTML='<tr><td colspan="9" class="text-center text-muted">لا توجد خطط أقساط مطابقة.</td></tr>';items.forEach(item=>{const s=item.s,insts=this._planMaps.installmentsBySale.get(Number(s.id))||[],paidCount=insts.filter(i=>i.status==='paid'||i.status==='partial').length,totalCount=insts.length;const tr=document.createElement('tr');tr.dataset.saleId=String(s.id);tr.innerHTML=`<td><strong>${s.invoiceNo||''}</strong></td><td>${item.custName}</td><td>${item.prodBrand} <span class="text-muted text-xs">(${item.chassisNo})</span><br><small class="text-muted">الموتور: ${item.motorNo||'-'}</small></td><td class="font-bold text-orange">${Number(s.salePrice||0).toLocaleString('ar-EG')} ج.م</td><td>${Number(s.downpayment||0).toLocaleString('ar-EG')} ج.م</td><td class="font-bold text-cyan"><span data-plan-remaining>${Number(s.remainingAmount||0).toLocaleString('ar-EG')} ج.م</span></td><td><strong><span data-plan-paid-count>${paidCount}</span> / <span data-plan-total-count>${totalCount}</span> قسط</strong></td><td><span class="text-xs text-muted">1: ${s.g1_name||'-'}</span><br><span class="text-xs text-muted">2: ${s.g2_name||'-'}</span><br><span class="text-xs text-muted">3: ${s.g3_name||'-'}</span></td><td><button class="btn btn-secondary btn-icon-only" onclick="App.Installments.openPlanCard(${s.id})" title="عرض جدول الأقساط الكامل"><i class="fa-solid fa-list-ol text-cyan"></i></button></td>`;body.appendChild(tr);});const info=document.getElementById('installment-plans-pagination-info');if(info)info.textContent=total?`عرض ${start+1}-${Math.min(start+items.length,total)} من ${total} خطة — صفحة ${this.plansPage} من ${pages}`:'عرض 0 من 0 خطة';const p=document.getElementById('installment-plans-prev'),n=document.getElementById('installment-plans-next');if(p)p.disabled=this.plansPage===1;if(n)n.disabled=this.plansPage===pages;App.applyPermissions();},
+        renderPlansPage(){const body=document.getElementById('installment-plans-table-body');if(!body)return;const total=this._planRows.length,pages=Math.max(1,Math.ceil(total/this.plansPageSize));this.plansPage=Math.min(Math.max(1,this.plansPage),pages);const start=(this.plansPage-1)*this.plansPageSize,items=this._planRows.slice(start,start+this.plansPageSize);body.replaceChildren();if(!items.length)body.innerHTML='<tr><td colspan="9" class="text-center text-muted">لا توجد خطط أقساط مطابقة.</td></tr>';items.forEach(item=>{const s=item.s,insts=this._planMaps.installmentsBySale.get(Number(s.id))||[],paidCount=insts.filter(i=>i.status==='paid'||i.status==='partial').length,totalCount=insts.length;const tr=document.createElement('tr');tr.dataset.saleId=String(s.id);tr.innerHTML=`<td><strong>${s.invoiceNo||''}</strong></td><td>${item.custName}</td><td>${item.productName}<br><small class="text-muted">${item.identifiers ? 'Serial / IMEI: '+item.identifiers : 'الكمية: '+item.quantity}</small></td><td class="font-bold text-orange">${Number(s.salePrice||0).toLocaleString('ar-EG')} ج.م</td><td>${Number(s.downpayment||0).toLocaleString('ar-EG')} ج.م</td><td class="font-bold text-cyan"><span data-plan-remaining>${Number(s.remainingAmount||0).toLocaleString('ar-EG')} ج.م</span></td><td><strong><span data-plan-paid-count>${paidCount}</span> / <span data-plan-total-count>${totalCount}</span> قسط</strong></td><td><span class="text-xs text-muted">1: ${s.g1_name||'-'}</span><br><span class="text-xs text-muted">2: ${s.g2_name||'-'}</span><br><span class="text-xs text-muted">3: ${s.g3_name||'-'}</span></td><td><button class="btn btn-secondary btn-icon-only" onclick="App.Installments.openPlanCard(${s.id})" title="عرض جدول الأقساط الكامل"><i class="fa-solid fa-list-ol text-cyan"></i></button></td>`;body.appendChild(tr);});const info=document.getElementById('installment-plans-pagination-info');if(info)info.textContent=total?`عرض ${start+1}-${Math.min(start+items.length,total)} من ${total} خطة — صفحة ${this.plansPage} من ${pages}`:'عرض 0 من 0 خطة';const p=document.getElementById('installment-plans-prev'),n=document.getElementById('installment-plans-next');if(p)p.disabled=this.plansPage===1;if(n)n.disabled=this.plansPage===pages;App.applyPermissions();},
 
         renderOverdues: async function() {
             const tableBody = document.getElementById('overdue-installments-table-body');
@@ -261,14 +254,10 @@ App.Installments = {
             const prod = (productId ? allProducts.find(p => Number(p.id) === productId) : null)
                 || (productId ? await MotoDB.getById('products', productId) : null);
             const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || '').trim().toLowerCase();
-            const motorcycleSale = saleCategory === 'motorcycles' || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const motorcycleSale = false;
             const mobileSale = saleCategory === 'mobiles';
             const saleProductName = String(sale.productName || prod?.modelName || prod?.brand || prod?.productName || 'منتج');
-            const saleItemLabel = motorcycleSale
-                ? `${saleProductName} | شاسيه: ${unit?.chassis || '-'} | موتور: ${unit?.motor || '-'}`
-                : mobileSale
-                    ? `${saleProductName} | Serial: ${unit?.serialNumber || sale.serialNumber || '-'} | IMEI: ${unit?.imei1 || sale.imei1 || '-'}`
-                    : `${saleProductName} | الكمية: ${Math.max(1, Math.floor(Number(sale.quantity) || 1))}${unit?.serialNumber ? ' | Serial: ' + unit.serialNumber : ''}`;
+            const saleItemLabel = saleProductName + (unit ? ' | Serial / IMEI: ' + [unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ') : ' | الكمية: ' + Math.max(1,Math.floor(Number(sale.quantity)||1)));
 
             const saleInsts = (await MotoDB.getAllByIndex('installments', 'bySaleId', id)).sort((a,b) => a.installmentNumber - b.installmentNumber);
 
@@ -367,7 +356,7 @@ App.Installments = {
                     <span class="badge-status success">${sale.months} شهر تقسيط</span>
                 </div>
                 <div class="details-info-table">
-                    <div class="info-cell"><span>${motorcycleSale ? 'المركبة المبيعة:' : 'الصنف المباع:'}</span><strong>${saleItemLabel}</strong></div>
+                    <div class="info-cell"><span>المنتج المباع:</span><strong>${saleItemLabel}</strong></div>
                     <div class="info-cell"><span>سعر بيع التقسيط:</span><strong>${sale.salePrice.toLocaleString('ar-EG')} ج.م</strong></div>
                     <div class="info-cell"><span>مقدم التعاقد:</span><strong>${sale.downpayment.toLocaleString('ar-EG')} ج.م</strong></div>
                     <div class="info-cell"><span>المتبقي بالأقساط:</span><strong data-plan-remaining>${sale.remainingAmount.toLocaleString('ar-EG')} ج.م</strong></div>
@@ -880,7 +869,7 @@ App.Installments = {
                         </div>
                     </div>
 
-                    <!-- Customer & Vehicle Info Box -->
+                    <!-- Customer & Product Info Box -->
                     <div class="a5-box">
                         <div class="a5-box-title"><i class="fa-solid fa-user-check"></i> بيانات العميل والتعاقد والمنتج</div>
                         <div class="a5-grid">
@@ -963,7 +952,7 @@ App.Installments = {
                         <div class="a5-footer-sys">
                             <span>المستخدم: ${currentRole === 'admin' ? 'الإدارة' : currentRole}</span>
                             <span>وقت الطباعة: ${new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}</span>
-                            <span>نظام Moto_ERP | Hossam Hamaki</span>
+                            <span>إصدار البرنامج: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.0'}</span>
                         </div>
                     </div>
 
