@@ -801,7 +801,7 @@ App.Sales = {
                     const productCategory = String(preProduct?.businessCategory || preProduct?.category || '').trim().toLowerCase();
                     const quantity = Number(document.getElementById('sale-stock-quantity')?.value || 0);
                     const stock = Math.floor(Number(preProduct?.stockQuantity || 0));
-                    if (!preProduct || ['mobiles', 'motorcycles'].includes(productCategory)) {
+                    if (!preProduct || productCategory === 'mobiles') {
                         rejectBeforeSave('اختيار المنتج الكمي غير صالح لهذا النشاط.'); return;
                     }
                     if (!Number.isSafeInteger(quantity) || quantity <= 0) { rejectBeforeSave('أدخل كمية صحيحة أكبر من صفر.'); return; }
@@ -809,33 +809,16 @@ App.Sales = {
                 } else {
                     const preUnit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
                     if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave(isMotorcycleActivity ? 'يرجى تحديد دراجة متاحة وصالحة للبيع من المخزون.' : 'يرجى تحديد وحدة متاحة وصالحة للبيع من المخزون.'); return; }
-                    if (isMotorcycleActivity) {
-                        if (!(String(preUnit.chassis || '').trim())) { rejectBeforeSave('رقم الشاسيه غير مسجل لهذه الوحدة؛ أكمل بيانات الشاسيه أولاً.'); return; }
-                        if (!(String(preUnit.motor || '').trim())) { rejectBeforeSave('رقم الموتور غير مسجل لهذه الوحدة؛ أكمل بيانات الموتور أولاً.'); return; }
-                    } else {
-                        const preProduct = allProducts.find(product => Number(product.id) === Number(preUnit.productId));
-                        const category = String(preProduct?.businessCategory || preProduct?.category || preUnit.businessCategory || '').toLowerCase();
-                        if (category === 'mobiles' && !String(preUnit.serialNumber || '').trim()) {
-                            rejectBeforeSave('جهاز الهاتف المختار لا يحمل الرقم التسلسلي. أكمل بيانات الجهاز قبل البيع.'); return;
-                        }
-                        const validImei = value => {
-                            const digits = String(value || '');
-                            if (!/^\d{15}$/.test(digits)) return false;
-                            let sum = 0;
-                            for (let index = digits.length - 1, parity = 0; index >= 0; index--, parity++) {
-                                let digit = Number(digits[index]);
-                                if (parity % 2 === 1) { digit *= 2; if (digit > 9) digit -= 9; }
-                                sum += digit;
-                            }
-                            return sum % 10 === 0;
-                        };
-                        if (category === 'mobiles' && !validImei(preUnit.imei1)) {
-                            rejectBeforeSave('الهاتف المختار لا يحمل IMEI 1 صالحًا. أكمل بيانات الجهاز قبل البيع.'); return;
-                        }
-                        if (category === 'mobiles' && preUnit.imei2 && !validImei(preUnit.imei2)) {
-                            rejectBeforeSave('IMEI 2 المسجل للهاتف غير صالح؛ راجع بيانات الجهاز قبل البيع.'); return;
-                        }
-                    }
+                    const preProduct = allProducts.find(product => Number(product.id) === Number(preUnit.productId));
+                    const category = String(preProduct?.businessCategory || preProduct?.category || preUnit.businessCategory || '').toLowerCase();
+                    if (category === 'mobiles' && !String(preUnit.serialNumber || '').trim()) { rejectBeforeSave('جهاز الهاتف المختار لا يحمل الرقم التسلسلي. أكمل بيانات الجهاز قبل البيع.'); return; }
+                    const validImei = value => {
+                        const digits = String(value || ''); if (!/^\d{15}$/.test(digits)) return false;
+                        let sum = 0; for (let index = digits.length - 1, parity = 0; index >= 0; index--, parity++) { let digit = Number(digits[index]); if (parity % 2 === 1) { digit *= 2; if (digit > 9) digit -= 9; } sum += digit; }
+                        return sum % 10 === 0;
+                    };
+                    if (category === 'mobiles' && !validImei(preUnit.imei1)) { rejectBeforeSave('الهاتف المختار لا يحمل IMEI 1 صالحًا. أكمل بيانات الجهاز قبل البيع.'); return; }
+                    if (category === 'mobiles' && preUnit.imei2 && !validImei(preUnit.imei2)) { rejectBeforeSave('IMEI 2 المسجل للهاتف غير صالح؛ راجع بيانات الجهاز قبل البيع.'); return; }
                 }
 
                 if (preType === 'installment') {
@@ -1050,145 +1033,7 @@ App.Sales = {
                 let branch = String(document.getElementById('sale-branch-select')?.value || '').trim();
                 let originalPrice = 0;
 
-                if (this.unitMode === 'direct') {
-                    const chassis = (document.getElementById('sale-direct-chassis')?.value || '').trim();
-                    const motor = (document.getElementById('sale-direct-motor')?.value || '').trim();
-                    const typeVal = document.getElementById('sale-direct-type')?.value || 'موتوسيكل';
-                    const dirBranch = document.getElementById('sale-direct-branch')?.value;
-                    if (dirBranch) branch = dirBranch;
-                    const purchaseDate = document.getElementById('sale-direct-purchase-date')?.value || getLocalDateISO();
-                    const color = (document.getElementById('sale-direct-color')?.value || '').trim() || 'أسود';
-                    const cost = Number(document.getElementById('sale-direct-cost')?.value) || 0;
-
-                    // All mandatory chassis/motor fields and duplicate checks were
-                    // completed in the no-write preflight before any customer or unit record is created.
-
-                    // 1. Resolve Supplier
-                    const supSelectVal = document.getElementById('sale-direct-supplier-select')?.value;
-                    let finalSupplierId = null;
-                    let supplierName = '';
-                    if (supSelectVal === '__new__') {
-                        supplierName = (document.getElementById('sale-direct-supplier-new')?.value || '').trim();
-                        if (!supplierName) {
-                            alert("يرجى إدخال اسم المورد أو اختياره من القائمة.");
-                            if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml; }
-                            this.isSubmitting = false;
-                            return;
-                        }
-                        const existingSup = allSuppliers.find(s => s.name && s.name.trim().toLowerCase() === supplierName.toLowerCase());
-                        if (existingSup) {
-                            finalSupplierId = existingSup.id;
-                            supplierName = existingSup.name;
-                        } else {
-                            const newSupCode = await MotoDB.generateNextCode('suppliers', 'S');
-                            const newSupObj = {
-                                code: newSupCode,
-                                name: supplierName,
-                                phone: '',
-                                nid: '',
-                                address: '',
-                                type: typeVal === 'تروسيكل' ? 'تروسيكلات' : 'موتوسيكلات',
-                                notes: 'تمت إضافته تلقائياً أثناء تسجيل فاتورة بيع'
-                            };
-                            const stagedSupplier = stageInvoiceRecord('suppliers', newSupObj);
-                            finalSupplierId = stagedSupplier.id;
-                            newlyCreatedSupId = stagedSupplier.id;
-                            allSuppliers.push({ ...stagedSupplier });
-                            pendingInvoiceActivities.push(["إضافة مورد", `إضافة مورد جديد تلقائياً أثناء البيع: ${supplierName} (${newSupCode})`]);
-                        }
-                    } else {
-                        finalSupplierId = Number(supSelectVal);
-                        const existingSup = allSuppliers.find(s => s.id === finalSupplierId);
-                        if (existingSup) supplierName = existingSup.name;
-                    }
-
-                    // 2. Resolve Product Model
-                    const modelSelectVal = document.getElementById('sale-direct-model-select')?.value;
-                    let finalProductId = null;
-                    let modelName = '';
-                    if (modelSelectVal === '__new__') {
-                        modelName = (document.getElementById('sale-direct-model-new')?.value || '').trim();
-                        if (!modelName) {
-                            alert("يرجى إدخال اسم الموديل أو اختياره من القائمة.");
-                            if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml; }
-                            this.isSubmitting = false;
-                            return;
-                        }
-                        const existingProd = allProducts.find(p => p.brand && p.brand.trim().toLowerCase() === modelName.toLowerCase());
-                        if (existingProd) {
-                            finalProductId = existingProd.id;
-                            modelName = existingProd.brand;
-                            originalPrice = existingProd.price || salePrice;
-                        } else {
-                            const newProdCode = await MotoDB.generateNextCode('products', 'P');
-                            const newProdObj = {
-                                code: newProdCode,
-                                brand: modelName,
-                                year: new Date().getFullYear(),
-                                cc: typeVal,
-                                price: salePrice,
-                                supplierId: finalSupplierId,
-                                notes: 'تمت إضافته تلقائياً أثناء تسجيل فاتورة بيع'
-                            };
-                            const stagedProduct = stageInvoiceRecord('products', newProdObj);
-                            finalProductId = stagedProduct.id;
-                            newlyCreatedProdId = stagedProduct.id;
-                            allProducts.push({ ...stagedProduct });
-                            originalPrice = salePrice;
-                            pendingInvoiceActivities.push(["إضافة موديل", `إضافة موديل جديد تلقائياً أثناء البيع: ${modelName} (${newProdCode})`]);
-                        }
-                    } else {
-                        finalProductId = Number(modelSelectVal);
-                        const existingProd = allProducts.find(p => p.id === finalProductId);
-                        if (existingProd) {
-                            modelName = existingProd.brand;
-                            originalPrice = existingProd.price || salePrice;
-                        }
-                    }
-
-                    // 3. Create Unit directly
-                    const dateStrNow = getLocalDateISO();
-                    const newUnitObj = {
-                        productId: finalProductId,
-                        chassis: chassis,
-                        motor: motor,
-                        color: color,
-                        cost: cost,
-                        branch: branch,
-                        branchUuid: window.BakryBranchIdentity?.uuidForName(branch) || null,
-                        status: 'مباع',
-                        createdFromSale: true,
-                        soldPrice: salePrice,
-                        soldDate: dateStrNow,
-                        purchaseDate: purchaseDate,
-                        supplierId: finalSupplierId
-                    };
-                    const stagedUnit = stageInvoiceRecord('units', newUnitObj);
-                    const newUnitId = stagedUnit.id;
-                    newlyCreatedUnitId = newUnitId;
-                    allUnits.push({ ...stagedUnit });
-                    pendingInvoiceActivities.push(["إضافة مكنة", `تسجيل مكنة جديدة برقم شاسيه (${chassis}) وماتور (${motor}) للموديل (${modelName}) أثناء البيع`]);
-
-                    if (cost > 0) {
-                        const txCode = await reserveInvoiceTxCode();
-                        const nowObj = new Date();
-                        const nowStr = nowObj.getFullYear() + '-' + String(nowObj.getMonth()+1).padStart(2,'0') + '-' + String(nowObj.getDate()).padStart(2,'0') + ' ' + String(nowObj.getHours()).padStart(2,'0') + ':' + String(nowObj.getMinutes()).padStart(2,'0');
-                        const txObj = {
-                            code: txCode,
-                            date: nowStr,
-                            type: 'صرف',
-                            category: 'شراء بضاعة',
-                            amount: cost,
-                            description: `شراء مكنة موديل (${modelName}) شاسيه (${chassis}) من المورد (${supplierName}) - فرع (${branch})`,
-                            refId: newUnitId,
-                            user: currentRole === 'admin' ? 'Admin' : 'موظف مبيعات'
-                        };
-                        stageInvoiceRecord('transactions', txObj);
-                    }
-
-                    this.selectedUnitId = newUnitId;
-                    this.selectedProductId = finalProductId;
-                } else if (this.unitMode === 'quantity') {
+                if (this.unitMode === 'quantity') {
                     const product = allProducts.find(p => Number(p.id) === Number(this.selectedProductId));
                     if (!product) throw new Error('المنتج الكمي غير موجود في كتالوج النشاط.');
                     const productCategory = String(product.businessCategory || product.category || '').trim().toLowerCase();
@@ -1358,11 +1203,7 @@ App.Sales = {
                     if (scheduleTotal !== plannedBalance) throw new Error('مجموع جدول الأقساط لا يطابق رصيد العقد المحسوب؛ راجع الجدول قبل الحفظ.');
                 }
                 const txCustName = cust ? cust.name : 'المشتري';
-                const unitIdentity = isQuantitySale
-                    ? `كمية: ${saleQuantity}`
-                    : (isMotorcycleActivity
-                        ? `شاسيه: ${unit?.chassis || '-'} — موتور: ${unit?.motor || '-'}`
-                        : [prod?.modelName || prod?.brand || 'منتج', unit?.serialNumber, unit?.imei1, unit?.imei2].filter(Boolean).join(' — '));
+                const unitIdentity = isQuantitySale ? `كمية: ${saleQuantity}` : [prod?.modelName || prod?.productName || prod?.brand || 'منتج',unit?.serialNumber,unit?.imei1,unit?.imei2].filter(Boolean).join(' — ');
                 const txDesc = `فاتورة بيع ${type === 'cash' ? 'كاش' : 'قسط'} رقم (${invoiceObj.invoiceNo}) للعميل (${txCustName}) - فرع (${branch}) - ${unitIdentity}`;
                 const nowTime = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
 
@@ -1417,9 +1258,7 @@ App.Sales = {
                     try { App.logActivity(activity[0], activity[1]); } catch (activityError) { console.warn('تعذر تسجيل نشاط إضافي بعد حفظ الفاتورة:', activityError); }
                 }
                 try {
-                    const activityText = isMotorcycleActivity
-                        ? `بيع دراجة بخارية (${prod ? prod.brand : ''}) شاسيه (${unit?.chassis || '-'})`
-                        : isQuantitySale
+                    const activityText = isQuantitySale
                             ? `بيع كمية (${saleQuantity}) من المنتج (${prod?.modelName || prod?.brand || invoiceObj.productName || 'منتج'})`
                             : `بيع منتج (${prod?.modelName || prod?.brand || invoiceObj.productName || 'منتج'}) رقم (${unit?.serialNumber || unit?.imei1 || unit?.id})`;
                     App.logActivity("تسجيل فاتورة بيع", `${activityText} للعميل (${txCustName}) بمبلغ (${salePrice.toLocaleString('ar-EG')} ج.م)`);
