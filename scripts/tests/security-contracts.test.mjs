@@ -248,7 +248,7 @@ test('manual update signal advances internal hotfix without changing public rele
   assert.ok(html.includes('9.6.3-r74-hf74'), 'entry-point cache keys must use the current hotfix revision');
   assert.doesNotMatch(html, /9\.4\.17-r61/, 'entry-point resources must not retain the retired cache key');
   assert.match(identity, /version: RELEASE_VERSION/);
-  assert.match(identity, /build: 'R7[.]2'/);
+  assert.match(identity, /build: 'R7[.]3'/);
   assert.match(identity, /hotfixRevision: 74/);
 });
 
