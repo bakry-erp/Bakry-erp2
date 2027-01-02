@@ -94,7 +94,7 @@ jobs:
             fi
             BUILD_SHA="$WIN10_SHA"
             COMPARE_JSON="$(gh api "repos/$REPO/compare/$BUILD_SHA...$TARGET_SHA")"
-NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep -vFx '.github/workflows/publish-v9.6.0-release.yml' | grep -vFx '.github/workflows/publish-v9.5.1-release.yml' || true)"
+            NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep -vFx '.github/workflows/publish-v9.6.0-release.yml' | grep -vFx '.github/workflows/publish-v9.5.1-release.yml' || true)"
             if [[ -n "$NON_RELEASE_FILES" ]]; then
               echo "Application/build inputs changed after the verified Windows build; refusing to reuse older binaries." >&2
               printf '%s\n' "$NON_RELEASE_FILES" >&2
