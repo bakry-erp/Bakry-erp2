@@ -1742,10 +1742,10 @@ App.Sales = {
             const tableBody=document.getElementById('sales-log-table-body');
             if(!tableBody)return;
             const maps=this._salesLogMaps||{};
-            const motorcycle=window.BakryBusinessProfile?.isMotorcycle===true;
+            const motorcycle=false;
             const mobile=window.BakryBusinessProfile?.hasActivity?.('mobiles')===true;
             const header=tableBody.closest('table')?.querySelector('thead tr');
-            const identityLabel=motorcycle?'رقم الشاسيه':mobile?'Serial / IMEI':'معرّف الوحدة';
+            const identityLabel='Serial / IMEI / الكمية';
             if(header?.children?.length>=9) header.children[5].textContent=identityLabel;
             const total=this._salesLogRows.length;
             const pages=Math.max(1,Math.ceil(total/this.salesLogPageSize));
@@ -1760,11 +1760,9 @@ App.Sales = {
                 const productId=Number(s.productId||unit?.productId||0);
                 const prod=productId?maps.products.get(productId):null;
                 const category=String(s.businessCategory||unit?.businessCategory||prod?.businessCategory||prod?.category||'').toLowerCase();
-                const isMotorcycleSale=category==='motorcycles'||(!category&&motorcycle);
+                const isMotorcycleSale=false;
                 const isMobileSale=category==='mobiles'||(!category&&mobile);
-                const identity=isMotorcycleSale?(unit?.chassis||'-')
-                    :isMobileSale?[unit?.serialNumber||s.serialNumber,unit?.imei1||s.imei1,unit?.imei2||s.imei2].filter(Boolean).join(' / ')||'-'
-                    :unit?(unit.serialNumber||unit.referenceNumber||'-'):`كمية ${Math.max(1,Math.floor(Number(s.quantity)||1))}`;
+                const identity=unit?[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ')||'-':`كمية ${Math.max(1,Math.floor(Number(s.quantity)||1))}`;
                 const productName=prod?.modelName||prod?.brand||prod?.productName||s.productName||'-';
                 const tr=document.createElement('tr');
                 tr.innerHTML=`<td><strong>${s.invoiceNo||''}</strong></td><td>${window.BakryDateFields?.formatDate(s.saleDate)||s.saleDate||''}</td><td>${cust?.name||s.customerName||'عميل نقدي'}</td><td><span class="text-xs">${s.branch||'-'}</span></td><td>${productName}</td><td><span class="text-xs text-cyan font-bold" dir="ltr">${identity}</span></td><td><span class="badge-status ${s.type==='cash'?'cyan':'success'}">${s.type==='cash'?'كاش نقدي':'تقسيط قسط'}</span></td><td class="font-bold text-orange">${Number(s.salePrice||0).toLocaleString('ar-EG')} ج.م</td><td class="actions-col"><div class="action-buttons"><button class="btn btn-secondary btn-icon-only btn-edit-row allow-acc-edit" onclick="App.Sales.openEditSaleModal(${s.id})" title="تعديل الفاتورة" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewMiniInvoice(${s.id})" title="طباعة الفاتورة المصغرة"><i class="fa-solid fa-receipt text-cyan"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewInvoice(${s.id})" title="عرض الفاتورة التفصيلية والطباعة"><i class="fa-solid fa-file-invoice text-orange"></i></button><button class="btn btn-danger btn-icon-only btn-delete-row allow-acc-delete" onclick="App.Sales.deleteInvoice(${s.id})" title="مرتجع الفاتورة وإلغاء العقد" data-permission="write"><i class="fa-solid fa-rotate-left"></i></button><button class="btn btn-danger btn-icon-only allow-acc-delete" onclick="App.Sales.cancelInvoiceCompletely(${s.id})" title="إلغاء شامل للفاتورة وجميع حركاتها" data-permission="admin"><i class="fa-solid fa-file-circle-xmark"></i></button></div></td>`;
@@ -2423,27 +2421,37 @@ App.Sales = {
                 || (unit ? allProducts.find(p => Number(p.id) === Number(unit.productId)) : null)
                 || (productId ? await MotoDB.getById('products', productId) : null);
             const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || "").trim().toLowerCase();
-            const isMotorcycleSale = false;
-            const isMobileSale = saleCategory === "mobiles";
             const invoiceCustomerName = cust?.name || sale.customerName || "عميل نقدي";
-            const productSpecsHtml = Object.entries(prod?.specifications || {}).filter(([,value]) => value !== "" && value != null).map(([key,value]) => `<div style="padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px;"><strong>${window.BakryRetailProductCatalog?.specLabels?.[key] || key}:</strong> ${String(value)}</div>`).join("");
-            const itemDetailsHtml = isMotorcycleSale ? `
-                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">الدراجة المباعة وتفاصيل المركبة</div>
-                <table class="bakry-invoice-vehicle-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
-                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">نوع وماركة الدراجة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">سنة الصنع</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">السعة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الشاسيه</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الموتور</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
-                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.brand : "موتوسيكل"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.year : "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod ? prod.cc : "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.chassis || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.motor || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
-                </table>` : isMobileSale ? `
-                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات الهاتف والجهاز المباع</div>
-                <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
-                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">الشركة المصنعة</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الموديل</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">Serial Number</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">IMEI 1</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">IMEI 2</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
-                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.manufacturer || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei1 || sale.imei1 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei2 || sale.imei2 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
-                </table>` : `
-                <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات المنتج المباع</div>
-                ${productSpecsHtml ? `<div class="bakry-invoice-specifications" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px;font-size:10px;">${productSpecsHtml}</div>` : ""}
-                <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
-                  <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">كود المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الرقم التسلسلي</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الكمية</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
-                  <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || prod?.productName || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.code || sale.productCode || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${Math.max(1, Number(sale.quantity || 1))}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
-                </table>`;
+            const escapeInvoice = value => String(value ?? "—").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+            const productName = prod?.modelName || prod?.productName || prod?.brand || sale.productName || "منتج";
+            const productIdentifiers = [unit?.serialNumber || sale.serialNumber, unit?.imei1 || sale.imei1, unit?.imei2 || sale.imei2].filter(Boolean);
+            const specificationRows = Object.entries(prod?.specifications || {}).filter(([,value]) => value !== "" && value != null);
+            const basicSpecs = [
+              ["الشركة / الماركة",prod?.manufacturer],["الموديل",prod?.modelName],
+              ["التخزين",prod?.storage],["RAM",prod?.ram],["الشاشة",prod?.screenSize],["نظام التشغيل",prod?.os]
+            ].filter(([,value]) => value !== "" && value != null);
+            const allSpecs = basicSpecs.concat(specificationRows.map(([key,value]) => [window.BakryRetailProductCatalog?.specLabels?.[key] || key,value]));
+            const productSpecsHtml = allSpecs.map(([label,value]) =>
+              "<div style=\"padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px;\"><strong>" +
+              escapeInvoice(label) + ":</strong> " + escapeInvoice(value) + "</div>").join("");
+            const itemDetailsHtml =
+              "<div class=\"bakry-invoice-section-heading\" style=\"background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;\">بيانات المنتج المباع</div>" +
+              (productSpecsHtml ? "<div class=\"bakry-invoice-specifications\" style=\"display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px;font-size:10px;\">" + productSpecsHtml + "</div>" : "") +
+              "<table class=\"bakry-invoice-product-table\" style=\"width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;\">" +
+              "<thead><tr style=\"background:#f1f5f9;color:#334155;font-weight:bold;\">" +
+              "<th style=\"padding:6px 4px;border:1px solid #cbd5e1;\">المنتج / الموديل</th>" +
+              "<th style=\"padding:6px 4px;border:1px solid #cbd5e1;\">كود المنتج</th>" +
+              "<th style=\"padding:6px 4px;border:1px solid #cbd5e1;\">Serial Number</th>" +
+              "<th style=\"padding:6px 4px;border:1px solid #cbd5e1;\">IMEI 1 / IMEI 2</th>" +
+              "<th style=\"padding:6px 4px;border:1px solid #cbd5e1;\">الكمية</th>" +
+              "<th style=\"padding:6px 4px;border:1px solid #cbd5e1;\">اللون / الإصدار</th></tr></thead><tbody><tr>" +
+              "<td style=\"padding:8px 4px;border:1px solid #cbd5e1;\">" + escapeInvoice(productName) + "</td>" +
+              "<td style=\"padding:8px 4px;border:1px solid #cbd5e1;\">" + escapeInvoice(prod?.code || sale.productCode || "—") + "</td>" +
+              "<td style=\"padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;\">" + escapeInvoice(unit?.serialNumber || sale.serialNumber || "—") + "</td>" +
+              "<td style=\"padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;\">" + escapeInvoice([unit?.imei1 || sale.imei1,unit?.imei2 || sale.imei2].filter(Boolean).join(" / ") || "—") + "</td>" +
+              "<td style=\"padding:8px 4px;border:1px solid #cbd5e1;\">" + Math.max(1,Number(sale.quantity || 1)) + "</td>" +
+              "<td style=\"padding:8px 4px;border:1px solid #cbd5e1;\">" + escapeInvoice(unit?.color || sale.color || "—") + "</td>" +
+              "</tr></tbody></table>";
             const invoiceBranchName = await (window.BakryBranchIdentity?.resolveName(sale.branchUuid, sale.invoiceBranch, sale.branch)
                 || Promise.resolve(sale.invoiceBranch || sale.branch || 'الفرع الرئيسي'));
             const saleInsts = (await MotoDB.getAllByIndex('installments', 'bySaleId', Number(saleId))).sort((a,b) => a.installmentNumber - b.installmentNumber);
@@ -2618,29 +2626,20 @@ App.Sales = {
             }
             printStyle.innerHTML = '@media print { @page { size: A4 portrait; margin: 5mm 8mm 5mm 8mm; } }';
 
-            const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || '').trim().toLowerCase();
-            const isMotorcycleSale = false;
-            const isMobileSale = saleCategory === 'mobiles';
-            const miniInvoiceCustomerName = cust?.name || sale.customerName || 'عميل نقدي';
-            const miniProductName = prod?.modelName || prod?.brand || prod?.productName || sale.productName || 'منتج';
+            const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || "").trim().toLowerCase();
+            const escapeMini = value => String(value ?? "—").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+            const miniInvoiceCustomerName = cust?.name || sale.customerName || "عميل نقدي";
+            const miniProductName = prod?.modelName || prod?.brand || prod?.productName || sale.productName || "منتج";
             const miniQuantity = Math.max(1, Math.floor(Number(sale.quantity) || 1));
-            const miniDetailsHtml = isMotorcycleSale ? `
-                <div>الماركة/النوع: <strong>${prod?.brand || 'موتوسيكل'} (${prod?.year || '-'})</strong></div>
-                <div>السعة: <strong>${prod?.cc || '-'} CC</strong></div>
-                <div>الشاسيه: <strong style="font-family:monospace;color:#0088cc;">${unit?.chassis || '-'}</strong></div>
-                <div>الموتور: <strong style="font-family:monospace;">${unit?.motor || '-'}</strong></div>
-                <div>اللون: <strong>${unit?.color || '-'}</strong></div>` : isMobileSale ? `
-                <div>الشركة المصنعة: <strong>${prod?.manufacturer || '-'}</strong></div>
-                <div>الموديل: <strong>${prod?.modelName || prod?.brand || sale.productName || '-'}</strong></div>
-                <div>Serial Number: <strong style="font-family:monospace;">${unit?.serialNumber || sale.serialNumber || '-'}</strong></div>
-                <div>IMEI 1: <strong style="font-family:monospace;">${unit?.imei1 || sale.imei1 || '-'}</strong></div>
-                <div>IMEI 2: <strong style="font-family:monospace;">${unit?.imei2 || sale.imei2 || '-'}</strong></div>
-                <div>اللون: <strong>${unit?.color || '-'}</strong></div>` : `
-                <div>المنتج: <strong>${miniProductName}</strong></div>
-                <div>كود المنتج: <strong>${prod?.code || sale.productCode || '-'}</strong></div>
-                <div>الكمية: <strong>${miniQuantity}</strong></div>
-                <div>الرقم التسلسلي: <strong style="font-family:monospace;">${unit?.serialNumber || sale.serialNumber || '-'}</strong></div>
-                <div>اللون: <strong>${unit?.color || '-'}</strong></div>`;
+            const miniSpecs = Object.entries(prod?.specifications || {}).filter(([,value]) => value !== "" && value != null);
+            const miniDetailsHtml = "<div>المنتج / الموديل: <strong>" + escapeMini(miniProductName) + "</strong></div>" +
+              "<div>الماركة: <strong>" + escapeMini(prod?.manufacturer || "—") + "</strong></div>" +
+              "<div>كود المنتج: <strong>" + escapeMini(prod?.code || sale.productCode || "—") + "</strong></div>" +
+              "<div>Serial Number: <strong style=\"font-family:monospace;\">" + escapeMini(unit?.serialNumber || sale.serialNumber || "—") + "</strong></div>" +
+              "<div>IMEI 1 / IMEI 2: <strong style=\"font-family:monospace;\">" + escapeMini([unit?.imei1 || sale.imei1,unit?.imei2 || sale.imei2].filter(Boolean).join(" / ") || "—") + "</strong></div>" +
+              "<div>الكمية: <strong>" + miniQuantity + "</strong></div>" +
+              "<div>اللون / الإصدار: <strong>" + escapeMini(unit?.color || sale.color || "—") + "</strong></div>" +
+              miniSpecs.map(([key,value]) => "<div>" + escapeMini(window.BakryRetailProductCatalog?.specLabels?.[key] || key) + ": <strong>" + escapeMini(value) + "</strong></div>").join("");
             const printBody = document.getElementById('receipt-print-body');
             
             printBody.innerHTML = `
@@ -2652,7 +2651,7 @@ App.Sales = {
                     </div>
 
                     <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
-                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">${isMotorcycleSale ? 'تفاصيل المركبة المباعة:' : isMobileSale ? 'بيانات الهاتف المباع:' : 'بيانات المنتج المباع:'}</h4>
+                        <h4 style="margin: 0 0 5px 0; color: var(--primary); font-size: 12px;">بيانات المنتج المباع:</h4>
                         ${miniDetailsHtml}
                     </div>
 
