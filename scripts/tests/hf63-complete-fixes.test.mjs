@@ -123,9 +123,9 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.equal(release.desktopInstallers.windows7_x86.assetName, 'QistERP-Setup-Windows7-x86-V9.6.2-R7.2.exe');
   assert.equal(release.assets.resourceCount, release.assets.resources.length);
   assert.ok(release.desktopDownloadUrl.includes('bakry-erp/Bakry-erp2/releases'));
-  assert.match(app, /RELEASE_VERSION = 'V9\.6\.1'/);
-  assert.match(app, /build: 'R7.2', hotfixRevision: 73/);
-  assert.match(index, /meta name="bakry-app-version" content="9\.6\.1"/);
+  assert.match(app, /RELEASE_VERSION = 'V9\.6\.2'/);
+  assert.match(app, /build: 'R7\\.2'/); assert.match(app, /hotfixRevision: 73/);
+  assert.match(index, /meta name="bakry-app-version" content="9\.6\.2"/);
   assert.match(sw, /MIGRATION_RELEASE = 'V9.6.2'/);
   assert.match(installer, /AppVersion "9\.6\.2\.73"/);
   assert.match(sqliteWorker, /WORKER_BUILD_VERSION = '9.6.2-r73'/);
