@@ -38,7 +38,7 @@ test('HF63 branch identity never places UUIDs into the visible sales branch sele
   assert.match(identity, /branchUuid, record\?\.branch_uuid, record\?\.branchId/);
   assert.match(sales, /resolveName\(branchIdentifier,unit\.branchName,unit\.branch,unit\.branchLabel\)/);
   assert.match(sales, /branchSelect\.value=branchName/);
-  assert.ok(sales.includes('matchesBranch?.(unit, activeBranch)'));
+  assert.ok(sales.includes('window.BakryBranchIdentity?.matchesBranch?.(unit,activeBranch)'));
   assert.doesNotMatch(sales, /const branchValue=unit\.branchUuid\|\|unit\.branchId\|\|unit\.branch/);
 });
 
@@ -54,8 +54,8 @@ test('retail purchase editor uses Serial and IMEI rows only for phones', () => {
   assert.match(features, /validRetailImei/);
   assert.match(features, /stockQuantity/);
   assert.doesNotMatch(features, /hf9-line-chassis|hf9-line-motor|رقم الشاسيه|رقم الموتور/);
-  assert.match(css, /hf9-serial-row\\{display:grid;grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
-  assert.match(css, /hf9-serial-row\\[hidden\\]\\{display:none!important\\}/);
+  assert.match(css, /\\.hf61-purchase-modal \\.hf9-serial-row\\{display:grid;grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
+  assert.match(css, /\\.hf61-purchase-modal \\.hf9-serial-row\\[hidden\\]\\{display:none!important\\}/);
 });
 
 test('HF63 customer statement remains white and legible in every theme and print mode', () => {
