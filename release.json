@@ -1776,7 +1776,7 @@
       },
       {
         "url": "./js/platform/document-export.js?v=9.6.0-r71-hf71",
-        "sha256": "98973a397edd792cacaf94d00ea1a7aa0589d6de32f9100e58809a64a45d7d9d",
+        "sha256": "5541d54aa5ed677dac08ea2da2c36faf8d09d4512d3957511cbcbe824fcd0c6f",
         "required": true
       },
       {
@@ -1796,7 +1796,7 @@
       },
       {
         "url": "./js/core/business-profile.js?v=9.6.0-r71-hf71",
-        "sha256": "d6971e9d89cf1adf0ad2939f8836a0b120b63dc7577a610479edcd1c848857f2",
+        "sha256": "378eba27d4772d74843a87eb375dac31602fa629d7e38451761fe9b33d622267",
         "required": true
       },
       {

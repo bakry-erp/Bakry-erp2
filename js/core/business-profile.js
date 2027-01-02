@@ -325,10 +325,21 @@
       const model=catalogHost.querySelector('#retail-product-model-catalog-select');
       const fillCatalog=()=>{
         const category=categorySelect?.value||activeProductCategory;
+        if(maker.dataset.catalogCategory===category)return;
+        const previousMaker=maker.value,previousModel=model.value;
         maker.replaceChildren(new Option('-- اختر الشركة / الماركة (اختياري) --',''));
         window.BakryRetailProductCatalog?.manufacturers(category).forEach(name=>maker.add(new Option(name,name)));
+        const makerStillValid=Boolean(previousMaker&&Array.from(maker.options).some(option=>option.value===previousMaker));
+        maker.value=makerStillValid?previousMaker:'';
         model.replaceChildren(new Option('-- اختر الموديل أو أدخله يدويًا --',''));
-        model.disabled=true;
+        if(maker.value){
+          window.BakryRetailProductCatalog?.listByManufacturer(category,maker.value).forEach(item=>model.add(new Option(item.modelName,item.id)));
+          model.disabled=false;
+          model.value=Array.from(model.options).some(option=>option.value===previousModel)?previousModel:'';
+        }else{
+          model.disabled=true;
+        }
+        maker.dataset.catalogCategory=category;
       };
       if(maker.dataset.retailBound!=='1'){
         maker.addEventListener('change',()=>{
