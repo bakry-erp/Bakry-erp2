@@ -248,7 +248,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $compiler)) { throw "Inno Setup compiler not found: $compiler" }
           & $compiler /DTargetArch=${{ matrix.arch }} /DTargetOS=modern "setup/BakryERP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
-          $setup = "setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.0-R6.8.exe"
+          $setup = "setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.1-R6.8.exe"
           if (-not (Test-Path -LiteralPath $setup) -or (Get-Item $setup).Length -lt 1000000) { throw "The offline Setup.exe was not produced correctly." }
           $installerName = Split-Path -Leaf $setup
           $installerHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -266,11 +266,11 @@ jobs:
           if ($file.Length -lt 100000) {
             throw "BakryERP.exe is unexpectedly small ($($file.Length) bytes)."
           }
-          $zip = "BakryERP-Windows-${{ matrix.arch }}-V9.5.0-R6.8.zip"
+          $zip = "BakryERP-Windows-${{ matrix.arch }}-V9.5.1-R6.8.zip"
           Compress-Archive -Path "dist/BakryERP" -DestinationPath $zip -Force
           $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$zipHash  $zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
-          Get-FileHash "setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.0-R6.8.exe" -Algorithm SHA256 | Format-List
+          Get-FileHash "setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.1-R6.8.exe" -Algorithm SHA256 | Format-List
 
       - name: Upload downloadable Windows package
         # Release builds upload the installer directly to GitHub Releases.
@@ -278,12 +278,12 @@ jobs:
         if: github.event_name == 'push' || (vars.BAKRY_KEEP_DEBUG_ARTIFACTS == 'true' && inputs.keep_artifact == true && inputs.release_tag == '')
         uses: actions/upload-artifact@v4
         with:
-          name: BakryERP-Windows-${{ matrix.arch }}-V9.5.0-R6.8
+          name: BakryERP-Windows-${{ matrix.arch }}-V9.5.1-R6.8
           path: |
-            BakryERP-Windows-${{ matrix.arch }}-V9.5.0-R6.8.zip
-            BakryERP-Windows-${{ matrix.arch }}-V9.5.0-R6.8.zip.sha256
-            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.0-R6.8.exe
-            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.0-R6.8.exe.sha256
+            BakryERP-Windows-${{ matrix.arch }}-V9.5.1-R6.8.zip
+            BakryERP-Windows-${{ matrix.arch }}-V9.5.1-R6.8.zip.sha256
+            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.1-R6.8.exe
+            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.1-R6.8.exe.sha256
           if-no-files-found: error
           retention-days: 1
 
@@ -291,15 +291,15 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.0-R6.8-HF69' }}
-          name: "Bakry ERP 2 V9.5.0 R6.8 HF69"
-          body_path: RELEASE_NOTES_V9.5.0_R6.8_HF69.md
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.1-R6.8-HF69' }}
+          name: "Bakry ERP 2 V9.5.1 R6.8 HF69"
+          body_path: RELEASE_NOTES_V9.5.1_R6.8_HF69.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
           files: |
-            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.0-R6.8.exe
-            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.0-R6.8.exe.sha256
-            BakryERP-Windows-${{ matrix.arch }}-V9.5.0-R6.8.zip
-            BakryERP-Windows-${{ matrix.arch }}-V9.5.0-R6.8.zip.sha256
+            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.1-R6.8.exe
+            setup/output/BakryERP-Setup-${{ matrix.arch }}-V9.5.1-R6.8.exe.sha256
+            BakryERP-Windows-${{ matrix.arch }}-V9.5.1-R6.8.zip
+            BakryERP-Windows-${{ matrix.arch }}-V9.5.1-R6.8.zip.sha256
           overwrite_files: true
