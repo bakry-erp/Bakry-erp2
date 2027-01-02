@@ -4,7 +4,7 @@
  */
 (() => {
   'use strict';
-  const DATABASE_NAME = 'bakry_local_licenses_v1.sqlite';
+  const DATABASE_NAME = 'bakry_erp2_local_licenses_v1.sqlite';
   let queue = Promise.resolve();
 
   function serialize(operation) {

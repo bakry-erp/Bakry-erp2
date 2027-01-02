@@ -20,7 +20,7 @@ from .device_identity import get_device_fingerprint
 
 UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/bakry-erp/Bakry-erp2/main/release.json"
 MAX_RPC_BODY = 256 * 1024 * 1024
-EXPECTED_ORIGIN = "http://127.0.0.1:18080"
+EXPECTED_ORIGIN = "http://127.0.0.1:18180"
 
 
 def create_api_app(app_root: Path, data_dir: Path, desktop_token: str | None = None, native_bridge=None) -> FastAPI:
@@ -49,7 +49,7 @@ def create_api_app(app_root: Path, data_dir: Path, desktop_token: str | None = N
         origin = request.headers.get("origin", "")
         host = request.headers.get("host", "")
         # The UI reverse-proxies requests; the browser origin remains the UI origin.
-        return origin == EXPECTED_ORIGIN and host in {"127.0.0.1:18081", "localhost:18081"}
+        return origin == EXPECTED_ORIGIN and host in {"127.0.0.1:18181", "localhost:18181"}
 
     def check_token(request: Request) -> bool:
         supplied = request.headers.get("x-bakry-desktop-token", "")

@@ -16,6 +16,23 @@ from desktop.backend.api import create_api_app, EXPECTED_ORIGIN
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_original_bakry_database_names_are_rejected_without_creating_files(tmp_path: Path):
+    engine = NativeSQLiteEngine(ROOT, tmp_path)
+    original_names = (
+        "bakry_erp_clean_local_v1.sqlite",
+        "bakry_erp_activity_general_cashier.sqlite",
+        "bakry_local_licenses_v1.sqlite",
+    )
+    for name in original_names:
+        with pytest.raises(ValueError, match="غير معتمد"):
+            engine.dispatch("open-database", {"databaseName": name})
+        assert not (tmp_path / name).exists()
+
+    opened = engine.dispatch("open-clean-database", {})
+    assert opened["databaseName"] == CLEAN_DATABASE_NAME == "bakry_erp2_clean_local_v1.sqlite"
+    engine.dispatch("close-clean-database", {})
+
+
 def test_native_database_migrates_to_current_schema_v9(tmp_path: Path):
     engine = NativeSQLiteEngine(ROOT, tmp_path)
     opened = engine.dispatch("open-clean-database", {})
@@ -52,7 +69,7 @@ def test_schema_migration_checksums_accept_windows_crlf_checkout(tmp_path: Path)
 
 def test_activity_profiles_use_isolated_native_sqlite_files_and_identity(tmp_path: Path):
     engine = NativeSQLiteEngine(ROOT, tmp_path)
-    accessories_mobile = "bakry_erp_activity_accessories_mobiles_cashier.sqlite"
+    accessories_mobile = "bakry_erp2_activity_accessories_mobiles_cashier.sqlite"
     opened = engine.dispatch("open-database", {"databaseName": accessories_mobile})
     assert opened["opened"] is True
     assert opened["databaseName"] == accessories_mobile
@@ -79,7 +96,7 @@ def test_activity_profiles_use_isolated_native_sqlite_files_and_identity(tmp_pat
     assert source_path.is_file() and source_path.stat().st_size > 1024
 
     # A copied SQLite file cannot be opened under a different activity identity.
-    mismatched_name = "bakry_erp_activity_mobiles_cashier.sqlite"
+    mismatched_name = "bakry_erp2_activity_mobiles_cashier.sqlite"
     (tmp_path / mismatched_name).write_bytes(source_path.read_bytes())
     with pytest.raises(RuntimeError, match="لا تطابق النشاط"):
         engine.dispatch("open-database", {"databaseName": mismatched_name})
@@ -267,14 +284,14 @@ def test_native_backup_is_verified_and_persisted_outside_app(tmp_path: Path):
 def test_loopback_api_requires_expected_origin_and_token(tmp_path: Path):
     app = create_api_app(ROOT, tmp_path, desktop_token="test-desktop-token-1234567890-0123456789")
     with TestClient(app) as client:
-        rejected = client.get("/bootstrap", headers={"host": "127.0.0.1:18081", "origin": "https://evil.example"})
+        rejected = client.get("/bootstrap", headers={"host": "127.0.0.1:18181", "origin": "https://evil.example"})
         assert rejected.status_code == 403
-        boot = client.get("/bootstrap", headers={"host": "127.0.0.1:18081", "origin": EXPECTED_ORIGIN})
+        boot = client.get("/bootstrap", headers={"host": "127.0.0.1:18181", "origin": EXPECTED_ORIGIN})
         assert boot.status_code == 200
         assert boot.json()["token"] == "test-desktop-token-1234567890-0123456789"
-        no_token = client.post("/rpc", headers={"host": "127.0.0.1:18081", "origin": EXPECTED_ORIGIN}, json={"action": "hello", "payload": {}})
+        no_token = client.post("/rpc", headers={"host": "127.0.0.1:18181", "origin": EXPECTED_ORIGIN}, json={"action": "hello", "payload": {}})
         assert no_token.status_code == 403
-        hello = client.post("/rpc", headers={"host": "127.0.0.1:18081", "origin": EXPECTED_ORIGIN,
+        hello = client.post("/rpc", headers={"host": "127.0.0.1:18181", "origin": EXPECTED_ORIGIN,
                                                 "X-Bakry-Desktop-Token": "test-desktop-token-1234567890-0123456789"},
                             json={"action": "hello", "payload": {}})
         assert hello.status_code == 200
@@ -398,8 +415,8 @@ def test_desktop_browser_to_ui_proxy_to_native_windows_bridge_round_trip(tmp_pat
             return self.target.request(method, url, params=params, content=content, headers=headers)
         async def aclose(self): return None
 
-    with TestClient(api_app, base_url="http://127.0.0.1:18081") as api_client:
-        with TestClient(ui_app, base_url="http://127.0.0.1:18080") as ui_client:
+    with TestClient(api_app, base_url="http://127.0.0.1:18181") as api_client:
+        with TestClient(ui_app, base_url="http://127.0.0.1:18180") as ui_client:
             ui_app.state.api_client = ForwardingAsyncClient(api_client)
             common = {"Origin": EXPECTED_ORIGIN}
             boot = ui_client.get("/api/local-sqlite/bootstrap", headers=common)
@@ -424,8 +441,8 @@ def test_desktop_browser_to_ui_proxy_to_native_windows_bridge_round_trip(tmp_pat
 
 def test_native_windows_rpc_requires_token_and_rejects_unavailable_bridge(tmp_path: Path):
     app = create_api_app(ROOT, tmp_path, desktop_token="native-rpc-auth-token-0123456789", native_bridge=None)
-    with TestClient(app, base_url="http://127.0.0.1:18081") as client:
-        headers = {"host": "127.0.0.1:18081", "origin": EXPECTED_ORIGIN}
+    with TestClient(app, base_url="http://127.0.0.1:18181") as client:
+        headers = {"host": "127.0.0.1:18181", "origin": EXPECTED_ORIGIN}
         no_token = client.post("/native/rpc", headers=headers, json={"method": "get_native_status", "args": []})
         assert no_token.status_code == 403
         unavailable = client.post("/native/rpc", headers={**headers, "X-Bakry-Desktop-Token": "native-rpc-auth-token-0123456789"},
@@ -451,8 +468,8 @@ def test_desktop_browser_to_ui_proxy_to_native_sqlite_round_trip(tmp_path: Path)
         async def aclose(self):
             return None
 
-    with TestClient(api_app, base_url="http://127.0.0.1:18081") as api_client:
-        with TestClient(ui_app, base_url="http://127.0.0.1:18080") as ui_client:
+    with TestClient(api_app, base_url="http://127.0.0.1:18181") as api_client:
+        with TestClient(ui_app, base_url="http://127.0.0.1:18180") as ui_client:
             ui_app.state.api_client = ForwardingAsyncClient(api_client)
             common_headers = {"Origin": EXPECTED_ORIGIN}
 
@@ -1299,8 +1316,8 @@ def test_desktop_ui_proxy_executes_full_cancel_on_native_sqlite_engine(tmp_path:
         async def aclose(self):
             return None
 
-    with TestClient(api_app, base_url="http://127.0.0.1:18081") as api_client:
-        with TestClient(ui_app, base_url="http://127.0.0.1:18080") as ui_client:
+    with TestClient(api_app, base_url="http://127.0.0.1:18181") as api_client:
+        with TestClient(ui_app, base_url="http://127.0.0.1:18180") as ui_client:
             ui_app.state.api_client = ForwardingAsyncClient(api_client)
             common = {"Origin": EXPECTED_ORIGIN}
             bootstrap = ui_client.get("/api/local-sqlite/bootstrap", headers=common)

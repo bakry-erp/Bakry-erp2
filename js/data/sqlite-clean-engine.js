@@ -1,7 +1,7 @@
 /* Bakry ERP clean SQLite foundation — opt-in diagnostic only; live app stays on IndexedDB. */
 (() => {
   'use strict';
-  const DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
+  const DATABASE_NAME = 'bakry_erp2_clean_local_v1.sqlite';
   const runButton = document.getElementById('sqlite-clean-init');
   const status = document.getElementById('sqlite-clean-status');
   const output = document.getElementById('sqlite-clean-output');

@@ -189,13 +189,13 @@ jobs:
               }
               if (-not $apiReady) {
                 try {
-                  $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:18081/health" -TimeoutSec 2
+                  $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:18181/health" -TimeoutSec 2
                   $apiReady = ($r.StatusCode -eq 200)
                 } catch { }
               }
               if (-not $uiReady) {
                 try {
-                  $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:18080/health" -TimeoutSec 2
+                  $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:18180/health" -TimeoutSec 2
                   $uiReady = ($r.StatusCode -eq 200)
                 } catch { }
               }
@@ -203,7 +203,7 @@ jobs:
               Start-Sleep -Milliseconds 300
             }
             if (-not ($apiReady -and $uiReady)) {
-              $log = Join-Path $env:LOCALAPPDATA "BakryERP\logs\bakry-desktop.log"
+              $log = Join-Path $env:LOCALAPPDATA "BakryERP2\logs\bakry-desktop.log"
               $tail = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Out-String } else { "No desktop log was created." }
               throw "BakryERP.exe did not start both local services within 45 seconds.`n$tail"
             }
@@ -485,12 +485,12 @@ jobs:
           retention-days: 1
 
       - name: Publish verified Windows 7 installer to GitHub Release
-        if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.1-R6.8-HF69' }}
-          name: "Bakry ERP 2 V9.5.1 R6.8 HF69"
-          body_path: RELEASE_NOTES_V9.5.1_R6.8_HF69.md
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.1-R6.8-HF70' }}
+          name: "Bakry ERP 2 V9.5.1 R6.8 HF70"
+          body_path: RELEASE_NOTES_V9.5.1_R6.8_HF70.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true

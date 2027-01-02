@@ -21,15 +21,30 @@ on:
       - "_posts/**"
       - "_layouts/**"
       - "_includes/**"
+
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v4
-    - name: Build the site in the jekyll/builder container
-      run: |
-        docker run \
-        -v ${{ github.workspace }}:/srv/jekyll -v ${{ github.workspace }}/_site:/srv/jekyll/_site \
-        jekyll/builder:latest /bin/bash -c "chmod -R 777 /srv/jekyll && jekyll build --future"
+      - name: Download source archive without Git checkout
+        env:
+          SOURCE_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/jekyll-source.tar.gz"
+          curl --location --fail --silent --show-error --retry 3 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \
+            --output "$archive"
+          mkdir -p "$GITHUB_WORKSPACE"
+          tar -xzf "$archive" -C "$GITHUB_WORKSPACE" --strip-components=1
+          test -f "$GITHUB_WORKSPACE/release.json"
+          echo "Jekyll source archive verified for $SOURCE_REF"
+      - name: Build the site in the jekyll/builder container
+        run: |
+          docker run \
+            -v "$GITHUB_WORKSPACE:/srv/jekyll" \
+            -v "$GITHUB_WORKSPACE/_site:/srv/jekyll/_site" \
+            jekyll/builder:latest /bin/bash -c "chmod -R 777 /srv/jekyll && jekyll build --future"

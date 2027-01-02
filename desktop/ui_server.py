@@ -1,4 +1,4 @@
-"""Local static UI host and same-origin reverse proxy to port 18081."""
+"""Local static UI host and same-origin reverse proxy to port 18181."""
 from __future__ import annotations
 from contextlib import asynccontextmanager
 import inspect
@@ -12,8 +12,8 @@ from fastapi.responses import Response, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
-API_BASE = "http://127.0.0.1:18081"
-UI_ALLOWED_ORIGINS = {"http://127.0.0.1:18080", "http://localhost:18080", "http://[::1]:18080"}
+API_BASE = "http://127.0.0.1:18181"
+UI_ALLOWED_ORIGINS = {"http://127.0.0.1:18180", "http://localhost:18180", "http://[::1]:18180"}
 
 
 def create_ui_app(app_root: Path) -> FastAPI:
@@ -35,15 +35,15 @@ def create_ui_app(app_root: Path) -> FastAPI:
 
     @app.api_route("/api/local-sqlite/{path:path}", methods=["GET", "POST"])
     async def proxy_api(path: str, request: Request):
-        # Browser-originated API traffic is same-origin on 18080; API stays loopback-private.
+        # Browser-originated API traffic is same-origin on 18180; API stays loopback-private.
         origin = request.headers.get("origin")
         fetch_site = request.headers.get("sec-fetch-site", "")
         if origin not in (None, *UI_ALLOWED_ORIGINS) or (origin is None and fetch_site not in {"same-origin", "none"}):
             return JSONResponse({"error": "مصدر الطلب غير معتمد."}, status_code=403)
         url = f"{API_BASE}/{path}"
         headers = {k: v for k, v in request.headers.items() if k.lower() not in {"host", "content-length", "connection"}}
-        headers["origin"] = "http://127.0.0.1:18080"
-        headers["host"] = "127.0.0.1:18081"
+        headers["origin"] = "http://127.0.0.1:18180"
+        headers["host"] = "127.0.0.1:18181"
         body = await request.body()
         try:
             # Native dialogs (Save As, folder chooser, scanner acquisition) can

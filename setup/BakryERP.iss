@@ -1,5 +1,5 @@
-#define AppName "Bakry ERP"
-#define AppVersion "9.5.1.69"
+#define AppName "Bakry ERP 2"
+#define AppVersion "9.5.1.70"
 #define AppPublisher "Bakry ERP"
 #define AppExeName "BakryERP.exe"
 #ifndef TargetArch
@@ -32,12 +32,12 @@
 #endif
 
 [Setup]
-AppId={{2D6A89A8-7C01-4CC1-A0B9-B4C0B7CE9485}
+AppId={{A71C53E2-6B3D-4F9D-9C29-7D2B68C40E52}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-DefaultDirName={autopf}\Bakry ERP
-DefaultGroupName=Bakry ERP
+DefaultDirName={autopf}\Bakry ERP 2
+DefaultGroupName=Bakry ERP 2
 DisableProgramGroupPage=yes
 OutputDir=output
 OutputBaseFilename={#SetupBaseName}
@@ -81,8 +81,8 @@ Source: "..\runtime\NDP48-x86-x64-AllOS-ENU.exe"; DestDir: "{tmp}"; Flags: delet
 Source: "..\runtime\MicrosoftEdgeWebView2RuntimeInstaller.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
-Name: "{group}\Bakry ERP"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
-Name: "{autodesktop}\Bakry ERP"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Bakry ERP 2"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
+Name: "{autodesktop}\Bakry ERP 2"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
 Filename: "{tmp}\NDP48-x86-x64-AllOS-ENU.exe"; Parameters: "/q /norestart"; StatusMsg: "Preparing Microsoft .NET Framework 4.8..."; Flags: waituntilterminated runhidden; Check: not IsNet48Installed; AfterInstall: VerifyNet48Installed
@@ -91,7 +91,7 @@ Filename: "{tmp}\MicrosoftEdgeWebView2RuntimeInstaller.exe"; Parameters: "--msed
 #else
 Filename: "{tmp}\MicrosoftEdgeWebView2RuntimeInstaller.exe"; Parameters: "/silent /install"; StatusMsg: "Installing Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated runhidden; Check: not IsWebView2RuntimeInstalled; AfterInstall: VerifyWebView2Installed
 #endif
-Filename: "{app}\{#AppExeName}"; Description: "Launch Bakry ERP"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "Launch Bakry ERP 2"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function IsNet48Installed: Boolean;

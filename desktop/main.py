@@ -43,8 +43,8 @@ from ui_server import create_ui_app
 from window_host import run_native_window
 from native_bridge import DesktopNativeBridge
 
-UI_HOST, UI_PORT = "127.0.0.1", 18080
-API_HOST, API_PORT = "127.0.0.1", 18081
+UI_HOST, UI_PORT = "127.0.0.1", 18180
+API_HOST, API_PORT = "127.0.0.1", 18181
 
 
 def configure_logging() -> None:
@@ -95,7 +95,7 @@ def acquire_single_instance():
     if os.name != "nt": return None
     import ctypes
     kernel32 = ctypes.windll.kernel32
-    mutex = kernel32.CreateMutexW(None, False, "Local\\BakryERPDesktopV956")
+    mutex = kernel32.CreateMutexW(None, False, "Local\\BakryERP2DesktopV1")
     if not mutex: raise RuntimeError("تعذر إنشاء قفل التشغيل المفرد.")
     ERROR_ALREADY_EXISTS = 183
     if kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
@@ -167,7 +167,7 @@ def main() -> int:
                 if not thread.is_alive():
                     failed.append(label)
             detail = "؛ توقف: " + "، ".join(failed) if failed else ""
-            raise RuntimeError("لم يبدأ خادم Bakry ERP المحلي خلال المهلة المحددة." + detail + " راجع سجل التشغيل داخل AppData\\Local\\BakryERP\\logs.")
+            raise RuntimeError("لم يبدأ خادم Bakry ERP المحلي خلال المهلة المحددة." + detail + " راجع سجل التشغيل داخل AppData\\Local\\BakryERP2\\logs.")
         url = f"http://{UI_HOST}:{UI_PORT}/desktop-tabs.html"
         log.info("Bakry ERP Desktop started at %s; data: %s", url, data)
         window_opened = launch_client(url, data, native_api)

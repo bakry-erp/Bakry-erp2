@@ -15,6 +15,8 @@ const runtimeScripts = [
   'js/data/mobile-model-catalog.js',
   'js/core/business-profile.js',
   'js/data/moto-db-core.js',
+  'js/data/moto-db-storage-adapter.js',
+  'js/data/global-data-consistency.js',
   'js/data/moto-db-records.js',
   'js/data/sqlite-domain-schema-catalog.js',
   'js/data/sqlite-business-module-catalog.js',
@@ -32,6 +34,16 @@ test('MotoDB boots the persisted activity profile database rather than a fixed l
   const core = read('js/data/moto-db-core.js');
   assert.match(core, /dbName:\s*window\.BakryBusinessProfile\?\.databaseName\s*\|\|\s*window\.BAKRY_BOOT_DATABASE_NAME/);
   assert.doesNotMatch(core, /dbName:\s*window\.BAKRY_BOOT_DATABASE_NAME\s*\|\|/);
+});
+
+test('SQLite activity adapter accepts ERP2 production files and rejects the original namespace', () => {
+  const adapter = read('js/data/moto-db-storage-adapter.js');
+  assert.ok(adapter.includes('bakry_erp2_activity_[a-z0-9_-]{1,72}'));
+  assert.ok(adapter.includes('bakry_erp2_activity_[a-z0-9_-]{1,72}'));
+  assert.doesNotMatch(adapter, /bakry_erp_clean_local_v1|bakry_erp_activity_/);
+  const consistency = read('js/data/global-data-consistency.js');
+  assert.ok(consistency.includes('bakry_erp2_clean_local_v1|bakry_erp2_activity_'));
+  assert.doesNotMatch(consistency, /MotoDB\\.dbName === ['"]bakry_erp_clean_local_v1/);
 });
 
 test('multi-activity runtime JavaScript files parse successfully', () => {
@@ -65,7 +77,7 @@ test('OPFS remote writes schedule backups for the active business database', () 
   const bridge = read('js/data/sqlite-runtime-bridge.js');
   assert.match(bridge, /const changedDatabaseName = String\(message\.payload\?\.databaseName \|\| operationalDatabaseName/);
   assert.match(bridge, /scheduleAutomatic\?\.\(\{ databaseName: changedDatabaseName/);
-  assert.doesNotMatch(bridge, /scheduleAutomatic\?\.\(\{ databaseName: ['"]bakry_erp_clean_local_v1\.sqlite['"]/);
+  assert.doesNotMatch(bridge, /scheduleAutomatic\?\.\(\{ databaseName: ['"]bakry_erp2_clean_local_v1\.sqlite['"]/);
 });
 
 test('entry point loads activity profile and cashier modules in dependency order', () => {

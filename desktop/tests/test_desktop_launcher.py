@@ -13,8 +13,8 @@ import main as desktop_main
 
 
 def test_launcher_servers_use_formatter_free_uvicorn_logging_config():
-    api_server = desktop_main.create_server(object(), "127.0.0.1", 18081)
-    ui_server = desktop_main.create_server(object(), "127.0.0.1", 18080)
+    api_server = desktop_main.create_server(object(), "127.0.0.1", 18181)
+    ui_server = desktop_main.create_server(object(), "127.0.0.1", 18180)
     for server in (api_server, ui_server):
         config = server.config.log_config
         assert config == desktop_main.SAFE_UVICORN_LOG_CONFIG
@@ -74,11 +74,11 @@ def test_launcher_uses_embedded_webview_and_never_opens_external_browser(monkeyp
     monkeypatch.setitem(sys.modules, "webview", fake)
     monkeypatch.delenv("BAKRY_WEBVIEW_ENGINE", raising=False)
 
-    window_host.run_native_window("http://127.0.0.1:18080/", storage_path=tmp_path)
+    window_host.run_native_window("http://127.0.0.1:18180/", storage_path=tmp_path)
 
     assert calls[0][0] == "create"
     assert calls[0][1][0] == "Bakry ERP"
-    assert calls[0][1][1] == "http://127.0.0.1:18080/"
+    assert calls[0][1][1] == "http://127.0.0.1:18180/"
     assert calls[0][2]["min_size"] == (980, 680)
     assert calls[1][0] == "start"
     assert calls[1][1]["gui"] == "edgechromium"
@@ -102,7 +102,7 @@ def test_launcher_does_not_fallback_to_external_browser_when_engine_is_wrong(mon
 
     monkeypatch.setenv("BAKRY_WEBVIEW_ENGINE", "mshtml")
     with pytest.raises(RuntimeError, match="غير مدعوم"):
-        window_host.run_native_window("http://127.0.0.1:18080/")
+        window_host.run_native_window("http://127.0.0.1:18180/")
 
 
 def test_launcher_attaches_native_bridge_before_webview_start_without_js_api(monkeypatch, tmp_path: Path):
@@ -131,7 +131,7 @@ def test_launcher_attaches_native_bridge_before_webview_start_without_js_api(mon
     monkeypatch.setitem(sys.modules, "webview", fake_webview)
     monkeypatch.delenv("BAKRY_WEBVIEW_ENGINE", raising=False)
     window_host.run_native_window(
-        "http://127.0.0.1:18080/", storage_path=tmp_path, native_api=native
+        "http://127.0.0.1:18180/", storage_path=tmp_path, native_api=native
     )
 
     create_call = next(call for call in calls if call[0] == "create")

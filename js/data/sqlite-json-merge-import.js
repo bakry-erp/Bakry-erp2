@@ -149,7 +149,7 @@ function backfillPriorImport(db, prior, sourceEntries, totalRecords, digest, imp
 
 export async function importJsonBackupBatched(db, payload, validateRecord, options = {}) {
   const report = typeof options.onProgress === 'function' ? options.onProgress : () => {};
-  if (String(payload?.databaseName || '') !== 'bakry_erp_clean_local_v1.sqlite') {
+  if (String(payload?.databaseName || '') !== 'bakry_erp2_clean_local_v1.sqlite') {
     throw new Error('استيراد JSON مسموح داخل قاعدة الأعمال المحلية المعتمدة فقط.');
   }
   if (typeof validateRecord !== 'function') throw new TypeError('مُدقّق سجلات SQLite غير متاح.');

@@ -23,9 +23,9 @@ def test_windows_hosts_the_same_application_root_as_the_repository():
 def test_desktop_ui_and_sqlite_api_are_loopback_only_and_expected_ports():
     main = read("desktop/main.py")
     ui = read("desktop/ui_server.py")
-    assert 'UI_HOST, UI_PORT = "127.0.0.1", 18080' in main
-    assert 'API_HOST, API_PORT = "127.0.0.1", 18081' in main
-    assert 'API_BASE = "http://127.0.0.1:18081"' in ui
+    assert 'UI_HOST, UI_PORT = "127.0.0.1", 18180' in main
+    assert 'API_HOST, API_PORT = "127.0.0.1", 18181' in main
+    assert 'API_BASE = "http://127.0.0.1:18181"' in ui
     assert '@app.api_route("/api/local-sqlite/{path:path}", methods=["GET", "POST"])' in ui
     assert '@app.get("/health")' in ui
 
@@ -52,8 +52,8 @@ def test_pwa_keeps_installed_surface_detection_and_mobile_layout_engine():
 def test_desktop_proxy_rejects_untrusted_origins_and_does_not_expose_api_port():
     ui = read("desktop/ui_server.py")
     assert 'UI_ALLOWED_ORIGINS' in ui
-    assert 'http://localhost:18080' in ui
-    assert 'headers["host"] = "127.0.0.1:18081"' in ui
+    assert 'http://localhost:18180' in ui
+    assert 'headers["host"] = "127.0.0.1:18181"' in ui
     assert "httpx.AsyncClient" in ui
     assert "request_method = client.request" in ui
     assert "supports_timeout" in ui
@@ -61,7 +61,7 @@ def test_desktop_proxy_rejects_untrusted_origins_and_does_not_expose_api_port():
 
 def test_user_data_is_outside_replaceable_program_directory():
     paths = read("desktop/app_paths.py")
-    assert 'base / "BakryERP"' in paths
+    assert 'base / "BakryERP2"' in paths
     for folder in ("backups", "logs", "exports", "imports", "migration-safety"):
         assert f'"{folder}"' in paths
 
@@ -95,7 +95,7 @@ def test_sqlite_proxy_forwards_post_rpc_payload_to_loopback_api(tmp_path):
     response = client.post(
         "/api/local-sqlite/rpc",
         json={"action": "hello"},
-        headers={"Origin": "http://127.0.0.1:18080"},
+        headers={"Origin": "http://127.0.0.1:18180"},
     )
 
     assert response.status_code == 200
@@ -103,9 +103,9 @@ def test_sqlite_proxy_forwards_post_rpc_payload_to_loopback_api(tmp_path):
     assert len(calls) == 1
     method, url, kwargs = calls[0]
     assert method == "POST"
-    assert url == "http://127.0.0.1:18081/rpc"
+    assert url == "http://127.0.0.1:18181/rpc"
     assert json.loads(kwargs["content"].decode("utf-8")) == {"action": "hello"}
-    assert kwargs["headers"]["host"] == "127.0.0.1:18081"
+    assert kwargs["headers"]["host"] == "127.0.0.1:18181"
 
 
 def test_native_exe_has_internal_tabs_and_no_browser_external_launcher():

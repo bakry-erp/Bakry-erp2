@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const isDesktop = window.__BAKRY_LOCAL_DESKTOP__ === true
-    && location.protocol === 'http:' && location.hostname === '127.0.0.1' && location.port === '18080';
+    && location.protocol === 'http:' && location.hostname === '127.0.0.1' && location.port === '18180';
   if (!isDesktop) {
     window.BakryDesktopRuntime = Object.freeze({ isDesktop: false });
     return;
@@ -190,13 +190,13 @@
     },
     async openCleanDatabase() {
       await this.connect();
-      const result = await this.request('open-clean-database', { databaseName: 'bakry_erp_clean_local_v1.sqlite' }, 120000);
+      const result = await this.request('open-clean-database', { databaseName: 'bakry_erp2_clean_local_v1.sqlite' }, 120000);
       if (result?.opened) { databaseOpen = true; databaseName = result.databaseName; }
       return result;
     },
     async inspectCleanDatabase() { return this.request('inspect-clean-database', {}, 45000); },
     async closeCleanDatabase() {
-      const result = await this.request('close-clean-database', { databaseName: databaseName || 'bakry_erp_clean_local_v1.sqlite' }, 45000);
+      const result = await this.request('close-clean-database', { databaseName: databaseName || 'bakry_erp2_clean_local_v1.sqlite' }, 45000);
       databaseOpen = false; databaseName = null; return result;
     },
     async openDatabase(name) {
@@ -229,13 +229,13 @@
       return body;
     },
     async saveBackup({ automatic = false } = {}) {
-      return this.request('desktop-save-backup', { databaseName: databaseName || 'bakry_erp_clean_local_v1.sqlite', automatic }, 180000);
+      return this.request('desktop-save-backup', { databaseName: databaseName || 'bakry_erp2_clean_local_v1.sqlite', automatic }, 180000);
     },
     async clearAuditLogs({ adminConfirmed = false } = {}) {
       return this.request('database-clear-audit-logs', { adminConfirmed }, 60000);
     },
     async close() {
-      try { if (databaseOpen) await this.closeDatabase(databaseName || 'bakry_erp_clean_local_v1.sqlite'); } finally { connected = false; token = null; workerInfo = null; databaseOpen = false; databaseName = null; }
+      try { if (databaseOpen) await this.closeDatabase(databaseName || 'bakry_erp2_clean_local_v1.sqlite'); } finally { connected = false; token = null; workerInfo = null; databaseOpen = false; databaseName = null; }
       return { closed: true, nativeDatabaseReleased: true };
     }
   });

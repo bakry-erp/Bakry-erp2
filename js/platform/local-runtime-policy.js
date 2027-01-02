@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const DESKTOP_LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
-  const isNativeDesktopOrigin = location.protocol === 'http:' && DESKTOP_LOOPBACK_HOSTS.includes(location.hostname) && location.port === '18080';
+  const isNativeDesktopOrigin = location.protocol === 'http:' && DESKTOP_LOOPBACK_HOSTS.includes(location.hostname) && location.port === '18180';
   if (isNativeDesktopOrigin) {
     try { Object.defineProperty(window, '__BAKRY_LOCAL_DESKTOP__', { value: true, configurable: false, enumerable: false }); } catch (_) {}
   }
@@ -45,7 +45,7 @@
         requestUrl = url.href;
         const isSameOrigin = url.origin === window.location.origin;
         const isApiRoute = /^\/api(?:\/|$)/i.test(url.pathname);
-        const isLoopbackHost = DESKTOP_LOOPBACK_HOSTS.includes(url.hostname) && url.port === '18080';
+        const isLoopbackHost = DESKTOP_LOOPBACK_HOSTS.includes(url.hostname) && url.port === '18180';
         const isAuthenticatedLocalDesktop = isSameOrigin && isLoopbackHost && window.__BAKRY_LOCAL_DESKTOP__ === true;
         const isLocalSqliteApi = isAuthenticatedLocalDesktop && /^\/api\/local-sqlite(?:\/|$)/i.test(url.pathname);
         // Bakry AI uses a separate, token-protected loopback proxy. Permit only
