@@ -484,28 +484,33 @@
     const productsById=new Map(data.products.map(row=>[Number(row.id),row]));
     const grouped=new Map();
     for(const item of purchaseItems){
-      const unit=unitsById.get(Number(item.unitId));
+      const unit=item.unitId!=null?unitsById.get(Number(item.unitId)):null;
       const product=productsById.get(Number(item.productId));
-      const unitCost=Number(item.unitCost ?? unit?.cost) || 0;
-      const color=String(unit?.color||item.color||'').trim();
-      const key=[Number(item.productId),color,unitCost.toFixed(2)].join('|');
+      const unitCost=Number(item.unitCost??unit?.cost)||0;
+      const color=String(unit?.color||item.color||"").trim();
+      const key=[Number(item.productId),color,unitCost.toFixed(2)].join("|");
       let line=grouped.get(key);
-      if(!line){line={name:product?.name||product?.productName||product?.brand||'منتج',color,quantity:0,unitCost,lineTotal:0,chassis:[],motors:[]};grouped.set(key,line);}
+      if(!line){
+        line={name:product?.modelName||product?.productName||product?.brand||"منتج",
+          code:product?.code||"",color,quantity:0,unitCost,lineTotal:0,serials:[],imeis:[]};
+        grouped.set(key,line);
+      }
       const quantity=Math.max(1,Number(item.quantity)||1);
       line.quantity+=quantity;
       line.lineTotal+=Number(item.lineTotal)||unitCost*quantity;
-      if(unit?.chassis)line.chassis.push(String(unit.chassis));
-      if(unit?.motor)line.motors.push(String(unit.motor));
+      if(unit?.serialNumber)line.serials.push(String(unit.serialNumber));
+      if(unit?.imei1)line.imeis.push(String(unit.imei1));
+      if(unit?.imei2)line.imeis.push(String(unit.imei2));
     }
-    const rows=[...grouped.values()].map((line,index)=>`<tr>
-      <td class="purchase-center purchase-serial-number">${index+1}</td>
-      <td class="purchase-product-name"><strong>${esc(line.name)}</strong>${line.color?`<small class="purchase-subline">اللون: ${esc(line.color)}</small>`:''}</td>
-      <td class="purchase-center">${line.quantity.toLocaleString('ar-EG')}</td>
-      <td class="purchase-number">${money(line.unitCost)}</td>
-      <td class="purchase-number purchase-line-total">${money(line.lineTotal)}</td>
-      <td class="purchase-serial">${line.chassis.length?line.chassis.map(esc).join('، '):'—'}</td>
-      <td class="purchase-serial">${line.motors.length?line.motors.map(esc).join('، '):'—'}</td>
-    </tr>`).join('');
+    const rows=[...grouped.values()].map((line,index)=>"<tr>"+
+      "<td class=\"purchase-center purchase-serial-number\">"+(index+1)+"</td>"+
+      "<td class=\"purchase-product-name\"><strong>"+esc(line.name)+"</strong><small class=\"purchase-subline\">كود: "+esc(line.code||"—")+"</small>"+
+      (line.color?"<small class=\"purchase-subline\">اللون / الإصدار: "+esc(line.color)+"</small>":"")+"</td>"+
+      "<td class=\"purchase-center\">"+line.quantity.toLocaleString("ar-EG")+"</td>"+
+      "<td class=\"purchase-number\">"+money(line.unitCost)+"</td>"+
+      "<td class=\"purchase-number purchase-line-total\">"+money(line.lineTotal)+"</td>"+
+      "<td class=\"purchase-serial\">"+(line.serials.length?line.serials.map(esc).join("، "):"—")+"</td>"+
+      "<td class=\"purchase-serial\">"+(line.imeis.length?line.imeis.map(esc).join("، "):"—")+"</td></tr>").join("");
     const unitsForInvoice=purchaseItems.map(item=>unitsById.get(Number(item.unitId))).filter(Boolean);
     const branchFallback=branch?.name||unitsForInvoice[0]?.branch||purchase.branch||'';
     const branchName=window.BakryBranchIdentity?.resolveName
@@ -540,7 +545,7 @@
         <div><span>حالة الفاتورة</span><strong>${remaining>0.009?'متبقي مستحق':'مسددة بالكامل'}</strong></div>
       </section>
       <div class="purchase-table-wrap"><table class="purchase-invoice-table">
-        <thead><tr><th class="purchase-serial-number">م.</th><th class="purchase-product-name">الصنف / الموديل</th><th>الكمية</th><th>سعر شراء القطعة</th><th>الإجمالي</th><th>أرقام الشاسيه</th><th>أرقام الموتور</th></tr></thead>
+        <thead><tr><th class="purchase-serial-number">م.</th><th class="purchase-product-name">المنتج / الموديل والكود</th><th>الكمية</th><th>سعر شراء الوحدة</th><th>الإجمالي</th><th>Serial Number</th><th>IMEI 1 / IMEI 2</th></tr></thead>
         <tbody>${rows||'<tr><td colspan="7" class="purchase-center">لا توجد بنود مسجلة لهذه الفاتورة.</td></tr>'}</tbody>
       </table></div>
       <section class="purchase-invoice-bottom">
