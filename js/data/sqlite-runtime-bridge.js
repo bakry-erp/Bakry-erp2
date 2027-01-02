@@ -11,10 +11,11 @@
   }
 
   const VERSION = '9.5.1-r68';
+  const HOTFIX_BUILD_TOKEN = '-hf70';
   const PROTOCOL_VERSION = 13;
-  const LOCK_NAME = 'bakry-erp-sqlite-opfs-owner-v1';
-  const CHANNEL_NAME = 'bakry-erp-sqlite-tabs-v2';
-  const WORKER_URL = new URL('./sqlite-db.dedicated-worker.js?v=' + VERSION + '-hf69', document.currentScript?.src || window.location.href);
+  const LOCK_NAME = 'bakry-erp2-sqlite-opfs-owner-v1';
+  const CHANNEL_NAME = 'bakry-erp2-sqlite-tabs-v2';
+  const WORKER_URL = new URL('./sqlite-db.dedicated-worker.js?v=' + VERSION + HOTFIX_BUILD_TOKEN, document.currentScript?.src || window.location.href);
   const CLIENT_ID = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const OWNER_STALE_AFTER_MS = 30000;
   const OWNER_DISCOVERY_TIMEOUT_MS = 35000;
