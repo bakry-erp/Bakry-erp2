@@ -72,7 +72,7 @@ def test_authenticated_api_exposes_only_hashed_device_identity(monkeypatch, tmp_
     app = create_api_app(ROOT, tmp_path, desktop_token=token)
     headers = {
         "Origin": EXPECTED_ORIGIN,
-        "Host": "127.0.0.1:18081",
+        "Host": "127.0.0.1:18181",
         "X-Bakry-Desktop-Token": token,
     }
     with TestClient(app) as client:
@@ -82,7 +82,7 @@ def test_authenticated_api_exposes_only_hashed_device_identity(monkeypatch, tmp_
         assert body["fingerprint"] == fingerprint
         assert body["hardwareBinding"] is True
         assert body["rawIdentifiersExposed"] is False
-        denied = client.get("/device-identity", headers={"Origin": EXPECTED_ORIGIN, "Host": "127.0.0.1:18081"})
+        denied = client.get("/device-identity", headers={"Origin": EXPECTED_ORIGIN, "Host": "127.0.0.1:18181"})
         assert denied.status_code == 403
 
 def test_windows_device_fingerprint_can_be_read_without_admin():

@@ -44,9 +44,9 @@ test('HF66 print surfaces use white A4 paper across all application themes', () 
 test('HF66 entry point and offline manifest load the isolated print stylesheet', () => {
   const html = read('index.html');
   const manifest = JSON.parse(read('release.json'));
-  assert.ok(html.includes('css/hf65-print-refinement.css?v=9.5.1-r68-hf69'));
+  assert.ok(html.includes('css/hf65-print-refinement.css?v=9.5.1-r68-hf70'));
   assert.ok(manifest.assets.resources.some(row =>
-    row.url === './css/hf65-print-refinement.css?v=9.5.1-r68-hf69' && row.required === true
+    row.url === './css/hf65-print-refinement.css?v=9.5.1-r68-hf70' && row.required === true
   ));
   assert.equal(manifest.assets.resourceCount, manifest.assets.resources.length);
 });
@@ -67,25 +67,25 @@ test('HF66 release, invoice, cache, worker and Windows installer identities are 
   assert.equal(release.displayVersion, 'V9.5.1');
   assert.equal(release.invoiceVersion, 'V9.5.1');
   assert.equal(release.release, 'R6.8');
-  assert.equal(release.hotfixRevision, 69);
+  assert.equal(release.hotfixRevision, 70);
   assert.equal(release.workerBuild, '9.5.1-r68');
   assert.equal(release.sqliteRuntimeCache, 'bakry-sqlite-runtime-3.55.0-r68');
-  assert.equal(release.cacheName, 'bakry-erp-local-v951-r68-hf69');
+  assert.equal(release.cacheName, 'bakry-erp2-local-v951-r68-hf70');
   assert.equal(release.schemaVersion, 9);
   assert.equal(release.workerProtocol, 13);
-  assert.equal(release.assets.resourceSetVersion, '9.5.1-r68-hf69');
+  assert.equal(release.assets.resourceSetVersion, '9.5.1-r68-hf70');
   assert.equal(release.desktopInstallers.windows10_x64.assetName, 'BakryERP-Setup-x64-V9.5.1-R6.8.exe');
   assert.equal(release.desktopInstallers.windows7_x64.assetName, 'BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe');
   assert.equal(release.desktopInstallers.windows7_x86.assetName, 'BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe');
   assert.equal(release.assets.resourceCount, release.assets.resources.length);
   assert.match(app, /RELEASE_VERSION = 'V9\.5\.1'/);
-  assert.match(app, /hotfixRevision: 69/);
+  assert.match(app, /hotfixRevision: 70/);
   assert.match(index, /meta name="bakry-app-version" content="9\.5\.1"/);
   assert.match(sw, /MIGRATION_RELEASE = 'V9\.5\.1'/);
   assert.match(worker, /WORKER_BUILD_VERSION = '9\.5\.1-r68'/);
   assert.match(worker, /CACHE_NAME = 'bakry-sqlite-runtime-3\.55\.0-r68'/);
   assert.match(bridge, /VERSION = '9\.5\.1-r68'/);
-  assert.match(bridge, /-hf69/);
+  assert.match(bridge, /-hf70/);
   assert.match(desktopBridge, /9\.5\.1-r68-native/);
   assert.match(nativeSqlite, /9\.5\.1-r68-native/);
   assert.match(installer, /AppVersion "9\.5\.1\.69"/);
