@@ -1,0 +1,182 @@
+name: Publish Bakry ERP 2 V9.5.1 R6.8
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-v9.5.1-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: bakry-v950-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Verify builds and publish complete release
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TARGET_SHA: ${{ github.sha }}
+      RELEASE_TAG: "V9.5.1-R6.8-HF69"
+      RELEASE_TITLE: "Bakry ERP 2 — V9.5.1 R6.8 (HF69)"
+    steps:
+      - name: Verify release source and wait for exact CI runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          wait_for_success() {
+            local workflow="$1"
+            local run_id=""
+            for attempt in $(seq 1 240); do
+              local row
+              row="$(gh run list --repo "$REPO" --workflow "$workflow" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
+              if [[ -n "$row" ]]; then
+                run_id="$(jq -r '.databaseId' <<<"$row")"
+                local status conclusion
+                status="$(jq -r '.status' <<<"$row")"
+                conclusion="$(jq -r '.conclusion // empty' <<<"$row")"
+                if [[ "$status" == "completed" ]]; then
+                  if [[ "$conclusion" != "success" ]]; then
+                    echo "$workflow failed for $TARGET_SHA ($conclusion)." >&2
+                    gh run view "$run_id" --repo "$REPO" --log-failed || true
+                    exit 1
+                  fi
+                  echo "$workflow passed on $TARGET_SHA (run $run_id)." >&2
+                  echo "$run_id"
+                  return 0
+                fi
+              fi
+              sleep 15
+            done
+            echo "Timed out waiting for $workflow on $TARGET_SHA." >&2
+            exit 1
+          }
+
+          OFFLINE_RUN="$(wait_for_success "Bakry ERP Offline Validation")"
+          WIN10_RUN="$(wait_for_success "Build Bakry ERP Windows EXE")"
+          WIN7_RUN="$(wait_for_success "Build Bakry ERP Windows 7 EXE")"
+
+          echo "OFFLINE_RUN=$OFFLINE_RUN" >> "$GITHUB_ENV"
+          echo "WIN10_RUN=$WIN10_RUN" >> "$GITHUB_ENV"
+          echo "WIN7_RUN=$WIN7_RUN" >> "$GITHUB_ENV"
+
+          mkdir -p "$RUNNER_TEMP/bakry-release/source" "$RUNNER_TEMP/bakry-release/assets"
+          curl -fLsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/tarball/$TARGET_SHA" \
+            -o "$RUNNER_TEMP/bakry-release/source.tar.gz"
+          tar -xzf "$RUNNER_TEMP/bakry-release/source.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/bakry-release/source"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "bakry-release" / "source"
+          manifest = json.loads((root / "release.json").read_text(encoding="utf-8"))
+          release = (root / "js/core/app-release.js").read_text(encoding="utf-8")
+          assert manifest.get("version") == "9.5.1"
+          assert manifest.get("displayVersion") == "V9.5.1"
+          assert manifest.get("invoiceVersion") == "V9.5.1"
+          assert manifest.get("release") == "R6.8"
+          assert manifest.get("hotfixRevision") == 69
+          assert manifest.get("schemaVersion") == 9
+          assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
+          assert "hotfixRevision: 69" in release
+          print("Release identity and source schema verified.")
+          PY
+
+      - name: Download the four verified Windows packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/bakry-release/assets"
+          fetch_artifact() {
+            local run_id="$1" name="$2"
+            local destination="$root/$name"
+            mkdir -p "$destination"
+            gh run download "$run_id" --repo "$REPO" --name "$name" --dir "$destination"
+            shopt -s nullglob
+            local found=( "$destination"/* )
+            if [[ ${#found[@]} -ne 3 ]]; then
+              echo "Artifact $name must contain exactly a Setup.exe, SHA-256 file, and full onedir ZIP." >&2
+              printf '%s\n' "${found[@]}" >&2
+              exit 1
+            fi
+            cp "${found[@]}" "$root/"
+          }
+          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x64-V9.5.1-R6.8"
+          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x86-V9.5.1-R6.8"
+          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x64-V9.5.1-R6.8"
+          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x86-V9.5.1-R6.8"
+
+          cd "$root"
+          expected=(
+            "BakryERP-Setup-x64-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-x86-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe"
+            "BakryERP-Windows-x64-V9.5.1-R6.8.zip"
+            "BakryERP-Windows-x86-V9.5.1-R6.8.zip"
+            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip"
+            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip"
+          )
+          for file in "${expected[@]}"; do
+            test -s "$file" || { echo "Missing release asset: $file" >&2; exit 1; }
+          done
+          for hash_file in *.exe.sha256; do sha256sum -c "$hash_file"; done
+          for package in BakryERP-Windows-*.zip BakryERP-Windows7-*.zip; do unzip -tq "$package"; done
+
+      - name: Build the verified full-project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$RUNNER_TEMP/bakry-release/source"
+          assets="$RUNNER_TEMP/bakry-release/assets"
+          cd "$source_dir"
+          python3 tools/build_frontend_bundle.py
+          git init --object-format=sha256
+          git add --force -A
+          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip"
+          cd "$assets"
+          sha256sum BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip > BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256
+          sha256sum *.exe *.exe.sha256 *.zip > SHA256SUMS.txt
+
+      - name: Prepare Arabic release notes
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/bakry-release/assets/RELEASE_NOTES_AR.md" <<'EOF'
+          # Bakry ERP 2 — V9.5.1 R6.8 HF69
+
+          إصدار ERP متعدد الأنشطة التجارية يعمل محليًا باستخدام SQLite، مع فصل قواعد البيانات بحسب النشاط وطريقة البيع.
+
+          ## الملفات المرفقة
+          - مثبت Windows 10/11 x64 وx86.
+          - مثبت Windows 7 x64 وx86 مع متطلبات التشغيل Offline.
+          - حزم التشغيل الكاملة onedir لكل بنية.
+          - حزمة المشروع الكاملة ومكتبة الواجهة Offline.
+          - ملفات SHA-256 للتحقق من سلامة التنزيلات.
+
+          ## أهم وظائف الإصدار
+          - ملفات نشاط مستقلة للهواتف والإكسسوارات والأدوات المنزلية والملابس والمنتجات العامة، مع ملف اختياري منفصل للدراجات النارية.
+          - مكتبة موديلات للهواتف، مع Serial وIMEI 1 وIMEI 2 لكل جهاز فعلي.
+          - فصل بيع الكاشير عن العقود والأقساط والتحصيل.
+          - قاعدة SQLite مستقلة لكل تركيبة نشاط وطريقة بيع، وتبديل آمن بعد نسخة احتياطية خارجية متحققة.
+          - الحفاظ على التشغيل المحلي Offline ومتطلبات Windows 7 وWindows 10/11.
+          EOF
+
+      - name: Create release and upload all verified assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/bakry-release/assets"
+          gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" --repo "$REPO" --target "$TARGET_SHA" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md"
+          gh release upload "$RELEASE_TAG" "$assets"/* --repo "$REPO" --clobber
+          gh release edit "$RELEASE_TAG" --repo "$REPO" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md"
+          gh release view "$RELEASE_TAG" --repo "$REPO" --json tagName,name,isDraft,isPrerelease,assets,url
+
