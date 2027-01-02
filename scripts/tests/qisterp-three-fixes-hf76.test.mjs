@@ -50,7 +50,7 @@ test('QistERP HF76 purchase and stock IMEI fields allow exactly 15 digits', () =
   assert.match(purchases, /input\.pattern = "\[0-9\]\{15\}"/);
   assert.match(purchases, /return sum % 10 === 0/);
   assert.ok(products.includes(".replace(/[^0-9]/g,'').slice(0,15)"));
-  assert.ok(products.includes("if(!/^\d{15}$/.test(value))return false;"));
+  assert.match(products, /if\(!\/\^\\d\{15\}\$\/\.test\(value\)\)return false/);
 });
 
 test('QistERP HF76 IMEI digit normalization accepts Arabic digits without truncating below 15', () => {
