@@ -50,6 +50,11 @@ test('QistERP visible identity and invoice release version are aligned',()=>{
  const html=read('index.html'),setup=read('setup/BakryERP.iss'),release=read('js/core/app-release.js');
  assert.match(html,/<title>QistERP<\/title>/);
  assert.match(html,/id="qisterp-showroom-subtitle"/);
+ const settings=read('js/modules/settings.js');
+ assert.match(settings,/data-showroom-prefix/);
+ assert.match(settings,/data-showroom-aria-prefix/);
+ assert.match(settings,/QistERP/);
+ assert.doesNotMatch(html,/معرض البكري|حاسبة تقسيط البكري/);
  assert.match(setup,/AppName "QistERP"/);
  assert.match(setup,/AppExeName "QistERP.exe"/);
  assert.match(setup,/AppPublisher "QistERP"/);

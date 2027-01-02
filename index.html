@@ -164,7 +164,7 @@
     <div id="local-license-screen" class="login-wrapper" style="display:none;z-index:12000;" aria-hidden="true">
         <section class="local-license-card" role="dialog" aria-modal="true" aria-labelledby="local-license-title">
             <div style="text-align:center;margin-bottom:18px;"><i class="fa-solid fa-key" style="font-size:42px;color:var(--primary-color,#f97316);"></i></div>
-            <h2 id="local-license-title" style="text-align:center;">تفعيل النسخة الكاملة — معرض البكري</h2>
+            <h2 id="local-license-title" style="text-align:center;" data-showroom-prefix="تفعيل النسخة الكاملة — ">معرض جديد</h2>
             <div class="form-group mt-3"><label for="local-license-device-code">كود الجهاز</label><textarea id="local-license-device-code" readonly dir="ltr" autocomplete="off" spellcheck="false" aria-label="كود الجهاز"></textarea><button type="button" class="btn btn-secondary mt-2" onclick="App.LocalLicense.copyDeviceCode()"><i class="fa-solid fa-copy"></i> نسخ كود الجهاز</button><small id="local-license-device-status" class="muted" role="status"></small></div>
             <form onsubmit="return App.LocalLicense.activateFromForm(event)">
                 <div class="form-group mt-3"><label for="local-license-code">كود التفعيل</label><textarea id="local-license-code" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="أدخل كود التفعيل"></textarea></div>
@@ -296,7 +296,7 @@
                 </div>
                 
                 <div class="header-actions">
-                    <button id="bakry-install-app-btn" class="bakry-install-btn" type="button" aria-label="تثبيت معرض البكري على الكمبيوتر"><i class="fa-solid fa-download" aria-hidden="true"></i><span>تثبيت التطبيق</span></button>
+                    <button id="bakry-install-app-btn" class="bakry-install-btn" type="button" aria-label="تثبيت معرض جديد على الكمبيوتر" data-showroom-aria-prefix="تثبيت " data-showroom-aria-suffix=" على الكمبيوتر"><i class="fa-solid fa-download" aria-hidden="true"></i><span>تثبيت التطبيق</span></button>
                     <!-- Dynamic Role Switcher for Simulation (With Password Popup) -->
                     <div class="role-switcher-container">
                         <label for="role-select"><i class="fa-solid fa-user-gear"></i> محاكي الصلاحيات:</label>
@@ -1292,7 +1292,7 @@
                         <div id="rep-monthly-dues-content" class="bakry-monthly-dues" style="margin-bottom:30px;">
                         <div class="card glass-card">
                             <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                                <h3><i class="fa-solid fa-calendar-check text-cyan"></i> كشف التحصيل الشهري والمستحقات — معرض البكري</h3>
+                                <h3><i class="fa-solid fa-calendar-check text-cyan"></i> كشف التحصيل الشهري والمستحقات — <span data-showroom-label>معرض جديد</span></h3>
                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                                     <button type="button" class="btn btn-secondary btn-sm" onclick="App.Reports.changeMonthlyDuesMonth(-1)">السابق</button>
                                     <input id="rep-monthly-dues-period" type="month" dir="ltr" aria-label="شهر الكشف" onchange="App.Reports.calculateMonthlyDuesReport()">
@@ -1342,7 +1342,7 @@
                 <div id="calculator-page" class="page">
                     <div class="page-title-row">
                         <div>
-                            <h1 id="calc-page-brand-header"><i class="fa-solid fa-calculator text-orange" style="margin-left: 8px;"></i> حاسبة تقسيط البكري</h1>
+                            <h1 id="calc-page-brand-header"><i class="fa-solid fa-calculator text-orange" style="margin-left: 8px;"></i> حاسبة تقسيط <span data-showroom-label>معرض جديد</span></h1>
                             <p class="subtitle">المقدم أولًا — ثم تُحسب النسبة على المتبقي</p>
                         </div>
                     </div>
@@ -1353,7 +1353,7 @@
                                 <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(255, 87, 34, 0.15); color: #ff5722; font-size: 26px; margin-bottom: 12px;">
                                     <i class="fa-solid fa-calculator"></i>
                                 </div>
-                                <h2 id="calc-page-title" style="margin: 0 0 6px; font-size: 24px; font-weight: 800; color: var(--text-primary);">حاسبة تقسيط البكري</h2>
+                                <h2 id="calc-page-title" style="margin: 0 0 6px; font-size: 24px; font-weight: 800; color: var(--text-primary);">حاسبة تقسيط <span data-showroom-label>معرض جديد</span></h2>
                                 <div style="color: var(--text-secondary); font-size: 13.5px;">المقدم أولًا — ثم تُحسب النسبة على المتبقي</div>
                             </div>
 
@@ -2744,7 +2744,7 @@
       <header class="cases-scanner-topbar">
         <div class="cases-scanner-brand">
           <span class="cases-scanner-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 10V6a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v4M5 22H3v-8a4 4 0 0 1 4-4h18a4 4 0 0 1 4 4v8h-2M7 18h18v11H7zM11 22h10M11 25h7"/></svg></span>
-          <div><strong>معرض البكري</strong><span>مركز مسح المستندات والقضايا</span></div>
+          <div><strong data-showroom-label>معرض جديد</strong><span>مركز مسح المستندات والقضايا</span></div>
         </div>
         <div class="cases-scanner-title-wrap"><h2 id="cases-scanner-title">المسح الضوئي للمستندات</h2><p>امسح المحاضر والمرفقات وأضفها إلى القضية قبل الحفظ.</p></div>
         <button type="button" class="cases-scanner-back" onclick="App.Cases.closeScanner()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg> العودة إلى بيانات القضية</button>
@@ -3641,7 +3641,7 @@
                         <i class="fa-solid fa-calculator"></i>
                     </div>
                     <div>
-                        <h3 id="calc-modal-brand-title" style="margin: 0; font-size: 18px; font-weight: 800;">حاسبة تقسيط البكري</h3>
+                        <h3 id="calc-modal-brand-title" style="margin: 0; font-size: 18px; font-weight: 800;">حاسبة تقسيط <span data-showroom-label>معرض جديد</span></h3>
                         <p style="margin: 0; font-size: 12px; color: var(--text-secondary);">المقدم أولًا — ثم تُحسب النسبة على المتبقي</p>
                     </div>
                 </div>
@@ -3875,7 +3875,7 @@
 <div id="bakry-install-help" class="bakry-install-panel hidden" role="dialog" aria-modal="true" aria-labelledby="bakry-install-title" aria-hidden="true">
   <section class="bakry-install-card">
     <button id="bakry-install-close" class="bakry-install-close" type="button" aria-label="إغلاق">×</button>
-    <h2 id="bakry-install-title">تثبيت معرض البكري على الكمبيوتر</h2>
+    <h2 id="bakry-install-title" data-showroom-prefix="تثبيت " data-showroom-suffix=" على الكمبيوتر">معرض جديد</h2>
     <p>يعرض هذا الفحص أسباب عدم ظهور خيار تثبيت التطبيق. افتح البرنامج من Chrome عبر اتصال HTTPS، ثم استخدم قائمة المتصفح واختر «تثبيت الصفحة كتطبيق» عندما تكون المتطلبات متاحة.</p>
     <div class="bakry-install-checks" aria-live="polite">
       <div><span>الاتصال الآمن</span><strong id="bakry-install-secure-status">جارٍ الفحص…</strong></div>

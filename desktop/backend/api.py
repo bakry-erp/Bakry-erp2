@@ -40,7 +40,7 @@ def create_api_app(app_root: Path, data_dir: Path, desktop_token: str | None = N
         except Exception:
             log.exception("Could not cleanly close the native SQLite database")
 
-    app = FastAPI(title="Bakry ERP Local SQLite API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(title="QistERP Local SQLite API", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.engine = engine
     app.state.desktop_token = token
     app.state.native_bridge = native_bridge
@@ -63,7 +63,7 @@ def create_api_app(app_root: Path, data_dir: Path, desktop_token: str | None = N
     async def bootstrap(request: Request):
         if not check_origin(request):
             return JSONResponse({"error": "مصدر طلب غير معتمد."}, status_code=403)
-        return {"token": token, "apiVersion": 1, "service": "Bakry ERP Desktop"}
+        return {"token": token, "apiVersion": 1, "service": "QistERP Desktop"}
 
     @app.post("/rpc")
     async def rpc(request: Request):

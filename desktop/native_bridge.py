@@ -28,7 +28,7 @@ _ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", "
 _ALLOWED_DOWNLOAD_HOSTS = {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 
 
-def _safe_basename(value: Any, fallback: str = "BakryERP-export") -> str:
+def _safe_basename(value: Any, fallback: str = "QistERP-export") -> str:
     name = Path(str(value or fallback)).name
     name = re.sub(r"[<>:\"/\\|?*\x00-\x1f]", "_", name).strip(" .")
     return (name or fallback)[:180]
@@ -69,7 +69,7 @@ class DesktopNativeBridge:
             "platform": platform.platform(),
             "python": platform.python_version(),
             "transport": "authenticated-loopback-fastapi",
-            "service": "Bakry ERP Windows Native Bridge",
+            "service": "QistERP Windows Native Bridge",
         }
 
     def invoke_native(self, method: str, args: list | tuple | None = None) -> Any:
@@ -99,7 +99,7 @@ class DesktopNativeBridge:
         if not isinstance(args, (list, tuple)) or len(args) > 4:
             raise ValueError("معاملات طلب خدمة Windows غير صالحة.")
         if name != "get_native_status" and self.window is None:
-            raise RuntimeError("خدمة Windows لم تكتمل تهيئتها؛ أعد تشغيل Bakry ERP.")
+            raise RuntimeError("خدمة Windows لم تكتمل تهيئتها؛ أعد تشغيل QistERP.")
         handler = getattr(self, name, None)
         if not callable(handler):
             raise RuntimeError("وظيفة Windows المطلوبة غير موجودة في هذه النسخة.")
