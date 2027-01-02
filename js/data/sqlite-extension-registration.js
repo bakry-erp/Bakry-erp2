@@ -9,8 +9,15 @@
   const contracts = window.BakrySQLiteRepositoryContracts;
   const registry = window.BakrySQLiteModuleRegistry;
   const bindings = window.BakrySQLitePageBindings;
-  if (!schema || !contracts || !registry || !bindings) {
-    throw new Error('SQLite Extension SDK يحتاج Schema Catalog وContracts وModule Registry وPage Bindings.');
+  const missingDependencies = [
+    ['Schema Catalog', schema],
+    ['Repository Contracts', contracts],
+    ['Module Registry', registry],
+    ['Page Bindings', bindings]
+  ].filter(([, dependency]) => !dependency).map(([name]) => name);
+
+  if (missingDependencies.length) {
+    throw new Error(`تعذر تهيئة SQLite Extension SDK؛ المكونات غير المحملة: ${missingDependencies.join('، ')}.`);
   }
 
   const featureMap = new Map();
