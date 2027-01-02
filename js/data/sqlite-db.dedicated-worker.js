@@ -25,7 +25,7 @@ import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.6.0-r
 const WORKER_BUILD_VERSION = '9.6.0-r70';
 const HOTFIX_BUILD_TOKEN = '-hf71';
 const RUNTIME_VERSION = '3.55.0';
-const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r68-hf71';
+const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r70-hf71';
 const LOCAL_PACKAGE_BASE = new URL('../../vendor/sqlite-wasm/3.55.0/', self.location.href);
 const ASSETS = Object.freeze({
   module: { file: 'sqlite3.mjs', localUrl: new URL('sqlite3.mjs', LOCAL_PACKAGE_BASE).href, size: 445629, gitBlobSha1: 'fd6861972da129f71e107e8bc6fcd511c6c5de93', mime: 'text/javascript' },

@@ -1,20 +1,21 @@
 {
   "product": "Bakry ERP 2",
-  "version": "9.5.1",
+  "version": "9.6.0",
   "resourceCount": 365,
-  "displayVersion": "V9.5.1",
-  "release": "R6.8",
-  "workerBuild": "9.5.1-r68",
+  "displayVersion": "V9.6.0",
+  "release": "R7.0",
+  "workerBuild": "9.6.0-r70",
   "workerProtocol": 13,
   "sqliteRuntime": "3.55.0",
-  "sqliteRuntimeCache": "bakry-erp2-sqlite-runtime-3.55.0-r68-hf70",
-  "cacheName": "bakry-erp2-local-v951-r68-hf70",
+  "sqliteRuntimeCache": "bakry-erp2-sqlite-runtime-3.55.0-r70-hf71",
+  "cacheName": "bakry-erp2-local-v960-r70-hf71",
   "publishedAt": "2027-01-02T00:00:00+02:00",
   "updatePolicy": "manual-explicit-check-download-approval",
   "schemaVersion": 9,
   "databaseName": "bakry_erp2_activity_general_cashier.sqlite",
-  "invoiceVersion": "V9.5.1",
+  "invoiceVersion": "V9.6.0",
   "notes": [
+    "HF71: تخصيص البرنامج حصريًا لتجارة الهواتف المحمولة والإكسسوارات والأجهزة الكهربائية والمنزلية والسماعات؛ إزالة واجهات المركبات والمرور ورقم الصادر والكاشير من التشغيل، وتثبيت هوية المعرض دون اختيار نشاط أو طريقة بيع، وإضافة مكتبة منتجات محلية وبطاقات مواصفات قابلة للتحرير اليدوي. تحديث فواتير البيع النقدي والتقسيط وإيصالات الأقساط وتقارير Excel/Word/PDF والطباعة لتعرض بيانات المنتجات وSerial/IMEI والمواصفات. الحفاظ على قاعدة SQLite الحالية وسجل المعاملات التاريخي والتشغيل دون اتصال والتحديث اليدوي.",
     "HF70: عزل برنامج Bakry ERP 2 عن برنامج البكري الأصلي بهوية مستقلة لملفات SQLite التشغيلية والتراخيص، ومجلد بيانات Windows، ومنافذ خدمات التشغيل، وقفل النسخة الواحدة، ومثبت Windows ومعرفه. توحيد بادئة قواعد النشاط والتحقق منها في محرك SQLite الأصلي والمتصفح، ورفض أسماء قواعد البكري الأصلية داخل البرنامج الجديد دون إنشائها أو تعديلها. فصل Service Worker وCacheStorage وSQLite runtime cache وتحديث بصمات الموارد، مع الحفاظ على قواعد البيانات الحالية وعدم ترحيلها أو حذفها. ويظل Bakry AI مساعد محلي قائم على قواعد قراءة SQLite فقط، مع إزالة النموذج والمحرك وخدمات الاستدلال من التطبيق وحزم Windows.",
     "HF69: إصلاح تسجيل صفحات SQLite بما يتوافق مع النشاط التجاري المختار، واستبعاد صفحة المرور من الأنشطة التي لا تستخدم الدراجات النارية، والتحقق من وحدات كل صفحة قبل التسجيل، وتحسين تشخيص اعتماديات Extension SDK. إضافة اختبارات إقلاع فعلية للأنشطة المتعددة وفحص الرسم البياني وربط الصفحات. إصلاح بوابة النشر والتحقق من عدّاد الموارد الجذري والداخلي. تحديث هوية التطبيق والفاتورة إلى V9.5.1 والكاش والمثبتات إلى HF69، مع استمرار Bakry AI كمساعد محلي قائم على قواعد قراءة SQLite فقط وإزالة النموذج والمحرك من التطبيق والحزم، دون المساس ببيانات SQLite أو مخططها.",
     "HF68: تأسيس Bakry ERP 2 كنظام ERP متعدد الأنشطة: اختيار أنشطة متعددة، فصل الكاشير النقدي عن إدارة العقود والتقسيط، قاعدة SQLite مستقلة لكل تركيبة، وسجل هوية يمنع خلط بيانات الأنشطة. دعم كتالوج موديلات الهواتف ومواصفاتها وربط كل جهاز فعلي برقم Serial وIMEI 1 وIMEI 2، مع إدخال يدوي، ومخزون كمي للإكسسوارات والملابس والأدوات المنزلية. تغيير النشاط لا يبدأ إلا بعد حفظ نسخة SQLite خارجية والتحقق من الحجم وSHA-256، مع الاحتفاظ بالقاعدة السابقة منفصلة. قاعدة البداية عامة ونظيفة، والدراجة النارية ملف نشاط اختياري منفصل. Bakry AI يظل مساعد محلي قائم على قواعد قراءة SQLite فقط، مع إزالة النموذج والمحرك وخدماتهما من التطبيق وحزم Windows. تحديث كل هويات الإصدار والفاتورة والكاش والمثبتات إلى V9.5.0 R6.8 HF68.",
@@ -1943,14 +1944,18 @@
   "desktopDownloadUrl": "https://github.com/bakry-erp/Bakry-erp2/releases/latest",
   "desktopInstallers": {
     "windows10_x64": {
-      "assetName": "BakryERP-Setup-x64-V9.5.1-R6.8.exe"
+      "assetName": "BakryERP-Setup-x64-V9.6.0-R7.0.exe"
+    },
+    "windows10_x86": {
+      "assetName": "BakryERP-Setup-x86-V9.6.0-R7.0.exe"
     },
     "windows7_x64": {
-      "assetName": "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe"
+      "assetName": "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe"
     },
     "windows7_x86": {
-      "assetName": "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe"
+      "assetName": "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe"
     }
   },
-  "hotfixRevision": 70
+  "hotfixRevision": 71,
+  "hotfix": "HF71"
 }
