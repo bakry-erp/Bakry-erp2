@@ -127,7 +127,7 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.match(sqliteWorker, /WORKER_BUILD_VERSION = '9\.5\.0-r68'/);
   assert.match(sqliteWorker, /CACHE_NAME = 'bakry-sqlite-runtime-3\.55\.0-r68'/);
   assert.match(sqliteBridge, /VERSION = '9\.5\.0-r68'/);
-  assert.match(sqliteBridge, /-hf68/);
+  assert.match(sqliteBridge, /-hf69/);
   assert.match(desktopSqlite, /9\.5\.0-r68-native/);
   assert.match(bundleBuilder, /release_identity\.get\("workerBuild"\)/);
   assert.match(bundleBuilder, /hotfix_token not in bundled_bridge/);
