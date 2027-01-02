@@ -1,10 +1,10 @@
-name: Publish Bakry ERP 2 V9.5.1 R6.8
+name: Publish Bakry ERP 2 V9.6.0 R7.0
 
 on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/publish-v9.5.1-release.yml"
+      - ".github/workflows/publish-v9.6.0-release.yml"
   workflow_dispatch:
 
 permissions:
@@ -12,11 +12,12 @@ permissions:
   actions: read
 
 concurrency:
-  group: bakry-v951-release
+  group: bakry-v960-release
   cancel-in-progress: true
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     name: Verify builds and publish complete release
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -24,8 +25,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       TARGET_SHA: ${{ github.sha }}
-      RELEASE_TAG: "V9.5.1-R6.8-HF70"
-      RELEASE_TITLE: "Bakry ERP 2 — V9.5.1 R6.8 (HF70)"
+      RELEASE_TAG: "V9.6.0-R7.0-HF71"
+      RELEASE_TITLE: "Bakry ERP 2 — V9.6.0 R7.0 (HF71)"
     steps:
       - name: Verify release source and wait for exact CI runs
         shell: bash
@@ -93,7 +94,7 @@ jobs:
             fi
             BUILD_SHA="$WIN10_SHA"
             COMPARE_JSON="$(gh api "repos/$REPO/compare/$BUILD_SHA...$TARGET_SHA")"
-            NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep -vFx '.github/workflows/publish-v9.5.1-release.yml' || true)"
+NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep -vFx '.github/workflows/publish-v9.6.0-release.yml' | grep -vFx '.github/workflows/publish-v9.5.1-release.yml' || true)"
             if [[ -n "$NON_RELEASE_FILES" ]]; then
               echo "Application/build inputs changed after the verified Windows build; refusing to reuse older binaries." >&2
               printf '%s\n' "$NON_RELEASE_FILES" >&2
@@ -123,14 +124,17 @@ jobs:
           root = Path(os.environ["RUNNER_TEMP"]) / "bakry-release" / "source"
           manifest = json.loads((root / "release.json").read_text(encoding="utf-8"))
           release = (root / "js/core/app-release.js").read_text(encoding="utf-8")
-          assert manifest.get("version") == "9.5.1"
-          assert manifest.get("displayVersion") == "V9.5.1"
-          assert manifest.get("invoiceVersion") == "V9.5.1"
-          assert manifest.get("release") == "R6.8"
-          assert manifest.get("hotfixRevision") == 70
+          assert manifest.get("version") == "9.6.0"
+          assert manifest.get("displayVersion") == "V9.6.0"
+          assert manifest.get("invoiceVersion") == "V9.6.0"
+          assert manifest.get("release") == "R7.0"
+          assert manifest.get("hotfixRevision") == 71
+          assert manifest.get("workerBuild") == "9.6.0-r71"
+          assert manifest.get("cacheName") == "bakry-erp2-local-v960-r71-hf71"
+          assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r71-hf71"
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
-          assert "hotfixRevision: 70" in release
+          assert "hotfixRevision: 71" in release
           print("Release identity and source schema verified.")
           PY
 
@@ -152,21 +156,21 @@ jobs:
             fi
             cp "${found[@]}" "$root/"
           }
-          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x64-V9.5.1-R6.8"
-          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x86-V9.5.1-R6.8"
-          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x64-V9.5.1-R6.8"
-          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x86-V9.5.1-R6.8"
+          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x64-V9.6.0-R7.0"
+          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x86-V9.6.0-R7.0"
+          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x64-V9.6.0-R7.0"
+          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x86-V9.6.0-R7.0"
 
           cd "$root"
           expected=(
-            "BakryERP-Setup-x64-V9.5.1-R6.8.exe"
-            "BakryERP-Setup-x86-V9.5.1-R6.8.exe"
-            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe"
-            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe"
-            "BakryERP-Windows-x64-V9.5.1-R6.8.zip"
-            "BakryERP-Windows-x86-V9.5.1-R6.8.zip"
-            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip"
-            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip"
+            "BakryERP-Setup-x64-V9.6.0-R7.0.exe"
+            "BakryERP-Setup-x86-V9.6.0-R7.0.exe"
+            "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe"
+            "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe"
+            "BakryERP-Windows-x64-V9.6.0-R7.0.zip"
+            "BakryERP-Windows-x86-V9.6.0-R7.0.zip"
+            "BakryERP-Windows7-x64-V9.6.0-R7.0.zip"
+            "BakryERP-Windows7-x86-V9.6.0-R7.0.zip"
           )
           for file in "${expected[@]}"; do
             test -s "$file" || { echo "Missing release asset: $file" >&2; exit 1; }
@@ -184,18 +188,18 @@ jobs:
           python3 tools/build_frontend_bundle.py
           git init --object-format=sha256
           git add --force -A
-          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip"
+          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip"
           cd "$assets"
-          sha256sum BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip > BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip.sha256
+          sha256sum BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip > BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip.sha256
           sha256sum *.exe *.zip *.sha256 > SHA256SUMS.txt
 
       - name: Prepare Arabic release notes
         shell: bash
         run: |
           cat > "$RUNNER_TEMP/bakry-release/assets/RELEASE_NOTES_AR.md" <<'EOF'
-          # Bakry ERP 2 — V9.5.1 R6.8 HF70
+          # Bakry ERP 2 — V9.6.0 R7.0 HF71
 
-          إصدار ERP متعدد الأنشطة التجارية يعمل محليًا باستخدام SQLite، مع فصل قواعد البيانات بحسب النشاط وطريقة البيع.
+          إصدار محلي متخصص في تجارة الهواتف المحمولة والإكسسوارات والأجهزة الكهربائية والمنزلية والسماعات، مع SQLite مستقلة عن برنامج البكري الأصلي ومن دون اختيار نشاط أو طريقة بيع.
 
           ## الملفات المرفقة
           - مثبت Windows 10/11 x64 وx86.
@@ -205,10 +209,10 @@ jobs:
           - ملفات SHA-256 للتحقق من سلامة التنزيلات.
 
           ## أهم وظائف الإصدار
-          - ملفات نشاط مستقلة للهواتف والإكسسوارات والأدوات المنزلية والملابس والمنتجات العامة، مع ملف اختياري منفصل للدراجات النارية.
-          - مكتبة موديلات للهواتف، مع Serial وIMEI 1 وIMEI 2 لكل جهاز فعلي.
-          - فصل بيع الكاشير عن العقود والأقساط والتحصيل.
-          - قاعدة SQLite مستقلة لكل تركيبة نشاط وطريقة بيع، وتبديل آمن بعد نسخة احتياطية خارجية متحققة.
+          - هوية واحدة للمعرض، وأقسام منتجات ثابتة للهواتف والإكسسوارات والأجهزة المنزلية والكهربائية والسماعات.
+          - مكتبة منتجات ومواصفات قابلة للتعديل اليدوي؛ هواتف Serial/IMEI لكل جهاز فعلي وبقية الأصناف بأرصدة كمية.
+          - إدارة بيع نقدي وعقود تقسيط داخل تدفق المبيعات نفسه، مع ربط مباشر بالمنتجات والمخزون.
+          - قاعدة SQLite محلية مستقلة تمامًا عن قاعدة برنامج Bakry ERP الأصلي، مع الحفاظ على سجل المبيعات والتحصيلات والعقود التاريخية.
           - الحفاظ على التشغيل المحلي Offline ومتطلبات Windows 7 وWindows 10/11.
           EOF
 
@@ -240,24 +244,24 @@ jobs:
           fi
           ASSETS="$(jq -r '.assets[].name' <<<"$RELEASE_JSON")"
           REQUIRED_ASSETS=(
-            "BakryERP-Setup-x64-V9.5.1-R6.8.exe"
-            "BakryERP-Setup-x64-V9.5.1-R6.8.exe.sha256"
-            "BakryERP-Windows-x64-V9.5.1-R6.8.zip"
-            "BakryERP-Windows-x64-V9.5.1-R6.8.zip.sha256"
-            "BakryERP-Setup-x86-V9.5.1-R6.8.exe"
-            "BakryERP-Setup-x86-V9.5.1-R6.8.exe.sha256"
-            "BakryERP-Windows-x86-V9.5.1-R6.8.zip"
-            "BakryERP-Windows-x86-V9.5.1-R6.8.zip.sha256"
-            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe"
-            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe.sha256"
-            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip"
-            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip.sha256"
-            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe"
-            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe.sha256"
-            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip"
-            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip.sha256"
-            "BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip"
-            "BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip.sha256"
+            "BakryERP-Setup-x64-V9.6.0-R7.0.exe"
+            "BakryERP-Setup-x64-V9.6.0-R7.0.exe.sha256"
+            "BakryERP-Windows-x64-V9.6.0-R7.0.zip"
+            "BakryERP-Windows-x64-V9.6.0-R7.0.zip.sha256"
+            "BakryERP-Setup-x86-V9.6.0-R7.0.exe"
+            "BakryERP-Setup-x86-V9.6.0-R7.0.exe.sha256"
+            "BakryERP-Windows-x86-V9.6.0-R7.0.zip"
+            "BakryERP-Windows-x86-V9.6.0-R7.0.zip.sha256"
+            "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe"
+            "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe.sha256"
+            "BakryERP-Windows7-x64-V9.6.0-R7.0.zip"
+            "BakryERP-Windows7-x64-V9.6.0-R7.0.zip.sha256"
+            "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe"
+            "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe.sha256"
+            "BakryERP-Windows7-x86-V9.6.0-R7.0.zip"
+            "BakryERP-Windows7-x86-V9.6.0-R7.0.zip.sha256"
+            "BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip"
+            "BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip.sha256"
             "SHA256SUMS.txt"
             "RELEASE_NOTES_AR.md"
           )
@@ -272,4 +276,4 @@ jobs:
             echo "Expected exactly 20 release assets; found $ASSET_COUNT." >&2
             exit 1
           fi
-          echo "Verified all 20 published V9.5.1 R6.8 HF70 release assets."
+          echo "Verified all 20 published V9.6.0 R7.0 HF71 release assets."

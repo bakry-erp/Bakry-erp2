@@ -220,25 +220,25 @@ test('customer profile includes both legacy invoice guarantor fields and linked 
   assert.match(source, /الضامن .*المهنة/);
 });
 
-test('Bakry AI can query cases, outgoing register, payment promises and admin-only audit logs', () => {
+test('Bakry AI queries cases, payment promises and admin-only audit logs without retired outgoing data', () => {
   const source = read('js/modules/bakry-ai.js');
-  for (const store of ['cases_records','outgoing_records','collection_notes','audit_logs']) {
+  for (const store of ['cases_records','collection_notes','audit_logs']) {
     assert.ok(source.includes("readLocalStore('" + store + "')"), 'missing local store: ' + store);
   }
   assert.match(source, /const asksCases/);
-  assert.match(source, /const asksOutgoing/);
+  assert.doesNotMatch(source, /readLocalStore\('outgoing_records'\)|const asksOutgoing/);
   assert.match(source, /const asksPromises/);
   assert.match(source, /const asksAudit/);
   assert.match(source, /if\(!admin\)[\s\S]{0,100}سجل العمليات متاح للمدير فقط/);
 });
 
-test('AI routes case, outgoing, payment-promise and audit questions through local context intent', () => {
+test('AI routes case, payment-promise and audit questions without outgoing navigation', () => {
   const source = read('js/modules/bakry-ai.js');
-  for (const phrase of ['قضية', 'قضايا', 'رقم صادر', 'وعد سداد', 'سجل العمليات']) {
+  for (const phrase of ['قضية', 'قضايا', 'وعد سداد', 'سجل العمليات']) {
     assert.ok(source.includes(phrase), 'missing local context intent phrase: ' + phrase);
   }
   assert.match(source, /const asksCases/);
-  assert.match(source, /const asksOutgoing/);
+  assert.doesNotMatch(source, /const asksOutgoing|route:'outgoing-register'/);
   assert.match(source, /const asksPromises/);
   assert.match(source, /const asksAudit/);
 });

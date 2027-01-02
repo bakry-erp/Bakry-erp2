@@ -308,7 +308,7 @@ App.Reports = {
                     });
 
                     if (profitabilityHtml === '') {
-                        profitabilityHtml = `<tr><td colspan="6" class="text-center text-muted">لا يوجد مبيعات دراجات نارية مسجلة خلال الفترة المحددة.</td></tr>`;
+                        profitabilityHtml = `<tr><td colspan="6" class="text-center text-muted">لا توجد مبيعات مسجلة خلال الفترة المحددة.</td></tr>`;
                     }
                     document.getElementById('rep-profitability-table-body').innerHTML = profitabilityHtml;
                     document.getElementById('rep-profit-month-total').textContent = periodTotalProfit.toLocaleString('ar-EG') + " ج.م";
@@ -380,19 +380,19 @@ App.Reports = {
                     const ageHtml = `
                         <tr>
                             <td><strong>بضاعة حديثة (أقل من 90 يوم)</strong></td>
-                            <td class="font-bold text-emerald">${age0to90Count} دراجات</td>
+                            <td class="font-bold text-emerald">${age0to90Count} منتج</td>
                             <td>${age0to90Cost.toLocaleString('ar-EG')} ج.م</td>
                             <td class="text-cyan font-bold">${Math.round((age0to90Count / totalAvailableCount) * 100)}%</td>
                         </tr>
                         <tr>
                             <td><strong>بضاعة راكدة نسبياً (91 - 180 يوم)</strong></td>
-                            <td class="font-bold text-orange">${age91to180Count} دراجات</td>
+                            <td class="font-bold text-orange">${age91to180Count} منتج</td>
                             <td class="text-orange font-bold">${age91to180Cost.toLocaleString('ar-EG')} ج.م</td>
                             <td class="text-orange font-bold">${Math.round((age91to180Count / totalAvailableCount) * 100)}%</td>
                         </tr>
                         <tr>
                             <td><strong>بضاعة راكدة جداً (أكثر من 180 يوم)</strong></td>
-                            <td class="font-bold text-crimson">${age180PlusCount} دراجات</td>
+                            <td class="font-bold text-crimson">${age180PlusCount} منتج</td>
                             <td class="text-crimson font-bold">${age180PlusCost.toLocaleString('ar-EG')} ج.م</td>
                             <td class="text-crimson font-bold">${Math.round((age180PlusCount / totalAvailableCount) * 100)}%</td>
                         </tr>
@@ -1003,8 +1003,9 @@ App.Reports = {
                     'رقم هاتف العميل': cust ? cust.phone : '-',
                     'نوع البيع': s.type === 'cash' ? 'كاش' : 'تقسيط',
                     'الماركة والنوع': prod ? prod.brand : '-',
-                    'رقم الشاسيه': unit ? unit.chassis : '-',
-                    'رقم الموتور': unit ? unit.motor : '-',
+                    'Serial Number': unit?.serialNumber || '-',
+                    'IMEI 1': unit?.imei1 || '-',
+                    'IMEI 2': unit?.imei2 || '-',
                     'سعر الفاتورة الفعلي': s.salePrice,
                     'المقدم المدفوع': s.type === 'installment' ? s.downpayment : 0,
                     'عدد أشهر القسط': s.type === 'installment' ? s.months : 0,
@@ -1028,8 +1029,9 @@ App.Reports = {
                 data.push({
                     'كود الموديل': prod ? prod.code : '-',
                     'الماركة والنوع': prod ? prod.brand : '-',
-                    'رقم الشاسيه': u.chassis,
-                    'رقم الموتور': u.motor,
+                    'Serial Number': u.serialNumber || '',
+                    'IMEI 1': u.imei1 || '',
+                    'IMEI 2': u.imei2 || '',
                     'اللون الخارجي': u.color,
                     'الفرع المستودع': u.branch || '-',
                     'تكلفة الشراء': u.cost,
@@ -1057,7 +1059,7 @@ App.Reports = {
                     'اسم العميل المشتري': cust ? cust.name : '-',
                     'رقم هاتف العميل': cust ? cust.phone : '-',
                     'الفرع': sale ? sale.branch : '-',
-                    'شاسيه الدراجة': unit ? unit.chassis : '-',
+                    'Serial / IMEI': unit ? [unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ') : '-',
                     'رقم القسط': inst.installmentNumber,
                     'قيمة القسط': inst.amount,
                     'تاريخ استحقاق القسط': inst.dueDate,

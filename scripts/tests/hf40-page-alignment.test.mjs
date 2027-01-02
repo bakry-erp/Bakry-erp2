@@ -15,7 +15,6 @@ test('HF40 restores consistent RTL alignment across all pages using the HF31 bas
   assert.match(html, /<html[^>]+lang="ar"[^>]+dir="rtl"/);
   for (const pageId of [
     'inventory-audit-page',
-    'outgoing-register-page',
     'cases-page',
     'six-month-audit-page',
     'fully-paid-customers-page',
@@ -33,8 +32,8 @@ test('HF40 restores consistent RTL alignment across all pages using the HF31 bas
   assert.match(css, /input\[type="tel"\]/);
   assert.match(css, /input\[id\*="phone" i\]/);
   assert.match(css, /input\[id\*="date" i\]/);
-  assert.match(css, /input\[id\*="chassis" i\]/);
-  assert.match(css, /input\[id\*="motor" i\]/);
+  assert.match(css, /input\[id\*="serial" i\]/);
+  assert.match(css, /input\[id\*="imei" i\]/);
   assert.match(css, /input\[id\*="code" i\]/);
   assert.match(css, /td\[data-field\*="phone" i\]/);
   assert.match(css, /td\[data-field\*="invoice" i\]/);

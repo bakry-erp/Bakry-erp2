@@ -168,80 +168,149 @@
     return {customers,sales,installments,products,units,suppliers,branches,activeBranches,purchases,purchaseItems,dues,transactions,notes};
   }
 
+  function purchaseProduct(line) {
+    const productId = Number(line?.querySelector(".hf9-line-product")?.value || 0);
+    return (window.__hf9Products || []).find(row => Number(row.id) === productId) || null;
+  }
+  function purchaseCategory(product) {
+    return String(product?.businessCategory || product?.category || "accessories").trim().toLowerCase();
+  }
   function renderPurchaseLine() {
-    const products=window.__hf9Products||[];
-    return `<div class="hf9-purchase-line"><div class="hf9-purchase-line-fields">
-      <label>المنتج<select class="hf9-line-product" onchange="App.HF9Features.onPurchaseProductChange(this)"><option value="">اختر المنتج</option>${products.map(p=>`<option value="${Number(p.id)}">${esc(p.name||p.productName||p.brand||`منتج ${p.id}`)}</option>`).join('')}</select></label>
-      <label>الكمية<input class="hf9-line-qty" type="number" min="1" max="500" step="1" value="1" inputmode="numeric" oninput="App.HF9Features.syncPurchaseSerialRows(this)"></label>
-      <label>سعر شراء القطعة<input class="hf9-line-cost" type="number" min="0" step="0.01" placeholder="0.00"></label>
-      <label>النوع<select class="hf9-line-type" required><option value="">اختر النوع</option><option value="موتوسيكل">موتوسيكل</option><option value="اسكوتر">اسكوتر</option><option value="اسكوتر كهرباء">اسكوتر كهرباء</option><option value="تروكسيل">تروكسيل</option><option value="فيسبا">فيسبا</option><option value="توك توك">توك توك</option><option value="سيارة">سيارة</option></select></label>
-      <label>اللون<input class="hf9-line-color" type="text" placeholder="اللون"></label>
-      <section class="hf9-line-serials" aria-label="أرقام الشاسيه والموتور">
-        <div class="hf9-line-serials-heading"><strong>أرقام الشاسيه والموتور</strong><small>عدد الصفوف يساوي الكمية المحددة، وكل صف يخص قطعة واحدة.</small></div>
-        <div class="hf9-line-serial-rows" aria-live="polite"></div>
-      </section>
-    </div><div class="hf9-line-summary" hidden><div class="hf9-line-summary-text"></div><div class="hf9-line-summary-actions"><button class="btn btn-secondary btn-xs" type="button" onclick="App.HF9Features.editPurchaseLine(this)">تعديل</button><button class="btn btn-danger btn-xs" type="button" onclick="App.HF9Features.removePurchaseLine(this)" title="حذف البند"><i class="fa-solid fa-trash"></i></button></div></div></div>`;
+    const products = window.__hf9Products || [];
+    return "<div class=\"hf9-purchase-line\"><div class=\"hf9-purchase-line-fields\">" +
+      "<label>المنتج<select class=\"hf9-line-product\" onchange=\"App.HF9Features.onPurchaseProductChange(this)\"><option value=\"\">اختر المنتج</option>" +
+      products.map(p => "<option value=\"" + Number(p.id) + "\">" + esc((p.manufacturer ? p.manufacturer + " — " : "") + (p.modelName || p.productName || p.brand || ("منتج " + p.id))) + " · " + esc(p.code || "") + "</option>").join("") +
+      "</select></label>" +
+      "<label>الكمية<input class=\"hf9-line-qty\" type=\"number\" min=\"1\" max=\"500\" step=\"1\" value=\"1\" inputmode=\"numeric\" oninput=\"App.HF9Features.syncPurchaseSerialRows(this)\"></label>" +
+      "<label>سعر شراء الوحدة<input class=\"hf9-line-cost\" type=\"number\" min=\"0\" step=\"0.01\" placeholder=\"0.00\"></label>" +
+      "<label>اللون / الإصدار<input class=\"hf9-line-color\" type=\"text\" placeholder=\"اختياري\"></label>" +
+      "<section class=\"hf9-line-serials\" aria-label=\"أرقام Serial وIMEI\" hidden><div class=\"hf9-line-serials-heading\"><strong>Serial Number وIMEI</strong><small>للهواتف فقط: صف مستقل لكل جهاز حسب الكمية، مع IMEI 1 إلزامي وIMEI 2 اختياري.</small></div><div class=\"hf9-line-serial-rows\" aria-live=\"polite\"></div></section>" +
+      "<small class=\"hf9-purchase-stock-hint text-muted\" aria-live=\"polite\">الأصناف الكمية تُضاف مباشرة إلى رصيد المنتج.</small>" +
+      "</div><div class=\"hf9-line-summary\" hidden><div class=\"hf9-line-summary-text\"></div><div class=\"hf9-line-summary-actions\"><button class=\"btn btn-secondary btn-xs\" type=\"button\" onclick=\"App.HF9Features.editPurchaseLine(this)\">تعديل</button><button class=\"btn btn-danger btn-xs\" type=\"button\" onclick=\"App.HF9Features.removePurchaseLine(this)\" title=\"حذف البند\"><i class=\"fa-solid fa-trash\"></i></button></div></div></div>";
   }
-  function updatePurchaseLinesEmptyState(){const host=$('hf9-purchase-lines'),empty=$('hf9-purchase-lines-empty');if(empty)empty.hidden=Boolean(host?.querySelector('.hf9-purchase-line'));}
-  function makePurchaseSerialField(kind,index){
-    const label=kind==='chassis'?'رقم الشاسيه':'رقم الموتور';
-    const field=document.createElement('label');field.className='hf9-serial-field';
-    const caption=document.createElement('span');caption.textContent=`${label} ${index+1}`;
-    const input=document.createElement('input');input.type='text';input.className=kind==='chassis'?'hf9-line-chassis':'hf9-line-motor';input.required=true;input.maxLength=120;input.autocomplete='off';input.spellcheck=false;input.dir='ltr';input.inputMode='text';input.placeholder=kind==='chassis'?'أدخل رقم الشاسيه':'أدخل رقم الموتور';input.setAttribute('aria-label',`${label} للقطعة ${index+1}`);input.dataset.unitIndex=String(index);
-    field.append(caption,input);return field;
+  function updatePurchaseLinesEmptyState() {
+    const host = $("hf9-purchase-lines"), empty = $("hf9-purchase-lines-empty");
+    if (empty) empty.hidden = Boolean(host?.querySelector(".hf9-purchase-line"));
   }
-  function syncPurchaseSerialRows(target){
-    const line=target?.matches?.('.hf9-purchase-line')?target:target?.closest?.('.hf9-purchase-line');
-    if(!line)return 0;
-    const quantityInput=line.querySelector('.hf9-line-qty');
-    const raw=String(quantityInput?.value??'').trim();
-    const requested=raw===''?1:Number(raw);
-    const currentRows=[...line.querySelectorAll('.hf9-serial-row')];
-    const visibleBefore=currentRows.filter(row=>!row.hidden).length;
-    const count=Number.isSafeInteger(requested)&&requested>=0&&requested<=500?requested:visibleBefore;
-    const host=line.querySelector('.hf9-line-serial-rows');if(!host)return 0;
-    for(let index=0;index<count;index++){
-      let row=currentRows[index];
-      if(!row){row=document.createElement('div');row.className='hf9-serial-row';row.dataset.unitIndex=String(index);row.append(makePurchaseSerialField('chassis',index),makePurchaseSerialField('motor',index));host.appendChild(row);currentRows.push(row);}
-      row.hidden=false;
+  function makePurchaseSerialField(kind, index) {
+    const definitions = {
+      serial: ["Serial Number", "hf9-line-serial", "أدخل Serial Number", 120, "text"],
+      imei1: ["IMEI 1", "hf9-line-imei1", "15 رقمًا", 15, "numeric"],
+      imei2: ["IMEI 2 (اختياري)", "hf9-line-imei2", "15 رقمًا (اختياري)", 15, "numeric"]
+    };
+    const item = definitions[kind], field = document.createElement("label");
+    field.className = "hf9-serial-field";
+    const caption = document.createElement("span");
+    caption.textContent = item[0] + " " + (index + 1);
+    const input = document.createElement("input");
+    input.type = "text"; input.className = item[1]; input.required = kind !== "imei2";
+    input.maxLength = item[3]; input.autocomplete = "off"; input.spellcheck = false;
+    input.dir = "ltr"; input.inputMode = item[4]; input.placeholder = item[2];
+    input.setAttribute("aria-label", item[0] + " للجهاز " + (index + 1));
+    input.dataset.unitIndex = String(index);
+    field.append(caption, input);
+    return field;
+  }
+  function syncPurchaseSerialRows(target) {
+    const line = target?.matches?.(".hf9-purchase-line") ? target : target?.closest?.(".hf9-purchase-line");
+    if (!line) return 0;
+    const isMobile = purchaseCategory(purchaseProduct(line)) === "mobiles";
+    const section = line.querySelector(".hf9-line-serials"), hint = line.querySelector(".hf9-purchase-stock-hint");
+    if (section) section.hidden = !isMobile;
+    if (hint) hint.textContent = isMobile
+      ? "كل هاتف يُسجل كوحدة مستقلة مع Serial وIMEI."
+      : "ستضاف الكمية إلى رصيد المنتج دون إنشاء وحدات وهمية أو أرقام تعريف.";
+    if (!isMobile) return 0;
+    const raw = String(line.querySelector(".hf9-line-qty")?.value ?? "").trim();
+    const requested = raw === "" ? 1 : Number(raw);
+    const currentRows = [...line.querySelectorAll(".hf9-serial-row")];
+    const visibleBefore = currentRows.filter(row => !row.hidden).length;
+    const count = Number.isSafeInteger(requested) && requested >= 1 && requested <= 500 ? requested : Math.max(1, visibleBefore);
+    const host = line.querySelector(".hf9-line-serial-rows");
+    if (!host) return 0;
+    for (let index = 0; index < count; index++) {
+      let row = currentRows[index];
+      if (!row) {
+        row = document.createElement("div"); row.className = "hf9-serial-row"; row.dataset.unitIndex = String(index);
+        row.append(makePurchaseSerialField("serial", index), makePurchaseSerialField("imei1", index), makePurchaseSerialField("imei2", index));
+        host.appendChild(row); currentRows.push(row);
+      }
+      row.hidden = false;
     }
-    currentRows.forEach((row,index)=>{row.hidden=index>=count;});
+    currentRows.forEach((row, index) => { row.hidden = index >= count; });
     return count;
   }
-  function readPurchaseSerials(line,selector){
-    return [...line.querySelectorAll('.hf9-serial-row:not([hidden]) '+selector)].map(input=>String(input.value||'').trim());
+  function readPurchaseSerials(line, selector) {
+    return [...line.querySelectorAll(".hf9-serial-row:not([hidden]) " + selector)].map(input => String(input.value || "").trim());
   }
   function openPurchaseLineEditor(line=null){
     const isNew=!line,original=line?line.cloneNode(true):null;
     if(!line){const holder=document.createElement('div');holder.innerHTML=renderPurchaseLine();line=holder.firstElementChild;}
     $('hf9-purchase-line-modal')?.remove();const overlay=document.createElement('div');overlay.id='hf9-purchase-line-modal';overlay.className='hf61-modal-overlay';
     overlay.innerHTML=`<section class="hf61-purchase-modal" role="dialog" aria-modal="true" aria-labelledby="hf61-purchase-modal-title" dir="rtl">
-      <header class="hf61-purchase-modal-head"><div><h3 id="hf61-purchase-modal-title">${isNew?'إضافة صنف للمشتريات':'تعديل صنف المشتريات'}</h3><p>أدخل بيانات القطعة وأرقام الشاسيه والموتور بوضوح قبل اعتمادها في الفاتورة.</p></div><button type="button" class="hf61-modal-close" aria-label="إغلاق" onclick="App.HF9Features.cancelPurchaseLine()">×</button></header>
+      <header class="hf61-purchase-modal-head"><div><h3 id="hf61-purchase-modal-title">${isNew?'إضافة صنف للمشتريات':'تعديل صنف المشتريات'}</h3><p>أدخل المنتج والكمية والسعر. تُسجل الهواتف بأرقام Serial وIMEI، وتُضاف بقية الأصناف برصيد كمي.</p></div><button type="button" class="hf61-modal-close" aria-label="إغلاق" onclick="App.HF9Features.cancelPurchaseLine()">×</button></header>
       <div class="hf61-purchase-modal-body" id="hf61-purchase-modal-body"></div><div class="hf61-purchase-modal-error" id="hf61-purchase-modal-error" role="alert" aria-live="polite"></div>
       <footer class="hf61-purchase-modal-actions"><button type="button" class="btn btn-secondary" onclick="App.HF9Features.cancelPurchaseLine()">إلغاء</button><button type="button" class="btn btn-primary" onclick="App.HF9Features.commitPurchaseLine()"><i class="fa-solid fa-check"></i> اعتماد الصنف</button></footer></section>`;
     overlay._line=line;overlay._original=original;overlay._isNew=isNew;line.classList.remove('is-committed');line.querySelector('.hf9-purchase-line-fields').hidden=false;line.querySelector('.hf9-line-summary').hidden=true;syncPurchaseSerialRows(line);overlay.querySelector('#hf61-purchase-modal-body').appendChild(line);
     overlay.addEventListener('click',event=>{if(event.target===overlay)cancelPurchaseLine();});document.body.appendChild(overlay);setTimeout(()=>line.querySelector('.hf9-line-product')?.focus(),0);
   }
-  function purchaseLineValues(line){
-    const product=line.querySelector('.hf9-line-product'),productRow=(window.__hf9Products||[]).find(row=>Number(row.id)===Number(product?.value));
-    return {productName:productRow?.name||productRow?.productName||productRow?.brand||'منتج غير محدد',qty:Number(line.querySelector('.hf9-line-qty')?.value),cost:Number(line.querySelector('.hf9-line-cost')?.value),type:line.querySelector('.hf9-line-type')?.value||'',color:line.querySelector('.hf9-line-color')?.value?.trim()||'',chassis:readPurchaseSerials(line,'.hf9-line-chassis'),motors:readPurchaseSerials(line,'.hf9-line-motor')};
+  function purchaseLineValues(line) {
+    const product = purchaseProduct(line), category = purchaseCategory(product);
+    return {
+      productId: Number(product?.id || 0), product, category,
+      productName: product?.modelName || product?.productName || product?.brand || "منتج غير محدد",
+      qty: Number(line.querySelector(".hf9-line-qty")?.value),
+      cost: Number(line.querySelector(".hf9-line-cost")?.value),
+      color: line.querySelector(".hf9-line-color")?.value?.trim() || "",
+      serials: readPurchaseSerials(line, ".hf9-line-serial"),
+      imei1: readPurchaseSerials(line, ".hf9-line-imei1"),
+      imei2: readPurchaseSerials(line, ".hf9-line-imei2")
+    };
   }
-  function commitPurchaseLine(){
-    const overlay=$('hf9-purchase-line-modal'),line=overlay?._line;if(!overlay||!line)return;const value=purchaseLineValues(line),error=$('hf61-purchase-modal-error'),fail=message=>{if(error)error.textContent=message;};
-    if(!line.querySelector('.hf9-line-product')?.value)return fail('اختر المنتج أولاً.');
-    if(!Number.isSafeInteger(value.qty)||value.qty<1||value.qty>500)return fail('الكمية يجب أن تكون عددًا صحيحًا من 1 إلى 500.');
-    if(!Number.isFinite(value.cost)||value.cost<0)return fail('أدخل سعر شراء صحيحًا.');
-    if(!value.type)return fail('حدد نوع المركبة.');
-    if(value.chassis.length!==value.qty||value.motors.length!==value.qty||value.chassis.some(value=>!value)||value.motors.some(value=>!value))return fail(`أكمل رقم الشاسيه ورقم الموتور في كل صف من الصفوف الـ ${value.qty} قبل اعتماد الصنف.`);
-    const summary=line.querySelector('.hf9-line-summary-text');if(summary)summary.textContent=`${value.productName} · ${value.type} · الكمية ${value.qty} · سعر القطعة ${value.cost.toLocaleString('ar-EG')} ج.م · اللون ${value.color||'غير محدد'} · شاسيه ${value.chassis.length} · موتور ${value.motors.length}`;
-    line.classList.add('is-committed');line.querySelector('.hf9-purchase-line-fields').hidden=true;line.querySelector('.hf9-line-summary').hidden=false;$('hf9-purchase-lines')?.appendChild(line);overlay.remove();updatePurchaseLinesEmptyState();
+  function validRetailImei(value) {
+    const digits = String(value || "").replace(/\s+/g, "");
+    if (!/^\d{15}$/.test(digits)) return false;
+    let sum = 0;
+    for (let index = digits.length - 1, parity = 0; index >= 0; index--, parity++) {
+      let digit = Number(digits[index]);
+      if (parity % 2) { digit *= 2; if (digit > 9) digit -= 9; }
+      sum += digit;
+    }
+    return sum % 10 === 0;
+  }
+  function commitPurchaseLine() {
+    const overlay = $("hf9-purchase-line-modal"), line = overlay?._line;
+    if (!overlay || !line) return;
+    const value = purchaseLineValues(line), error = $("hf61-purchase-modal-error");
+    const fail = message => { if (error) error.textContent = message; };
+    if (!value.productId || !value.product) return fail("اختر منتجًا صحيحًا من مكتبة المنتجات.");
+    if (!Number.isSafeInteger(value.qty) || value.qty < 1 || value.qty > 500) return fail("الكمية يجب أن تكون عددًا صحيحًا من 1 إلى 500.");
+    if (!Number.isFinite(value.cost) || value.cost < 0) return fail("أدخل سعر شراء صحيحًا.");
+    if (value.category === "mobiles") {
+      if (value.serials.length !== value.qty || value.imei1.length !== value.qty || value.imei2.length !== value.qty) return fail("أكمل Serial وIMEI 1 لكل هاتف.");
+      if (value.serials.some(item => !item) || value.imei1.some(item => !validRetailImei(item))) return fail("Serial Number وIMEI 1 مطلوبان لكل هاتف، ويجب أن يكون IMEI مكونًا من 15 رقمًا صحيحًا.");
+      if (value.imei2.some(item => item && !validRetailImei(item))) return fail("IMEI 2 غير صحيح؛ أدخل 15 رقمًا أو اتركه فارغًا.");
+      if (new Set(value.serials.map(item => item.toLowerCase())).size !== value.serials.length ||
+          new Set(value.imei1).size !== value.imei1.length ||
+          new Set(value.imei2.filter(Boolean)).size !== value.imei2.filter(Boolean).length) return fail("يوجد Serial أو IMEI مكرر داخل البند.");
+    }
+    const summary = line.querySelector(".hf9-line-summary-text");
+    if (summary) summary.textContent = value.productName + " · " +
+      (value.category === "mobiles" ? "هواتف بأرقام مستقلة" : "مخزون كمي") +
+      " · الكمية " + value.qty + " · سعر الوحدة " + value.cost.toLocaleString("ar-EG") +
+      " ج.م · " + (value.category === "mobiles" ? "الأجهزة المسجلة " + value.serials.length : "إضافة إلى رصيد المنتج");
+    line.classList.add("is-committed");
+    line.querySelector(".hf9-purchase-line-fields").hidden = true;
+    line.querySelector(".hf9-line-summary").hidden = false;
+    $("hf9-purchase-lines")?.appendChild(line);
+    overlay.remove(); updatePurchaseLinesEmptyState();
   }
   function cancelPurchaseLine(){const overlay=$('hf9-purchase-line-modal');if(!overlay)return;if(overlay._isNew)overlay._line?.remove();else if(overlay._original)$('hf9-purchase-lines')?.appendChild(overlay._original);overlay.remove();updatePurchaseLinesEmptyState();}
   function editPurchaseLine(button){const line=button?.closest('.hf9-purchase-line');if(line)openPurchaseLineEditor(line);}
   function removePurchaseLine(button){button?.closest('.hf9-purchase-line')?.remove();updatePurchaseLinesEmptyState();}
   function renderPurchaseForm(data) {
     window.__hf9Products=data.products;
-    return `<section class="hf9-panel"><div class="hf9-panel-title"><h2><i class="fa-solid fa-file-circle-plus"></i> تسجيل فاتورة شراء</h2><span>يتم إنشاء وحدات مخزون فعلية وفق أرقام الشاسيه والموتور لمنع زيادة المخزون الوهمي.</span></div><div class="hf9-form-grid"><label>المورد<select id="hf9-purchase-supplier"><option value="">اختر المورد</option>${data.suppliers.map(s=>`<option value="${Number(s.id)}">${esc(s.name||s.displayName||s.code||`مورد ${s.id}`)}</option>`).join('')}</select></label><label>الفرع<select id="hf9-purchase-branch"><option value="">اختر الفرع</option>${data.activeBranches.map(b=>`<option value="${Number(b.id)}">${esc(b.name)}</option>`).join('')}</select></label><label>تاريخ الشراء<input id="hf9-purchase-date" type="date" value="${today()}"></label><label>رقم فاتورة المورد<input id="hf9-purchase-invoice" type="text" placeholder="رقم الفاتورة"></label></div><div class="hf9-lines-head"><h3>الأصناف والكميات</h3><button class="btn btn-secondary btn-sm" type="button" onclick="App.HF9Features.addPurchaseLine()"><i class="fa-solid fa-plus"></i> إضافة صنف</button></div><div id="hf9-purchase-lines"><div id="hf9-purchase-lines-empty" class="hf61-empty-lines">لم تتم إضافة أصناف بعد. اضغط «إضافة صنف» لفتح نافذة إدخال منظمة.</div></div><div class="hf9-form-grid hf9-purchase-totals"><label>الخصم الإجمالي<input id="hf9-purchase-discount" type="number" min="0" step="0.01" value="0"></label><label>المدفوع الآن<input id="hf9-purchase-paid" type="number" min="0" step="0.01" value="0"></label><label>تاريخ استحقاق المتبقي<input id="hf9-purchase-due-date" type="date"></label><label>ملاحظات<input id="hf9-purchase-notes" type="text" placeholder="ملاحظات الفاتورة"></label></div><div class="hf9-form-actions"><button class="btn btn-primary" type="button" onclick="App.HF9Features.savePurchase()"><i class="fa-solid fa-floppy-disk"></i> حفظ فاتورة الشراء</button><span id="hf9-purchase-status" role="status"></span></div></section>`;
+    return `<section class="hf9-panel"><div class="hf9-panel-title"><h2><i class="fa-solid fa-file-circle-plus"></i> تسجيل فاتورة شراء</h2><span>تُسجل الهواتف كوحدات فعلية بأرقام Serial وIMEI، وتُدار بقية الأصناف برصيد كمي للمنتج.</span></div><div class="hf9-form-grid"><label>المورد<select id="hf9-purchase-supplier"><option value="">اختر المورد</option>${data.suppliers.map(s=>`<option value="${Number(s.id)}">${esc(s.name||s.displayName||s.code||`مورد ${s.id}`)}</option>`).join('')}</select></label><label>الفرع<select id="hf9-purchase-branch"><option value="">اختر الفرع</option>${data.activeBranches.map(b=>`<option value="${Number(b.id)}">${esc(b.name)}</option>`).join('')}</select></label><label>تاريخ الشراء<input id="hf9-purchase-date" type="date" value="${today()}"></label><label>رقم فاتورة المورد<input id="hf9-purchase-invoice" type="text" placeholder="رقم الفاتورة"></label></div><div class="hf9-lines-head"><h3>الأصناف والكميات</h3><button class="btn btn-secondary btn-sm" type="button" onclick="App.HF9Features.addPurchaseLine()"><i class="fa-solid fa-plus"></i> إضافة صنف</button></div><div id="hf9-purchase-lines"><div id="hf9-purchase-lines-empty" class="hf61-empty-lines">لم تتم إضافة أصناف بعد. اضغط «إضافة صنف» لفتح نافذة إدخال منظمة.</div></div><div class="hf9-form-grid hf9-purchase-totals"><label>الخصم الإجمالي<input id="hf9-purchase-discount" type="number" min="0" step="0.01" value="0"></label><label>المدفوع الآن<input id="hf9-purchase-paid" type="number" min="0" step="0.01" value="0"></label><label>تاريخ استحقاق المتبقي<input id="hf9-purchase-due-date" type="date"></label><label>ملاحظات<input id="hf9-purchase-notes" type="text" placeholder="ملاحظات الفاتورة"></label></div><div class="hf9-form-actions"><button class="btn btn-primary" type="button" onclick="App.HF9Features.savePurchase()"><i class="fa-solid fa-floppy-disk"></i> حفظ فاتورة الشراء</button><span id="hf9-purchase-status" role="status"></span></div></section>`;
   }
 
   async function renderPurchases() {
@@ -265,74 +334,145 @@
 
 
   async function savePurchase() {
-    const status=$('hf9-purchase-status');
-    const fail=msg=>{if(status)status.textContent=msg;throw new Error(msg);};
+    const status = $("hf9-purchase-status");
+    const fail = message => { if (status) status.textContent = message; throw new Error(message); };
     try {
-      const data=await getData();
-      const supplierId=Number($('hf9-purchase-supplier')?.value), branchId=Number($('hf9-purchase-branch')?.value);
-      if(!data.suppliers.some(s=>Number(s.id)===supplierId)) fail('اختر موردًا صحيحًا.');
-      const branchRow=data.activeBranches.find(b=>Number(b.id)===branchId);
-      if(!branchRow) fail(data.activeBranches.length?'اختر فرعًا نشطًا من الفروع المسجلة في الإعدادات.':'لا توجد فروع تشغيل نشطة. أضف فرعًا من الإعدادات أولاً.');
-      const lineEls=[...document.querySelectorAll('#hf9-purchase-lines .hf9-purchase-line')];
-      if(!lineEls.length) fail('أضف صنفًا واحدًا على الأقل.');
-      const units=[], items=[]; let subtotal=0, lineNo=0;
-      const chassisKnown=new Set(data.units.map(u=>String(u.chassis||'').trim().toLowerCase()).filter(Boolean));
-      const motorKnown=new Set(data.units.map(u=>String(u.motor||'').trim().toLowerCase()).filter(Boolean));
-      for(const line of lineEls){
-        const productId=Number(line.querySelector('.hf9-line-product')?.value), qty=Number(line.querySelector('.hf9-line-qty')?.value), cost=Number(line.querySelector('.hf9-line-cost')?.value), color=line.querySelector('.hf9-line-color')?.value?.trim()||'', type=line.querySelector('.hf9-line-type')?.value||data.products.find(p=>Number(p.id)===productId)?.type||'';
-        if(!data.products.some(p=>Number(p.id)===productId)) fail('يوجد صنف غير محدد أو منتج غير صحيح.');
-        if(!type) fail('حدد نوع المركبة لكل بند مشتريات.');
-        if(!Number.isSafeInteger(qty)||qty<1||qty>500) fail('الكمية يجب أن تكون عددًا صحيحًا من 1 إلى 500.');
-        if(!Number.isFinite(cost)||cost<0) fail('سعر الشراء غير صحيح.');
-        const chassis=readPurchaseSerials(line,'.hf9-line-chassis'), motors=readPurchaseSerials(line,'.hf9-line-motor');
-        if(chassis.length!==qty||motors.length!==qty||chassis.some(value=>!value)||motors.some(value=>!value)) fail(`أكمل رقم الشاسيه ورقم الموتور في كل صف من الصفوف الـ ${qty} لهذا الصنف.`);
-        for(let i=0;i<qty;i++){
-          const c=chassis[i].toLowerCase(), m=motors[i].toLowerCase();
-          if(chassisKnown.has(c)||motorKnown.has(m)) fail('يوجد رقم شاسيه أو موتور مكرر في المخزون أو الفاتورة.');
-          chassisKnown.add(c);motorKnown.add(m);
-          const unitId=id();
-          const unit={id:unitId,productId,type,branch:branchRow.name,branchId,branchUuid:branchRow.branchUuid||branchRow._cloudUuid||'',chassis:chassis[i],motor:motors[i],color,cost,supplierId,status:'متاح',_cloudUuid:uuid(),_cloudRevision:0};
-          units.push(unit); lineNo++;
-          items.push({id:id(),productId,unitId,lineNumber:lineNo,quantity:1,unitCost:cost,lineTotal:cost,_cloudUuid:uuid(),_cloudRevision:0});
+      const data = await getData();
+      const supplierId = Number($("hf9-purchase-supplier")?.value), branchId = Number($("hf9-purchase-branch")?.value);
+      if (!data.suppliers.some(row => Number(row.id) === supplierId)) fail("اختر موردًا صحيحًا.");
+      const branchRow = data.activeBranches.find(row => Number(row.id) === branchId);
+      if (!branchRow) fail(data.activeBranches.length ? "اختر فرعًا نشطًا من الفروع المسجلة في الإعدادات." : "لا توجد فروع تشغيل نشطة. أضف فرعًا من الإعدادات أولاً.");
+      const lineEls = [...document.querySelectorAll("#hf9-purchase-lines .hf9-purchase-line")];
+      if (!lineEls.length) fail("أضف صنفًا واحدًا على الأقل.");
+      const units = [], items = [], productUpdates = new Map();
+      let subtotal = 0, lineNo = 0;
+      const serialKnown = new Set(data.units.map(row => String(row.serialNumber || "").trim().toLowerCase()).filter(Boolean));
+      const imeiKnown = new Set(data.units.flatMap(row => [row.imei1, row.imei2]).map(value => String(value || "").trim()).filter(Boolean));
+      for (const line of lineEls) {
+        const value = purchaseLineValues(line);
+        const product = value.product, productId = value.productId, qty = value.qty, cost = value.cost, color = value.color, category = value.category;
+        if (!product || !productId) fail("يوجد صنف غير محدد أو منتج غير صحيح.");
+        if (!Number.isSafeInteger(qty) || qty < 1 || qty > 500) fail("الكمية يجب أن تكون عددًا صحيحًا من 1 إلى 500.");
+        if (!Number.isFinite(cost) || cost < 0) fail("سعر الشراء غير صحيح.");
+        if (category === "mobiles") {
+          if (value.serials.length !== qty || value.imei1.length !== qty || value.imei2.length !== qty) fail("أكمل Serial وIMEI 1 لكل جهاز من الأجهزة المحددة.");
+          for (let index = 0; index < qty; index++) {
+            const serial = value.serials[index], imei1 = value.imei1[index], imei2 = value.imei2[index];
+            if (!serial || !validRetailImei(imei1) || (imei2 && !validRetailImei(imei2))) fail("بيانات الجهاز رقم " + (index + 1) + " غير مكتملة أو غير صحيحة.");
+            const serialKey = serial.toLowerCase();
+            if (serialKnown.has(serialKey) || imeiKnown.has(imei1) || (imei2 && imeiKnown.has(imei2))) fail("يوجد Serial أو IMEI مكرر في المخزون أو فاتورة الشراء.");
+            serialKnown.add(serialKey); imeiKnown.add(imei1); if (imei2) imeiKnown.add(imei2);
+            const unitId = id();
+            const unit = {
+              id: unitId, productId, businessCategory: "mobiles", branch: branchRow.name, branchId,
+              branchUuid: branchRow.branchUuid || branchRow._cloudUuid || "",
+              serialNumber: serial, imei1, imei2, color, cost, supplierId, status: "متاح",
+              _cloudUuid: uuid(), _cloudRevision: 0
+            };
+            units.push(unit); lineNo++;
+            items.push({id:id(),productId,unitId,lineNumber:lineNo,quantity:1,unitCost:cost,lineTotal:cost,color,_cloudUuid:uuid(),_cloudRevision:0});
+          }
+        } else {
+          const existing = productUpdates.get(productId) || product;
+          productUpdates.set(productId, {
+            ...existing, stockQuantity: Math.max(0, Math.floor(Number(existing.stockQuantity) || 0)) + qty
+          });
+          lineNo++;
+          items.push({id:id(),productId,unitId:null,lineNumber:lineNo,quantity:qty,unitCost:cost,lineTotal:qty*cost,color,_cloudUuid:uuid(),_cloudRevision:0});
         }
-        subtotal+=qty*cost;
+        subtotal += qty * cost;
       }
-      const discount=Math.max(0,Number($('hf9-purchase-discount')?.value)||0), paid=Math.max(0,Number($('hf9-purchase-paid')?.value)||0), total=Math.max(0,subtotal-discount);
-      if(discount>subtotal) fail('الخصم لا يمكن أن يتجاوز إجمالي الشراء.');
-      if(paid>total) fail('المدفوع لا يمكن أن يتجاوز إجمالي الفاتورة.');
-      const remain=total-paid, purchaseId=id(), now=new Date().toISOString();
-      const discountFactor=subtotal>0?total/subtotal:1;
-      if(units.length){
-        const allocations=units.map((unit,index)=>{const rawCents=Number(unit.cost)*discountFactor*100;const cents=Math.floor(rawCents+1e-8);return {index,cents,fraction:rawCents-cents};});
-        const targetCents=Math.round(total*100);let difference=targetCents-allocations.reduce((sum,item)=>sum+item.cents,0);
-        const order=allocations.slice().sort((a,b)=>difference>=0?b.fraction-a.fraction:a.fraction-b.fraction);
-        let cursor=0;while(difference!==0&&order.length){const item=order[cursor%order.length];const delta=difference>0?1:-1;if(item.cents+delta>=0){item.cents+=delta;difference-=delta;}cursor++;if(cursor>order.length*3&&difference!==0)break;}
-        for(const allocation of allocations)units[allocation.index].cost=allocation.cents/100;
-      }
-      const unitsById=new Map(units.map(unit=>[Number(unit.id),unit]));items.forEach(item=>{const unit=unitsById.get(Number(item.unitId));if(unit){item.unitCost=unit.cost;item.lineTotal=unit.cost;}});
-      const purchase={id:purchaseId,supplierId,branchId,purchaseNumber:`PUR-${purchaseId}`,supplierInvoiceNo:$('hf9-purchase-invoice')?.value?.trim()||'',purchaseDate:$('hf9-purchase-date')?.value||today(),status:'received',subtotal,discountAmount:discount,totalAmount:total,paidAmount:paid,remainingAmount:remain,dueDate:$('hf9-purchase-due-date')?.value||'',notes:$('hf9-purchase-notes')?.value?.trim()||'',createdAt:now,_cloudUuid:uuid(),_cloudRevision:0};
-      items.forEach(item=>item.purchaseId=purchaseId);
-      const writes=[{store:'purchases',method:'add',value:purchase},...units.map(value=>({store:'units',method:'add',value})),...items.map(value=>({store:'purchase_items',method:'add',value}))];
-      let due=null, transaction=null;
-      if(remain>0.009){due={id:id(),supplierId,purchaseId,invoiceNo:purchase.supplierInvoiceNo||purchase.purchaseNumber,totalAmount:total,paidAmount:paid,remainingAmount:remain,dueDate:purchase.dueDate||purchase.purchaseDate,dueStatus:'unpaid',status:'unpaid',_cloudUuid:uuid(),_cloudRevision:0};writes.push({store:'supplier_dues',method:'add',value:due});}
-      if(paid>0.009){const txCode=await MotoDB.generateNextTxCode();transaction={id:id(),code:txCode,date:`${purchase.purchaseDate} 12:00`,type:'صرف',category:'شراء بضاعة',amount:paid,paymentMethod:'نقدي',purchaseId,supplierDueId:due?.id||null,description:`سداد مشتريات ${purchase.purchaseNumber}`,user:currentRole==='admin'?'Admin':currentRole==='accounting'?'موظف حسابات':'موظف مبيعات',_cloudUuid:uuid(),_cloudRevision:0};writes.push({store:'transactions',method:'add',value:transaction});}
-      const audit=MotoDB._createAutomaticAudit('purchases','add',purchase,{details:`تسجيل فاتورة مشتريات ${purchase.purchaseNumber} بقيمة ${total} ج.م، المورد ${supplierId}، ${units.length} وحدة.`});
-      if(audit) writes.push(MotoDB._auditWrite(audit));
-      const cloud=Boolean(window.CloudSync?.isActive?.());
-      const outboxChanges=writes.filter(w=>w.store!=='audit_logs').map(w=>({store:w.store,row:w.value,action:'put',operationUuid:uuid()}));
-      if(cloud&&audit)outboxChanges.push({store:'audit_logs',row:audit,action:'put',operationUuid:uuid()});
-      await MotoDB._withUserMutationLock(async()=>{
-        MotoDB._assertUserWriteAllowed();
-        await MotoDB.getStorageDriver().commitBatch({writes,...(cloud?{outbox:{changes:outboxChanges,owner:await MotoDB._cloudOperationDeviceMeta(),inFlightOperationUuids:[...(window.CloudSync?.inFlight||[])],now}}:{})});
+      const discount = Math.max(0, Number($("hf9-purchase-discount")?.value) || 0);
+      const paid = Math.max(0, Number($("hf9-purchase-paid")?.value) || 0);
+      const total = Math.max(0, subtotal - discount);
+      if (discount > subtotal) fail("الخصم لا يمكن أن يتجاوز إجمالي الشراء.");
+      if (paid > total) fail("المدفوع لا يمكن أن يتجاوز إجمالي الفاتورة.");
+      const remain = total - paid, purchaseId = id(), now = new Date().toISOString();
+      const factor = subtotal > 0 ? total / subtotal : 1;
+      const allocations = items.map((item,index) => {
+        const rawCents = Number(item.lineTotal) * factor * 100;
+        const cents = Math.floor(rawCents + 1e-8);
+        return {index,cents,fraction:rawCents-cents};
       });
-      MotoDB._rememberAutomaticAudit(audit); invalidate(['purchases','purchase_items','units','supplier_dues','transactions','audit_logs']);
-      if(cloud){Promise.resolve(MotoDB.getOutbox()).then(list=>{window.__bakryPendingCount=list.length;window.CloudSync?.updateBadge?.();window.CloudSync?.schedule?.(250);}).catch(()=>{});}
-      if(status)status.textContent='تم حفظ فاتورة الشراء وتحديث المخزون والخزينة/المستحقات داخل معاملة SQLite واحدة.';
-      App.showDesktopToast?.('تم تسجيل فاتورة مشتريات', `${purchase.purchaseNumber} — ${total.toLocaleString('ar-EG')} ج.م`, { kind: 'success', category: 'supplier' });
+      let difference = Math.round(total * 100) - allocations.reduce((sum,item) => sum + item.cents, 0);
+      const order = allocations.slice().sort((a,b) => difference >= 0 ? b.fraction-a.fraction : a.fraction-b.fraction);
+      let cursor = 0;
+      while (difference !== 0 && order.length) {
+        const current = order[cursor % order.length], delta = difference > 0 ? 1 : -1;
+        if (current.cents + delta >= 0) { current.cents += delta; difference -= delta; }
+        cursor++; if (cursor > order.length * 4 && difference !== 0) break;
+      }
+      for (const allocation of allocations) {
+        const item = items[allocation.index], quantity = Math.max(1, Number(item.quantity) || 1);
+        item.lineTotal = allocation.cents / 100;
+        item.unitCost = item.lineTotal / quantity;
+      }
+      const unitCosts = new Map(items.filter(item => item.unitId).map(item => [Number(item.unitId), Number(item.unitCost)]));
+      units.forEach(unit => { if (unitCosts.has(Number(unit.id))) unit.cost = unitCosts.get(Number(unit.id)); });
+      const purchase = {
+        id:purchaseId,supplierId,branchId,purchaseNumber:"PUR-"+purchaseId,
+        supplierInvoiceNo:$("hf9-purchase-invoice")?.value?.trim()||"",
+        purchaseDate:$("hf9-purchase-date")?.value||today(),status:"received",
+        subtotal,discountAmount:discount,totalAmount:total,paidAmount:paid,remainingAmount:remain,
+        dueDate:$("hf9-purchase-due-date")?.value||"",notes:$("hf9-purchase-notes")?.value?.trim()||"",
+        createdAt:now,_cloudUuid:uuid(),_cloudRevision:0
+      };
+      items.forEach(item => { item.purchaseId = purchaseId; });
+      const writes = [
+        {store:"purchases",method:"add",value:purchase},
+        ...units.map(value => ({store:"units",method:"add",value})),
+        ...items.map(value => ({store:"purchase_items",method:"add",value})),
+        ...[...productUpdates.values()].map(value => ({store:"products",method:"update",value}))
+      ];
+      let due = null;
+      if (remain > 0.009) {
+        due = {id:id(),supplierId,purchaseId,invoiceNo:purchase.supplierInvoiceNo||purchase.purchaseNumber,
+          totalAmount:total,paidAmount:paid,remainingAmount:remain,dueDate:purchase.dueDate||purchase.purchaseDate,
+          dueStatus:"unpaid",status:"unpaid",_cloudUuid:uuid(),_cloudRevision:0};
+        writes.push({store:"supplier_dues",method:"add",value:due});
+      }
+      if (paid > 0.009) {
+        const txCode = await MotoDB.generateNextTxCode();
+        writes.push({store:"transactions",method:"add",value:{
+          id:id(),code:txCode,date:purchase.purchaseDate+" 12:00",type:"صرف",category:"شراء بضاعة",
+          amount:paid,paymentMethod:"نقدي",purchaseId,supplierDueId:due?.id||null,
+          description:"سداد مشتريات "+purchase.purchaseNumber,
+          user:currentRole==="admin"?"Admin":currentRole==="accounting"?"موظف حسابات":"موظف مبيعات",
+          _cloudUuid:uuid(),_cloudRevision:0
+        }});
+      }
+      const audit = MotoDB._createAutomaticAudit("purchases","add",purchase,{
+        details:"تسجيل فاتورة مشتريات "+purchase.purchaseNumber+" بقيمة "+total+" ج.م، المورد "+supplierId+
+          "، أجهزة مسلسلة: "+units.length+"، منتجات كمية: "+items.filter(item=>!item.unitId).length
+      });
+      if (audit) writes.push(MotoDB._auditWrite(audit));
+      const cloud = Boolean(window.CloudSync?.isActive?.());
+      const outboxChanges = writes.filter(write => write.store !== "audit_logs")
+        .map(write => ({store:write.store,row:write.value,action:"put",operationUuid:uuid()}));
+      if (cloud && audit) outboxChanges.push({store:"audit_logs",row:audit,action:"put",operationUuid:uuid()});
+      await MotoDB._withUserMutationLock(async () => {
+        MotoDB._assertUserWriteAllowed();
+        await MotoDB.getStorageDriver().commitBatch({
+          writes,
+          ...(cloud ? {outbox:{
+            changes:outboxChanges,owner:await MotoDB._cloudOperationDeviceMeta(),
+            inFlightOperationUuids:[...(window.CloudSync?.inFlight||[])],now
+          }} : {})
+        });
+      });
+      MotoDB._rememberAutomaticAudit(audit);
+      invalidate(["purchases","purchase_items","products","units","supplier_dues","transactions","audit_logs"]);
+      if (cloud) Promise.resolve(MotoDB.getOutbox()).then(list => {
+        window.__bakryPendingCount = list.length; window.CloudSync?.updateBadge?.(); window.CloudSync?.schedule?.(250);
+      }).catch(()=>{});
+      if (status) status.textContent = "تم حفظ فاتورة الشراء وتحديث رصيد المنتجات والأجهزة ذات الأرقام التسلسلية والخزينة والمستحقات داخل معاملة SQLite واحدة.";
+      App.showDesktopToast?.("تم تسجيل فاتورة مشتريات",purchase.purchaseNumber+" — "+total.toLocaleString("ar-EG")+" ج.م",{kind:"success",category:"supplier"});
       await renderPurchases();
-    } catch(error) { if(status)status.textContent=`تعذر حفظ الفاتورة: ${error.message||error}`; else console.error(error); }
+    } catch (error) {
+      if (status) status.textContent = "تعذر حفظ الفاتورة: "+(error?.message||error);
+      else console.error(error);
+    }
   }
-
   async function printPurchase(purchaseId){
     const data=await getData();
     const purchase=data.purchases.find(row=>Number(row.id)===Number(purchaseId));
@@ -344,28 +484,33 @@
     const productsById=new Map(data.products.map(row=>[Number(row.id),row]));
     const grouped=new Map();
     for(const item of purchaseItems){
-      const unit=unitsById.get(Number(item.unitId));
+      const unit=item.unitId!=null?unitsById.get(Number(item.unitId)):null;
       const product=productsById.get(Number(item.productId));
-      const unitCost=Number(item.unitCost ?? unit?.cost) || 0;
-      const color=String(unit?.color||item.color||'').trim();
-      const key=[Number(item.productId),color,unitCost.toFixed(2)].join('|');
+      const unitCost=Number(item.unitCost??unit?.cost)||0;
+      const color=String(unit?.color||item.color||"").trim();
+      const key=[Number(item.productId),color,unitCost.toFixed(2)].join("|");
       let line=grouped.get(key);
-      if(!line){line={name:product?.name||product?.productName||product?.brand||'منتج',color,quantity:0,unitCost,lineTotal:0,chassis:[],motors:[]};grouped.set(key,line);}
+      if(!line){
+        line={name:product?.modelName||product?.productName||product?.brand||"منتج",
+          code:product?.code||"",color,quantity:0,unitCost,lineTotal:0,serials:[],imeis:[]};
+        grouped.set(key,line);
+      }
       const quantity=Math.max(1,Number(item.quantity)||1);
       line.quantity+=quantity;
       line.lineTotal+=Number(item.lineTotal)||unitCost*quantity;
-      if(unit?.chassis)line.chassis.push(String(unit.chassis));
-      if(unit?.motor)line.motors.push(String(unit.motor));
+      if(unit?.serialNumber)line.serials.push(String(unit.serialNumber));
+      if(unit?.imei1)line.imeis.push(String(unit.imei1));
+      if(unit?.imei2)line.imeis.push(String(unit.imei2));
     }
-    const rows=[...grouped.values()].map((line,index)=>`<tr>
-      <td class="purchase-center purchase-serial-number">${index+1}</td>
-      <td class="purchase-product-name"><strong>${esc(line.name)}</strong>${line.color?`<small class="purchase-subline">اللون: ${esc(line.color)}</small>`:''}</td>
-      <td class="purchase-center">${line.quantity.toLocaleString('ar-EG')}</td>
-      <td class="purchase-number">${money(line.unitCost)}</td>
-      <td class="purchase-number purchase-line-total">${money(line.lineTotal)}</td>
-      <td class="purchase-serial">${line.chassis.length?line.chassis.map(esc).join('، '):'—'}</td>
-      <td class="purchase-serial">${line.motors.length?line.motors.map(esc).join('، '):'—'}</td>
-    </tr>`).join('');
+    const rows=[...grouped.values()].map((line,index)=>"<tr>"+
+      "<td class=\"purchase-center purchase-serial-number\">"+(index+1)+"</td>"+
+      "<td class=\"purchase-product-name\"><strong>"+esc(line.name)+"</strong><small class=\"purchase-subline\">كود: "+esc(line.code||"—")+"</small>"+
+      (line.color?"<small class=\"purchase-subline\">اللون / الإصدار: "+esc(line.color)+"</small>":"")+"</td>"+
+      "<td class=\"purchase-center\">"+line.quantity.toLocaleString("ar-EG")+"</td>"+
+      "<td class=\"purchase-number\">"+money(line.unitCost)+"</td>"+
+      "<td class=\"purchase-number purchase-line-total\">"+money(line.lineTotal)+"</td>"+
+      "<td class=\"purchase-serial\">"+(line.serials.length?line.serials.map(esc).join("، "):"—")+"</td>"+
+      "<td class=\"purchase-serial\">"+(line.imeis.length?line.imeis.map(esc).join("، "):"—")+"</td></tr>").join("");
     const unitsForInvoice=purchaseItems.map(item=>unitsById.get(Number(item.unitId))).filter(Boolean);
     const branchFallback=branch?.name||unitsForInvoice[0]?.branch||purchase.branch||'';
     const branchName=window.BakryBranchIdentity?.resolveName
@@ -400,7 +545,7 @@
         <div><span>حالة الفاتورة</span><strong>${remaining>0.009?'متبقي مستحق':'مسددة بالكامل'}</strong></div>
       </section>
       <div class="purchase-table-wrap"><table class="purchase-invoice-table">
-        <thead><tr><th class="purchase-serial-number">م.</th><th class="purchase-product-name">الصنف / الموديل</th><th>الكمية</th><th>سعر شراء القطعة</th><th>الإجمالي</th><th>أرقام الشاسيه</th><th>أرقام الموتور</th></tr></thead>
+        <thead><tr><th class="purchase-serial-number">م.</th><th class="purchase-product-name">المنتج / الموديل والكود</th><th>الكمية</th><th>سعر شراء الوحدة</th><th>الإجمالي</th><th>Serial Number</th><th>IMEI 1 / IMEI 2</th></tr></thead>
         <tbody>${rows||'<tr><td colspan="7" class="purchase-center">لا توجد بنود مسجلة لهذه الفاتورة.</td></tr>'}</tbody>
       </table></div>
       <section class="purchase-invoice-bottom">
@@ -936,7 +1081,7 @@
     hookCreditCards();
     hookUnclassifiedEditor();
     const routeMap={purchases:renderPurchases,'customer-credit':renderCreditPage,'guarantor-risk':renderGuarantorRisk,'unclassified-customers':renderUnclassified};
-    App.HF9Features=Object.freeze({renderPurchases,addPurchaseLine:()=>openPurchaseLineEditor(),editPurchaseLine,removePurchaseLine,commitPurchaseLine,cancelPurchaseLine,syncPurchaseSerialRows,onPurchaseProductChange:select=>{const product=(window.__hf9Products||[]).find(row=>Number(row.id)===Number(select?.value));const line=select?.closest('.hf9-purchase-line');const type=line?.querySelector('.hf9-line-type');if(type)type.value=product?.type||'';},savePurchase,printPurchase,renderCreditPage,filterCreditCustomers,showCustomerCredit,hideCustomerCredit,setCustomerCreditTab,printCustomerStatement,getCustomerCreditProfile:customerProfile,getCustomerStatementData:customerStatementData,saveManualCreditRating,assessCustomerCredit,reassessCustomerCredit,restoreAutomaticCreditRating,renderPromises,loadPromiseContracts,savePromise,fulfillPromise,cancelPromise,renderGuarantorRisk,saveGuarantorRiskLimit,onLeaveGuarantorRisk,renderUnclassified,filterUnclassified,openUnclassified,editUnclassified,deleteUnclassified,renderCreditForNid,openGuarantorContract,closeGuarantorContract,searchPurchases,searchPromises,searchGuarantorRisk,searchUnclassified,searchCreditContracts,changePage:(key,delta)=>{if(key==='creditContracts'){creditContractPage=Math.max(0,creditContractPage+delta);paintCustomerContracts();return;}if(!Object.prototype.hasOwnProperty.call(pageIndex,key))return;pageIndex[key]=Math.max(0,pageIndex[key]+delta);if(key==='purchases')paintPurchaseHistory();else if(key==='credit')renderCreditCustomerOptions($('hf9-credit-search')?.value||'');else if(key==='promises'||key==='promiseCustomers')paintPromises();else if(key==='risk')paintGuarantorRisk();else if(key==='unclassified')paintUnclassified();},renderRoute:async route=>{await routeMap[route]?.();}});
+    App.HF9Features=Object.freeze({renderPurchases,addPurchaseLine:()=>openPurchaseLineEditor(),editPurchaseLine,removePurchaseLine,commitPurchaseLine,cancelPurchaseLine,syncPurchaseSerialRows,onPurchaseProductChange:select=>{const line=select?.closest('.hf9-purchase-line');if(line)syncPurchaseSerialRows(line);},savePurchase,printPurchase,renderCreditPage,filterCreditCustomers,showCustomerCredit,hideCustomerCredit,setCustomerCreditTab,printCustomerStatement,getCustomerCreditProfile:customerProfile,getCustomerStatementData:customerStatementData,saveManualCreditRating,assessCustomerCredit,reassessCustomerCredit,restoreAutomaticCreditRating,renderPromises,loadPromiseContracts,savePromise,fulfillPromise,cancelPromise,renderGuarantorRisk,saveGuarantorRiskLimit,onLeaveGuarantorRisk,renderUnclassified,filterUnclassified,openUnclassified,editUnclassified,deleteUnclassified,renderCreditForNid,openGuarantorContract,closeGuarantorContract,searchPurchases,searchPromises,searchGuarantorRisk,searchUnclassified,searchCreditContracts,changePage:(key,delta)=>{if(key==='creditContracts'){creditContractPage=Math.max(0,creditContractPage+delta);paintCustomerContracts();return;}if(!Object.prototype.hasOwnProperty.call(pageIndex,key))return;pageIndex[key]=Math.max(0,pageIndex[key]+delta);if(key==='purchases')paintPurchaseHistory();else if(key==='credit')renderCreditCustomerOptions($('hf9-credit-search')?.value||'');else if(key==='promises'||key==='promiseCustomers')paintPromises();else if(key==='risk')paintGuarantorRisk();else if(key==='unclassified')paintUnclassified();},renderRoute:async route=>{await routeMap[route]?.();}});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

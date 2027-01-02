@@ -129,11 +129,11 @@ function validateCentralReleaseReferences(manifest) {
   const revision = Number(manifest.hotfixRevision || 0);
   if (!Number.isInteger(revision) || revision < 0) fail(`Invalid internal hotfixRevision: ${manifest.hotfixRevision}`);
   const cacheSuffix = hotfix ? `-${hotfix}` : (revision > 0 ? `-hf${revision}` : '');
-  const workerBuild = `${version}-${build}${hotfix ? `-${hotfix}` : ''}`;
+  const workerBuild = `${version}-r${revision}`;
   const hotfixNumber = hotfix ? hotfix.replace(/\D/g, '') : '';
   const versionDigits = version.replace(/\D/g, '');
-  const expectedCacheName = `bakry-erp2-local-v${versionDigits}-${build}${cacheSuffix}`;
-  const expectedRuntimeCache = `bakry-erp2-sqlite-runtime-${manifest.sqliteRuntime}-${build}${cacheSuffix}`;
+  const expectedCacheName = `bakry-erp2-local-v${versionDigits}-r${revision}${cacheSuffix}`;
+  const expectedRuntimeCache = `bakry-erp2-sqlite-runtime-${manifest.sqliteRuntime}-r${revision}${cacheSuffix}`;
 
   if (manifest.displayVersion !== displayVersion || manifest.invoiceVersion !== displayVersion) {
     fail('Display and invoice versions must match the central semantic version.');

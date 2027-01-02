@@ -17,20 +17,19 @@ const affectedPages = [
   'accounting-page',
   'reports-page',
   'inventory-audit-page',
-  'outgoing-register-page',
   'cases-page',
   'six-month-audit-page',
   'fully-paid-customers-page',
   'audit-page'
 ];
 
-test('HF54 applies the Customers reference page canvas to all 14 affected pages', async () => {
+test('HF54 applies the Customers reference page canvas to all 13 remaining affected pages', async () => {
   const [html, css, release] = await Promise.all([
     read('index.html'),
     read('css/hf31-layout-alignment.css'),
     read('release.json')
   ]);
-  const hf54 = css.slice(css.indexOf('HF54 — 14-page layout restoration'));
+  const hf54 = css.slice(css.indexOf('HF54 — 13-page layout restoration'));
   assert.ok(hf54.length > 0, 'HF54 reference layout layer must be present');
   assert.match(hf54, /--bakry-reference-page-gutter:\s*30px/);
   assert.match(hf54, /padding-inline:\s*var\(--bakry-reference-page-gutter\)/);
@@ -47,24 +46,24 @@ test('HF54 applies the Customers reference page canvas to all 14 affected pages'
   assert.match(hf55, /width:\s*100%/);
   assert.match(hf55, /max-width:\s*100%/);
 
-  assert.equal(affectedPages.length, 14);
+  assert.equal(affectedPages.length, 13);
   assert.doesNotMatch(hf54, /#customers-page/, 'the reference page must not be modified by the repair layer');
   assert.match(hf54, /#calculator-page > div\[style\*="justify-content: center"\][\s\S]*?width:\s*100%\s*!important/);
   assert.match(hf54, /#calculator-page > div\[style\*="justify-content: center"\] > \.card[\s\S]*?width:\s*100%\s*!important/);
 
   const manifest = JSON.parse(release);
-  assert.equal(manifest.version, '9.5.1');
-  assert.equal(manifest.displayVersion, 'V9.5.1');
-  assert.equal(manifest.release, 'R6.8');
-  assert.equal(manifest.hotfixRevision, 70);
+  assert.equal(manifest.version, '9.6.0');
+  assert.equal(manifest.displayVersion, 'V9.6.0');
+  assert.equal(manifest.release, 'R7.0');
+  assert.equal(manifest.hotfixRevision, 71);
   assert.equal(manifest.schemaVersion, 9);
   assert.equal(manifest.workerProtocol, 13);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v951-r68-hf70');
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r71-hf71');
 });
 
 test('HF54 constrains page children without rewriting global sidebar or business behavior', async () => {
   const css = await read('css/hf31-layout-alignment.css');
-  const hf54 = css.slice(css.indexOf('HF54 — 14-page layout restoration'));
+  const hf54 = css.slice(css.indexOf('HF54 — 13-page layout restoration'));
   assert.doesNotMatch(hf54, /\.sidebar\s*\{/);
   assert.doesNotMatch(hf54, /\.main-content\s*\{[^}]*width\s*:/s);
   assert.match(hf54, /box-sizing:\s*border-box/);

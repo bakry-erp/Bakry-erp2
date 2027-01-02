@@ -135,94 +135,6 @@ App.Dashboard = {
             const alertsHtml = [];
             let activeAlertCount = 0;
 
-            // Traffic Letters & Licensing Alerts (Critical: 12+ business days, Approaching: 9-11 business days)
-            const allSalesData = sales;
-            const criticalTrafficLetters = [];
-            const approachingTrafficLetters = [];
-
-            allSalesData.forEach(sale => {
-                if (sale.traffic_letter_status !== 'received' && sale.saleDate) {
-                    const busDays = App.Traffic.calculateBusinessDays(sale.saleDate, todayStr);
-                    const cust = allCustomers.find(c => c.id === sale.customerId);
-                    const unit = allUnits.find(u => u.id === sale.unitId);
-                    const prod = unit ? allProducts.find(p => p.id === unit.productId) : null;
-                    const itemInfo = {
-                        sale,
-                        customerName: cust ? cust.name : 'عميل',
-                        customerPhone: cust ? cust.phone : '',
-                        vehicleName: prod ? `${prod.brand || ''} (${prod.year || ''})` : 'مركبة',
-                        chassis: unit ? (unit.chassis || '-') : '-',
-                        busDays: busDays,
-                        remainingDays: Math.max(0, 12 - busDays)
-                    };
-                    if (busDays >= 12) {
-                        criticalTrafficLetters.push(itemInfo);
-                    } else if (busDays >= 9) {
-                        approachingTrafficLetters.push(itemInfo);
-                    }
-                }
-            });
-
-            // Update sidebar traffic badge
-            const sidebarTrafficBadge = document.getElementById('sidebar-traffic-badge');
-            if (sidebarTrafficBadge) {
-                if (criticalTrafficLetters.length > 0) {
-                    sidebarTrafficBadge.textContent = criticalTrafficLetters.length;
-                    sidebarTrafficBadge.style.display = 'inline-block';
-                } else {
-                    sidebarTrafficBadge.style.display = 'none';
-                }
-            }
-
-            // Critical Traffic Letters Alert Card
-            if (criticalTrafficLetters.length > 0) {
-                activeAlertCount++;
-                const letterChips = criticalTrafficLetters.slice(0, 4).map(item => `
-                    <div class="smart-alert-chip" onclick="App.switchTab('traffic'); App.Traffic.openModal(${item.sale.id});" style="cursor: pointer;" title="اضغط لتسجيل استلام الجواب">
-                        <span class="model-name"><strong>${item.customerName}</strong> (${item.vehicleName} - شاسيه: ${item.chassis})</span>
-                        <span class="stock-pill out" style="background: rgba(239, 68, 68, 0.2); color: #f87171;">مر ${item.busDays} يوم عمل (حرج)</span>
-                    </div>
-                `).join('');
-
-                alertsHtml.push(`
-                    <div class="smart-alert-card danger" style="border-right: 4px solid var(--crimson);">
-                        <div class="smart-alert-header">
-                            <div class="smart-alert-title" onclick="App.switchTab('traffic'); App.Traffic.setFilter('critical');" style="cursor: pointer;">
-                                <i class="fa-solid fa-id-card-clip text-crimson animate-pulse"></i>
-                                <span>جوابات وإخطارات مرور متأخرة (تجاوزت 12 يوم عمل)</span>
-                            </div>
-                            <span class="smart-alert-badge badge-danger-soft">${criticalTrafficLetters.length} جواب حرج</span>
-                        </div>
-                        <div style="font-size: 11.5px; margin-bottom: 6px; color: var(--text-secondary);">
-                            حان موعد مطالبة الشركة المصنعة واستلام أوراق الترخيص للعملاء:
-                        </div>
-                        <div class="smart-alert-chips">
-                            ${letterChips}
-                        </div>
-                        ${criticalTrafficLetters.length > 4 ? `<div style="text-align: left; margin-top: 6px;"><a href="#traffic" onclick="App.switchTab('traffic'); App.Traffic.setFilter('critical');" class="text-orange text-xs" style="text-decoration: underline;">عرض باقي الجوابات الحرجة (${criticalTrafficLetters.length})...</a></div>` : ''}
-                    </div>
-                `);
-            }
-
-            // Approaching Traffic Letters Alert Card
-            if (approachingTrafficLetters.length > 0) {
-                activeAlertCount++;
-                alertsHtml.push(`
-                    <div class="smart-alert-card warning" style="border-right: 4px solid var(--amber);">
-                        <div class="smart-alert-header">
-                            <div class="smart-alert-title" onclick="App.switchTab('traffic'); App.Traffic.setFilter('approaching');" style="cursor: pointer;">
-                                <i class="fa-solid fa-hourglass-half text-orange"></i>
-                                <span>جوابات وإخطارات مرور تقترب من موعد الإصدار (باقي 1 - 3 أيام)</span>
-                            </div>
-                            <span class="smart-alert-badge badge-warning-soft">${approachingTrafficLetters.length} جواب قيد المتابعة</span>
-                        </div>
-                        <div style="font-size: 11.5px; opacity: 0.9;">
-                            مطلوب تجهيز بيانات ومتابعة المصانع بالجوابات فور اكتمال الـ 12 يوم عمل.
-                        </div>
-                    </div>
-                `);
-            }
-
             // Overdue Installments (Urgent)
             if (overdueData.overdueCount > 0) {
                 activeAlertCount++;
@@ -309,7 +221,7 @@ App.Dashboard = {
             
             allProducts.forEach(p => {
                 const count = allUnits.filter(u => u.productId === p.id && u.status === 'متاح').length;
-                const modelLabel = `${p.brand || ''} (${p.year || ''}) - ${p.cc || ''}`.trim();
+                const modelLabel = String(p.modelName || p.productName || p.brand || p.code || 'منتج');
                 if (count === 0) {
                     outOfStockProducts.push({ name: modelLabel, count: 0 });
                 } else if (count === 1) {
@@ -477,7 +389,7 @@ App.Dashboard = {
                 itemDiv.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
                         <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                            <i class="fa-solid fa-motorcycle" style="color: #00e5ff; font-size: 15px;"></i>
+                            <i class="fa-solid fa-mobile-screen-button" style="color: #00e5ff; font-size: 15px;"></i>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
                             <span style="font-weight: 700; color: #ffffff; font-size: 13px; direction: ltr; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${g.model}</span>

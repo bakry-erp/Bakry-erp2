@@ -120,13 +120,6 @@ def test_native_exe_has_internal_tabs_and_no_browser_external_launcher():
     assert "webbrowser.open" not in main
 
 
-def test_desktop_license_number_keeps_exact_user_text():
-    source = read("js/modules/outgoing-register.js")
-    assert "key === 'licenseNumber' && window.BakryDesktopRuntime?.isDesktop === true" in source
-    assert "String(element?.value ?? '')" in source
-    assert "record.licenseNumber && !/^[\\p{L}\\p{N}\\/]+$/u" in source
-
-
 def test_cases_page_is_an_additive_sqlite_module_with_local_image_bridge():
     cases = read("js/modules/cases.js")
     schema = read("database/sqlite/schema-v8.sql")

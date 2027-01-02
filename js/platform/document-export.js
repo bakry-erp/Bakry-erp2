@@ -1,4 +1,4 @@
-/* Bakry ERP V9.4.22 R6.6 HF66 — shared A4 print and Word export services. */
+/* Bakry ERP V9.6.0 R7.0 HF71 — shared A4 print and Word export services. */
 (() => {
   'use strict';
 
@@ -34,14 +34,16 @@
     if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, `${style}</head>`);
     else html = html.replace(/(<html[^>]*>)/i, `$1<head><meta charset="utf-8">${style}</head>`);
     if (!/<body[\s>]/i.test(html)) html = html.replace(/<\/html>/i, '<body></body></html>');
-    const footer = `<div id="f1" class="bakry-word-footer" style="mso-element:footer"><p class="MsoFooter">معرض البكري — صفحة <span class="bakry-word-page-field"><span style="mso-element:field-begin"></span><span style="mso-field-code: PAGE">1</span><span style="mso-element:field-end"></span></span> من <span class="bakry-word-pages-field"><span style="mso-element:field-begin"></span><span style="mso-field-code: NUMPAGES">1</span><span style="mso-element:field-end"></span></span></p></div>`;
+    const brandName = String((typeof BRANDING !== 'undefined' && BRANDING?.name) || 'معرض جديد').trim() || 'معرض جديد';
+    const safeBrandName = brandName.replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
+    const footer = `<div id="f1" class="bakry-word-footer" style="mso-element:footer"><p class="MsoFooter">${safeBrandName} — صفحة <span class="bakry-word-page-field"><span style="mso-element:field-begin"></span><span style="mso-field-code: PAGE">1</span><span style="mso-element:field-end"></span></span> من <span class="bakry-word-pages-field"><span style="mso-element:field-begin"></span><span style="mso-field-code: NUMPAGES">1</span><span style="mso-element:field-end"></span></span></p></div>`;
     html = html.replace(/<body([^>]*)>/i, (_all, attrs) => `<body${attrs}>${footer}<div class="WordSection1${landscapeClass}">`);
     if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, `</div></body>`);
     else html += '</div>';
     return html;
   }
 
-  function downloadWord({ html, filename = 'تقرير_معرض_البكري.doc', orientation = 'portrait' } = {}) {
+  function downloadWord({ html, filename = 'تقرير_المعرض.doc', orientation = 'portrait' } = {}) {
     if (!html) throw new Error('لا يوجد محتوى جاهز لتصدير Word.');
     const documentHtml = injectWordStyles(html, orientation);
     const blob = new Blob(['\ufeff', documentHtml], { type: 'application/msword;charset=utf-8' });

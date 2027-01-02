@@ -2,30 +2,30 @@ import {
   SQLITE_ENGINE_VERSION, initializeSchema, executeOperations, commitBatch,
   clearOperationalData, acknowledgeOutboxBatch, mutateMetaLease, snapshot,
   hasStore, hasIndex, assertDatabaseName, validateDomainRecord, inspectDeletePolicy
-} from './sqlite-storage-engine.js?v=9.5.1-r68-hf70';
+} from './sqlite-storage-engine.js?v=9.6.0-r71-hf71';
 import {
   writeStage3GProbeRecord, readStage3GProbeRecord, STAGE3G_DATABASE
-} from './sqlite-stage3g-probe-records.js?v=9.5.1-r68-hf70';
+} from './sqlite-stage3g-probe-records.js?v=9.6.0-r71-hf71';
 import {
   createSQLiteBrowserVfsAdapter, listSQLiteStorageBackends, diagnoseSQLiteOpfsAccess
-} from './sqlite-browser-vfs-adapter.js?v=9.5.1-r68-hf70';
+} from './sqlite-browser-vfs-adapter.js?v=9.6.0-r71-hf71';
 import {
   STAGE_B52_DATABASE, runStageB52StabilityProbe
-} from './sqlite-stage-b52-stability-probe.js?v=9.5.1-r68-hf70';
-import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.5.1-r68-hf70';
-import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.5.1-r68-hf70';
+} from './sqlite-stage-b52-stability-probe.js?v=9.6.0-r71-hf71';
+import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.6.0-r71-hf71';
+import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.6.0-r71-hf71';
 
 /*
- * Bakry ERP SQLite Dedicated Worker runtime — V9.5.1 R6.8 / production local SQLite 3.55.0.
+ * Bakry ERP SQLite Dedicated Worker runtime — V9.6.0 R7.0 / production local SQLite 3.55.0.
  * OPFS SAH-pool is initialized only inside this Dedicated Worker because createSyncAccessHandle
  * is restricted to Dedicated Workers by the File System API. The page creates this worker directly; Web Locks serialize same-origin OPFS ownership.
  * Stage 5 receives only keyed digests and summaries from the page; raw IndexedDB record bodies never enter this worker.
  * Only the canonical clean local database is the production data source. Stage/probe databases remain isolated and cannot become the business-data provider.
  */
-const WORKER_BUILD_VERSION = '9.5.1-r68';
-const HOTFIX_BUILD_TOKEN = '-hf70';
+const WORKER_BUILD_VERSION = '9.6.0-r71';
+const HOTFIX_BUILD_TOKEN = '-hf71';
 const RUNTIME_VERSION = '3.55.0';
-const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r68-hf70';
+const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r71-hf71';
 const LOCAL_PACKAGE_BASE = new URL('../../vendor/sqlite-wasm/3.55.0/', self.location.href);
 const ASSETS = Object.freeze({
   module: { file: 'sqlite3.mjs', localUrl: new URL('sqlite3.mjs', LOCAL_PACKAGE_BASE).href, size: 445629, gitBlobSha1: 'fd6861972da129f71e107e8bc6fcd511c6c5de93', mime: 'text/javascript' },
@@ -366,7 +366,7 @@ function businessProfileIdentity(databaseName) {
   const parts = stem.split('_');
   const saleMode = parts.pop();
   const activities = parts;
-  const allowed = new Set(['mobiles','accessories','homeware','clothing','gifts','general','motorcycles']);
+  const allowed = new Set(['mobiles','accessories','homeware','airpods','clothing','gifts','general','motorcycles']);
   const sorted = [...new Set(activities)].sort();
   if (!['cashier','installment'].includes(saleMode) || !activities.length
     || activities.some(item => !allowed.has(item))
@@ -1618,7 +1618,7 @@ function restoreExactBackup(payload) {
   const archiveMetadata = {
     ...metadata,
     _bakryImport: {
-      release: 'V9.5.1 R6.8',
+      release: 'V9.6.0 R7.0',
       policy: 'archive-first-operational-best-effort-v1',
       warnings: sourceWarnings,
       operationalCandidateRecords: Object.values(tables).reduce((sum, rows) => sum + rows.length, 0)

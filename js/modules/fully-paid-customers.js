@@ -50,13 +50,12 @@
           const total=Number(sale.salePrice)||Number(sale.totalAmount)||0,downpayment=Math.max(0,Number(sale.downpayment)||0);
           const remaining=Math.max(0,Number(assessment?.outstandingCents||0)/100),paid=Math.min(total,Math.max(0,downpayment+schedulePaid));
           const status=assessment?.fullyPaid?'مسدد بالكامل':assessment?.inconsistent?'يحتاج مراجعة':'عليه متبقي';
-          const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
-          const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
+
           const row={saleId:Number(sale.id),customerId,invoiceNo:sale.invoiceNo||String(sale.id),saleDate:sale.saleDate||'',
             branch:sale.branch||sale.invoiceBranch||'',product:product?.modelName||product?.brand||product?.name||product?.model||'',
             model:product?.model||unit?.model||'',
-            referenceOne:motorcycleActivity?(unit?.chassisKey||unit?.chassis||unit?.chassisNo||''):(unit?.serialNumber||(mobileActivity?unit?.imei1:unit?.referenceNumber)||''),
-            referenceTwo:motorcycleActivity?(unit?.motorKey||unit?.motor||unit?.engineNo||''):(mobileActivity?unit?.imei2||'':unit?.referenceNumber||''),
+            referenceOne:unit?.serialNumber||unit?.imei1||'',
+            referenceTwo:unit?.imei2||'',
             saleAmount:total,paidAmount:assessment?.fullyPaid?total:paid,
             remainingAmount:assessment?.fullyPaid?0:remaining,lastPaidDate:lastDate,installmentCount:schedule.length,
             status,fullyPaid:assessment?.fullyPaid===true,needsReview:assessment?.inconsistent===true};

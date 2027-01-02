@@ -305,7 +305,7 @@ class NativeSQLiteEngine:
             raise ValueError("معرّف نشاط قاعدة SQLite غير مكتمل.") from exc
         if sale_mode not in ("cashier", "installment"):
             raise ValueError("طريقة البيع داخل اسم قاعدة SQLite غير معتمدة.")
-        allowed = {"mobiles", "accessories", "homeware", "clothing", "gifts", "general", "motorcycles"}
+        allowed = {"mobiles", "accessories", "homeware", "airpods", "clothing", "gifts", "general", "motorcycles"}
         activities = activity_part.split("_")
         if not activities or any(item not in allowed for item in activities):
             raise ValueError("قائمة الأنشطة داخل اسم قاعدة SQLite غير معتمدة.")
@@ -2448,7 +2448,7 @@ class NativeSQLiteEngine:
         payload = payload or {}
         with self._lock:
             if action == "hello":
-                return {"workerVersion": "9.5.1-r68-native", "workerType": "LocalFastAPI", "runtimeVersion": "python-3.12", "engineVersion": "1.0.0-native", "sqliteVersion": sqlite3.sqlite_version, "bridgeProtocol": 13, "originLockRequired": False, "liveWritesEnabled": True, "sourceEngine": "SQLite Native/Python", "storageBackend": "Local File + WAL", "supportedStages": ["desktop-native-sqlite", "manual-update-check", "local-offline"]}
+                return {"workerVersion": "9.6.0-r71-native", "workerType": "LocalFastAPI", "runtimeVersion": "python-3.12", "engineVersion": "1.0.0-native", "sqliteVersion": sqlite3.sqlite_version, "bridgeProtocol": 13, "originLockRequired": False, "liveWritesEnabled": True, "sourceEngine": "SQLite Native/Python", "storageBackend": "Local File + WAL", "supportedStages": ["desktop-native-sqlite", "manual-update-check", "local-offline"]}
             if action == "open-clean-database" or action == "open-database":
                 return self.open_business(payload.get("databaseName", CLEAN_DATABASE_NAME))
             if action in ("close-clean-database", "close-database"):

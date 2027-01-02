@@ -336,7 +336,8 @@
     const customer=(customers||[]).find(row=>Number(row.id)===Number(sale.customerId));
     const schedule=(installments||[]).filter(row=>Number(row.saleId??row.sale_id)===Number(sale.id));
     const unit=(units||[]).find(row=>Number(row.id)===Number(sale.unitId));
-    const product=(products||[]).find(row=>Number(row.id)===Number(unit?.productId));
+    const productId=Number(sale.productId||sale.product_id||unit?.productId||unit?.product_id||0);
+    const product=(products||[]).find(row=>Number(row.id)===productId);
     const admin=currentAiRole()==='admin';
     const reveal=value=>admin?(decryptCustomerValue(value)||'—'):(value?'محجوب حسب صلاحية المستخدم':'—');
     const paid=schedule.filter(row=>String(row.status||'').toLowerCase()==='paid'||Number(row.paidAmount)>=Number(row.amount)).length;
@@ -348,8 +349,8 @@
       'العمل/المهنة: '+(match.guarantor?.job||match.guarantor?.occupation||match.guarantor?.workplace||'—')+' | كود الضامن: '+(match.guarantor?.code||match.guarantor?.id||'—'),
       'رقم الفاتورة: '+(sale.invoiceNo||sale.id)+' | العميل المرتبط: '+(customer?.name||'—'),
       'هاتف العميل: '+reveal(customer?.phone),
-      'المنتج: '+([product?.brand,product?.year,product?.cc,unit?.model].filter(Boolean).join(' ')||'—'),
-      'الشاسيه: '+(unit?.chassis||unit?.chassisNumber||'—')+' | الموتور: '+(unit?.motor||unit?.motorNumber||'—'),
+      'المنتج: '+([product?.manufacturer,product?.modelName||product?.productName||product?.brand,product?.storage,product?.ram].filter(Boolean).join(' — ')||sale.productName||'—'),
+      'Serial / IMEI: '+([unit?.serialNumber||sale.serialNumber,unit?.imei1||sale.imei1,unit?.imei2||sale.imei2].filter(Boolean).join(' / ')||'مخزون كمي '+(sale.quantity||1)),
       'قيمة العقد: '+money(sale.salePrice??sale.totalAmount)+' | المتبقي المسجل: '+money(sale.remainingAmount),
       'الأقساط: '+schedule.length+' | المكتمل: '+paid+' | المتبقي: '+Math.max(0,schedule.length-paid),
       'البيانات مستخرجة للقراءة فقط من SQLite المحلية.'
@@ -359,17 +360,16 @@
     const raw=String(question||'');
     const q=normalizeCustomerLookup(raw);
     const asksSupplier=/(?:مورد|المورد|الموردين|حساب المورد|بيانات المورد)/.test(raw)&&!/(?:مرتجع)/.test(raw);
-    const asksProduct=/(?:مخزون|المخزون|منتج|موديل|دراجة|موتور|شاسيه|قطعة|الوحدات المتاحة|موتوسيكل|اسكوتر|فيسبا|تروكسيل|توك توك|سيارة)/.test(raw)&&!/(?:فاتورة|عقد بيع|عقد تقسيط|مبيعات)/.test(raw);
+    const asksProduct=/(?:مخزون|المخزون|منتج|موديل|هاتف|موبايل|ماركة|كود المنتج|إكسسوار|اكسسوار|سماعة|إيربودز|ايربودز|جهاز منزلي|أجهزة|الوحدات المتاحة|سيريال|serial|imei|مواصفات)/i.test(raw)&&!/(?:فاتورة|عقد بيع|عقد تقسيط|مبيعات)/.test(raw);
     const asksPurchase=/(?:مشتريات|شراء|فاتورة شراء|المشتريات)/.test(raw)&&!/(?:مرتجع)/.test(raw);
     const asksSales=/(?:مبيعات|فاتورة بيع|فواتير البيع|رقم الفاتورة|تفاصيل الفاتورة|بيانات الفاتورة|عقد بيع|عقد تقسيط|بيع نقدي|بيع كاش|فاتورة\s*(?:رقم\s*)?(?:INV[-/]|[0-9]))/i.test(raw);
     const asksSupplierReturns=/(?:مرتجع مشتريات|مرتجع مورد|مرتجعات الموردين|مرتجع شراء|مرتجعات المشتريات)/.test(raw);
     const asksTreasury=/(?:خزينة|الخزينة|خزنة|الخزنة|بنك|البنك|نقدية|سند|حركة مالية|قبض|صرف|عكوسات)/.test(raw)||(!asksSupplierReturns&&/(?:مرتجع)/.test(raw));
     const asksBranch=/(?:فرع|الفروع)/.test(raw);
     const asksCases=/(?:قضية|القضايا|قضايا|رقم القضية)/.test(raw);
-    const asksOutgoing=/(?:رقم صادر|الصادر|الصادرات|الصادرين)/.test(raw);
     const asksPromises=/(?:وعد سداد|وعود السداد|ميعاد السداد|موعد السداد المتفق)/.test(raw);
     const asksAudit=/(?:سجل العمليات|سجل النشاط|حركة المستخدم|من عمل|من حذف|من عدل)/.test(raw);
-    if(!asksSupplier&&!asksProduct&&!asksPurchase&&!asksSales&&!asksSupplierReturns&&!asksTreasury&&!asksBranch&&!asksCases&&!asksOutgoing&&!asksPromises&&!asksAudit) return null;
+    if(!asksSupplier&&!asksProduct&&!asksPurchase&&!asksSales&&!asksSupplierReturns&&!asksTreasury&&!asksBranch&&!asksCases&&!asksPromises&&!asksAudit) return null;
     const role=currentAiRole(),admin=role==='admin';
     const reveal=value=>admin?(decryptCustomerValue(value)||'—'):(value?'محجوب حسب صلاحية المستخدم':'—');
     const lines=[];
@@ -404,26 +404,36 @@
       }
     }
     if(asksProduct){
-      const [products,units,suppliers]=await Promise.all([readLocalStore('products'),readLocalStore('units'),readLocalStore('suppliers')]);
-      const matched=(products||[]).map(p=>{
-        const productUnits=(units||[]).filter(u=>Number(u.productId)===Number(p.id));
-        const tokens=[p.code,p.brand,p.type,p.year,p.cc,...productUnits.flatMap(u=>[u.type,u.motor,u.chassis,u.model])].map(normalizeCustomerLookup).filter(v=>v.length>=3);
-        const score=tokens.reduce((best,v)=>q.includes(v)?Math.max(best,v.length):best,0);
-        return {p,productUnits,score};
-      }).filter(x=>x.score).sort((a,b)=>b.score-a.score);
+      const [productRows,unitRows,suppliers]=await Promise.all([readLocalStore('products'),readLocalStore('units'),readLocalStore('suppliers')]);
+      const matched=(productRows||[]).map(product=>{
+        const productUnits=(unitRows||[]).filter(unit=>Number(unit.productId||unit.product_id)===Number(product.id));
+        const specs=product.specifications||{};
+        const tokens=[product.code,product.brand,product.productName,product.manufacturer,product.modelName,product.storage,product.ram,product.screenSize,product.os,JSON.stringify(specs),
+          ...productUnits.flatMap(unit=>[unit.serialNumber,unit.imei1,unit.imei2,unit.color])].map(normalizeCustomerLookup).filter(value=>value.length>=3);
+        const score=tokens.reduce((best,value)=>q.includes(value)?Math.max(best,value.length):best,0);
+        return {product,productUnits,score};
+      }).filter(item=>item.score).sort((a,b)=>b.score-a.score);
       const selection=resolveEntityMatches(matched);
       if(selection.ambiguous.length){
-        lines.push('وجدت أكثر من موديل أو صنف مطابق. حدّد الصنف بكود الموديل أو الشاسيه أو رقم الموتور: '+
-          selection.ambiguous.slice(0,8).map(item=>(item.p.brand||'صنف')+' '+(item.p.year||'')+' '+(item.p.cc||'')+' — '+(item.p.code||'بدون كود')).join(' | '));
+        lines.push('وجدت أكثر من منتج مطابق. حدّد المنتج بكود المنتج أو الشركة والموديل أو Serial / IMEI: '+
+          selection.ambiguous.slice(0,8).map(item=>[item.product.manufacturer||'',item.product.modelName||item.product.productName||item.product.brand||'منتج',item.product.code||'بدون كود'].filter(Boolean).join(' — ')).join(' | '));
       }else if(selection.match){
-        const {p,productUnits}=selection.match,supplier=(suppliers||[]).find(s=>Number(s.id)===Number(p.supplierId));
-        lines.push('بيانات الصنف: '+(p.brand||'—')+' '+(p.year||'')+' '+(p.cc||''),
-          'النوع: '+(p.type||productUnits.find(u=>u.type)?.type||'غير محدد'),
-          'الكود: '+(p.code||'—')+' | السعر المسجل: '+money(p.price)+' | المورد: '+(supplier?.name||'—'),
-          'إجمالي الوحدات: '+productUnits.length+' | المتاح: '+productUnits.filter(u=>u.status==='متاح').length+' | المباع/غير المتاح: '+productUnits.filter(u=>u.status!=='متاح').length);
-        for(const unit of productUnits.slice(0,20))
-          lines.push('• '+(unit.chassis||unit.chassisNumber||'بدون شاسيه')+' | موتور '+(unit.motor||unit.motorNumber||'—')+' | '+(unit.branch||'—')+' | '+(unit.status||'—'));
-      }else if(!selection.ambiguous.length) lines.push('عدد موديلات المخزون: '+(products||[]).length+'، وعدد الوحدات: '+(units||[]).length+'. اكتب كود الموديل أو الشاسيه أو رقم الموتور لعرض السجل.');
+        const {product,productUnits}=selection.match;
+        const supplier=(suppliers||[]).find(row=>Number(row.id)===Number(product.supplierId));
+        const category=String(product.businessCategory||product.category||'').toLowerCase();
+        const stock=Math.max(0,Math.floor(Number(product.stockQuantity)||0));
+        const availableUnits=productUnits.filter(unit=>unit.status==='متاح');
+        lines.push('بيانات المنتج: '+([product.manufacturer,product.modelName||product.productName||product.brand].filter(Boolean).join(' — ')||'—'),
+          'كود المنتج: '+(product.code||'—')+' | التصنيف: '+category,
+          'السعر المسجل: '+money(product.price)+' | المورد: '+(supplier?.name||'—'),
+          'المخزون الكمي: '+stock+' | الوحدات الفردية: '+productUnits.length+' | المتاحة: '+availableUnits.length);
+        const labels=window.BakryRetailProductCatalog?.specLabels||{};
+        for(const [key,value] of Object.entries(product.specifications||{}))if(value!==''&&value!=null)lines.push('• '+(labels[key]||key)+': '+String(value));
+        for(const unit of productUnits.slice(0,20)){
+          const identity=[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ');
+          lines.push('• '+(identity||'وحدة '+unit.id)+' | '+(unit.branch||'—')+' | '+(unit.status||'—'));
+        }
+      }else lines.push('عدد المنتجات المسجلة: '+(productRows||[]).length+'. اكتب اسم المنتج أو الماركة أو الموديل أو الكود أو Serial / IMEI لعرض التفاصيل.');
     }
     if(asksPurchase){
       const [purchases,purchaseItems,units,products,suppliers,dues]=await Promise.all([
@@ -448,8 +458,10 @@
           'عدد الأصناف/القطع: '+rows.length);
         for(const item of rows.slice(0,20)){
           const unit=(units||[]).find(u=>Number(u.id)===Number(item.unitId));
-          const product=(products||[]).find(prod=>Number(prod.id)===Number(unit?.productId));
-          lines.push('• '+(product?.brand||'صنف')+' '+(product?.year||'')+' | شاسيه '+(unit?.chassis||'—')+' | موتور '+(unit?.motor||'—')+' | '+money(item.purchasePrice??item.price));
+          const productId=Number(item.productId||item.product_id||unit?.productId||unit?.product_id||0);
+          const product=(products||[]).find(prod=>Number(prod.id)===productId);
+          const identity=[unit?.serialNumber,unit?.imei1,unit?.imei2].filter(Boolean).join(' / ');
+          lines.push('• '+(product?.manufacturer?product.manufacturer+' — ':'')+(product?.modelName||product?.productName||product?.brand||'صنف')+' | الكمية '+(item.quantity||1)+' | '+(identity?'Serial / IMEI '+identity:'صنف كمي')+' | '+money(item.unitCost??item.purchasePrice??item.price));
         }
       } else if(!selection.ambiguous.length) lines.push('عدد فواتير الشراء المسجلة: '+(purchases||[]).length+'. اكتب رقم الفاتورة أو اسم المورد لعرض تفاصيلها.');
     }
@@ -467,11 +479,12 @@
       const candidates = (sales || []).map(sale => {
         const customer = customerMap.get(Number(sale.customerId || sale.customer_id)) || {};
         const unit = unitMap.get(Number(sale.unitId || sale.unit_id));
-        const product = unit ? productMap.get(Number(unit.productId || unit.product_id)) || {} : {};
+        const productId=Number(sale.productId||sale.product_id||unit?.productId||unit?.product_id||0);
+        const product = productMap.get(productId) || {};
         const invoiceDigits = String(sale.invoiceNo || '').replace(/\D/g, '');
         const values = [sale.invoiceNo, invoiceDigits, sale.code, sale.id, customer.name, customer.code,
-          unit && (unit.chassis || unit.chassisNumber), unit && (unit.motor || unit.motorNumber),
-          product.brand, product.model].map(normalizeCustomerLookup).filter(value => value.length >= 3);
+          unit && (unit.serialNumber||unit.imei1||unit.imei2),sale.serialNumber,sale.imei1,sale.imei2,
+          product.code,product.brand,product.productName,product.manufacturer,product.modelName].map(normalizeCustomerLookup).filter(value => value.length >= 3);
         return { sale, customer, unit, product, score: values.reduce((best, value) =>
           q.includes(value) ? Math.max(best, value.length) : best, 0) };
       }).filter(item => item.score > 0);
@@ -508,9 +521,8 @@
           'العميل: ' + (item.customer.name || '—') + ' | كود العميل: ' + (item.customer.code || '—'),
           'هاتف العميل: ' + (admin ? decryptCustomerValue(item.customer.phone) || '—' : (item.customer.phone ? 'محجوب حسب الصلاحية' : '—')),
           'التاريخ: ' + (sale.saleDate || sale.date || '—') + ' | الفرع: ' + (sale.branch || '—'),
-          'المنتج: ' + ([item.product.brand, item.product.model, item.product.year, item.product.cc, item.unit && item.unit.model].filter(Boolean).join(' ') || '—'),
-          'الشاسيه: ' + (item.unit && (item.unit.chassis || item.unit.chassisNumber) || '—') +
-            ' | الموتور: ' + (item.unit && (item.unit.motor || item.unit.motorNumber) || '—'),
+          'المنتج: ' + ([item.product.manufacturer,item.product.modelName||item.product.productName||item.product.brand,item.product.storage,item.product.ram].filter(Boolean).join(' — ') || sale.productName || '—'),
+          'Serial / IMEI: ' + ([item.unit?.serialNumber||sale.serialNumber,item.unit?.imei1||sale.imei1,item.unit?.imei2||sale.imei2].filter(Boolean).join(' / ') || 'مخزون كمي '+(sale.quantity||1)),
           'قيمة البيع: ' + money(sale.salePrice || sale.totalAmount) + ' | المقدم: ' + money(sale.downpayment) +
             ' | المتبقي المسجل: ' + money(sale.remainingAmount),
           'صافي المقبوضات والعكوسات المرتبطة: ' + money(netCollected),
@@ -681,19 +693,6 @@
         }
       } else lines.push('عدد القضايا المسجلة: '+(records||[]).length+'. اكتب اسم الشخص أو رقم القضية للبحث.');
     }
-    if(asksOutgoing){
-      const records=await readLocalStore('outgoing_records');
-      const matches=(records||[]).map(row=>{
-        const values=[row.name,row.nid,row.trader,row.licenseNumber,row.chassis,row.motor,row.outgoingNumber,row.authority].map(normalizeCustomerLookup).filter(v=>v.length>=3);
-        return {row,score:values.reduce((best,value)=>q.includes(value)?Math.max(best,value.length):best,0)};
-      }).filter(x=>x.score).sort((a,b)=>b.score-a.score);
-      if(matches.length){
-        for(const {row} of matches.slice(0,12))
-          lines.push('سجل صادر رقم: '+(row.outgoingNumber||'—')+' | الاسم: '+(row.name||'—'),
-            'التاجر: '+(row.trader||'—')+' | رقم الرخصة: '+(row.licenseNumber||'—')+' | الجهة: '+(row.authority||'—'),
-            'الشاسيه: '+(row.chassis||'—')+' | الموتور: '+(row.motor||'—')+' | تاريخ الصدور: '+(row.issueDate||'—'));
-      } else lines.push('عدد سجلات الصادر: '+(records||[]).length+'. اكتب الاسم أو رقم الصادر أو الشاسيه أو الموتور.');
-    }
     if(asksPromises){
       const [notes,customers,sales]=await Promise.all([readLocalStore('collection_notes'),readLocalStore('customers'),readLocalStore('sales')]);
       const customerMap=new Map((customers||[]).map(row=>[Number(row.id),row]));
@@ -750,10 +749,7 @@
       const value = field(line, '(?:محل\\s+)?(?:الإقامة|السكن|العنوان)');
       return value ? 'العنوان: ' + value : (line || 'لم أجد عنوانًا مسجلًا لهذا السجل.');
     }
-    if (/(?:الشاسيه|رقم الشاسيه|الموتور|رقم الموتور)/.test(raw) && !/(?:مورد|المورد)/.test(raw)) {
-      const line = pick([/الشاسيه|الموتور/]);
-      if (line) return line.replace(/^.*?(الشاسيه|الموتور)/, '$1');
-    }
+    if (/(?:Serial Number|سيريال|IMEI|رقم تسلسلي)/i.test(raw) && !/(?:مورد|المورد)/.test(raw)) { const line=pick([/Serial|IMEI|الرقم التسلسلي/i]); if(line)return line; }
     if (/(?:عليه كام قسط|فاضل كام قسط|متبقي كام قسط|عدد الأقساط المتبقية|عدد الاقساط المتبقية)/.test(raw)) {
       const line = pick([/عدد الأقساط|عدد الاقساط/]);
       const match = line.match(/المتبقي\s*[:：]\s*(\d+)/);
@@ -775,54 +771,37 @@
   }
 
   async function queryLocalUnitSupplierAnswer(question) {
-    const raw = String(question || '');
-    if (!/(?:مورد|المورد|الموردين)/.test(raw) || !/(?:شاسيه|الشاسيه|موتور|الموتور)/.test(raw)) return null;
+    const raw=String(question||'');
+    if(!/(?:مورد|المورد|الموردين)/.test(raw)||!/(?:serial|imei|سيريال|رقم تسلسلي)/i.test(raw))return null;
     await MotoDB.ensureReady();
-    const [units, products, purchases, purchaseItems, suppliers] = await Promise.all([
-      readLocalStore('units'), readLocalStore('products'), readLocalStore('purchases'),
-      readLocalStore('purchase_items'), readLocalStore('suppliers')
+    const [units,products,purchases,purchaseItems,suppliers]=await Promise.all([
+      readLocalStore('units'),readLocalStore('products'),readLocalStore('purchases'),readLocalStore('purchase_items'),readLocalStore('suppliers')
     ]);
-    const q = normalizeCustomerLookup(raw);
-    const candidates = [];
-    for (const unit of units || []) {
-      const chassis = normalizeCustomerLookup(unit.chassis || unit.chassisNumber || '');
-      const motor = normalizeCustomerLookup(unit.motor || unit.motorNumber || '');
-      const matched = [chassis, motor].filter(value => value.length >= 4 && q.includes(value));
-      if (!matched.length) continue;
-      const product = (products || []).find(row => Number(row.id) === Number(unit.productId || unit.product_id)) || {};
-      const linkedItems = (purchaseItems || []).filter(item =>
-        Number(item.unitId || item.unit_id) === Number(unit.id) ||
-        (chassis && normalizeCustomerLookup(item.chassis || item.chassisNumber || '') === chassis) ||
-        (motor && normalizeCustomerLookup(item.motor || item.motorNumber || '') === motor)
-      );
-      const linkedPurchases = linkedItems.map(item =>
-        (purchases || []).find(purchase => Number(purchase.id) === Number(item.purchaseId || item.purchase_id))
-      ).filter(Boolean);
-      const supplierIds = new Set([
-        unit.supplierId, unit.supplier_id, product.supplierId, product.supplier_id,
-        ...linkedPurchases.map(purchase => purchase.supplierId || purchase.supplier_id)
-      ].map(Number).filter(value => Number.isFinite(value) && value > 0));
-      const supplierRows = [...supplierIds].map(id => (suppliers || []).find(row => Number(row.id) === id)).filter(Boolean);
-      candidates.push({unit, product, linkedPurchases, supplierRows, score: Math.max(...matched.map(value => value.length))});
+    const q=normalizeCustomerLookup(raw),candidates=[];
+    for(const unit of units||[]){
+      const ids=[unit.serialNumber,unit.imei1,unit.imei2].map(normalizeCustomerLookup).filter(value=>value.length>=4);
+      const matched=ids.filter(value=>q.includes(value));if(!matched.length)continue;
+      const product=(products||[]).find(row=>Number(row.id)===Number(unit.productId||unit.product_id))||{};
+      const linkedItems=(purchaseItems||[]).filter(item=>Number(item.unitId||item.unit_id)===Number(unit.id));
+      const linkedPurchases=linkedItems.map(item=>(purchases||[]).find(purchase=>Number(purchase.id)===Number(item.purchaseId||item.purchase_id))).filter(Boolean);
+      const supplierIds=new Set([unit.supplierId,unit.supplier_id,product.supplierId,product.supplier_id,...linkedPurchases.map(purchase=>purchase.supplierId||purchase.supplier_id)].map(Number).filter(value=>Number.isFinite(value)&&value>0));
+      const supplierRows=[...supplierIds].map(id=>(suppliers||[]).find(row=>Number(row.id)===id)).filter(Boolean);
+      candidates.push({unit,product,linkedPurchases,supplierRows,score:Math.max(...matched.map(value=>value.length))});
     }
-    candidates.sort((a,b) => b.score - a.score);
-    if (!candidates.length) return 'لم أجد رقم شاسيه أو موتور مطابقًا في سجلات المخزون المحلية.';
-    const best = candidates.filter(item => item.score === candidates[0].score);
-    if (best.length > 1) return 'وجدت أكثر من وحدة مطابقة. اكتب رقم الشاسيه أو الموتور كاملًا لتحديد المورد بدقة.';
-    const item = best[0];
-    const unique = new Map();
-    for (const supplier of item.supplierRows) unique.set(Number(supplier.id), supplier);
-    if (!unique.size) return 'وجدت الوحدة، لكن لم أجد ارتباط مورد موثقًا لها في بيانات الشراء أو المخزون.';
-    const rows = [...unique.values()];
-    if (rows.length === 1) {
-      const supplier = rows[0];
-      const invoices = item.linkedPurchases.map(purchase => purchase.invoiceNo || purchase.purchaseNumber || purchase.id).filter(Boolean);
-      return 'المورد: ' + (supplier.name || 'غير محدد') +
-        (invoices.length ? '\nفاتورة الشراء: ' + [...new Set(invoices)].join('، ') : '') +
-        '\nالشاسيه: ' + (item.unit.chassis || item.unit.chassisNumber || '—') +
-        ' | الموتور: ' + (item.unit.motor || item.unit.motorNumber || '—');
+    candidates.sort((a,b)=>b.score-a.score);
+    if(!candidates.length)return 'لم أجد Serial أو IMEI مطابقًا في سجلات المخزون المحلية.';
+    const best=candidates.filter(item=>item.score===candidates[0].score);
+    if(best.length>1)return 'وجدت أكثر من وحدة مطابقة. اكتب Serial Number أو IMEI كاملًا لتحديد المورد بدقة.';
+    const item=best[0],unique=new Map();for(const supplier of item.supplierRows)unique.set(Number(supplier.id),supplier);
+    if(!unique.size)return 'وجدت الوحدة، لكن لم أجد ارتباط مورد موثقًا لها في بيانات الشراء أو المخزون.';
+    const rows=[...unique.values()];
+    if(rows.length===1){
+      const supplier=rows[0],invoices=item.linkedPurchases.map(purchase=>purchase.invoiceNo||purchase.purchaseNumber||purchase.id).filter(Boolean);
+      return 'المورد: '+(supplier.name||'غير محدد')+(invoices.length?'\nفاتورة الشراء: '+[...new Set(invoices)].join('، '):'')+
+        '\nالمنتج: '+(item.product.modelName||item.product.productName||item.product.brand||'—')+
+        '\nSerial / IMEI: '+[item.unit.serialNumber,item.unit.imei1,item.unit.imei2].filter(Boolean).join(' / ');
     }
-    return 'الموردون المرتبطون بهذه الوحدة:\n' + rows.map(row => '• ' + (row.name || 'مورد غير محدد')).join('\n');
+    return 'الموردون المرتبطون بهذه الوحدة:\n'+rows.map(row=>'• '+(row.name||'مورد غير محدد')).join('\n');
   }
 
   async function queryLocalProgramAnswer(question) {
@@ -849,8 +828,8 @@
     if (sectionHelp && !sectionDataDetail) return false;
     const explicitContext = /(?:المعرض|عندنا|عندي|في النظام|في البرنامج|مسجل(?:ة)?|بيانات العميل|بيانات المعرض|بيانات الضامن|ملف العميل|ملف المورد|بياناته|بياناتها|حسابه|حسابها|ملفه|ملفها|عقده|عقدها|أقساطه|اقساطه|مبيعاته|رصيده|تاريخه)/.test(q);
     const dataIntent = /(?:كم|كام|هل|فيه|موجود|موجوده|متوفر|متوفرة|متاح|متاحة|عندك|عندي|عايز اعرف|عاوز اعرف|عدد|اجمالي|إجمالي|قيمة|رصيد|متبقي|مديون|مستحق|متاخر|متأخر|متعثر|تعثر|مين|من هو|ما اسم|اسم العميل|اسم المورد|اسم الضامن|اسم الفرع|رقم|هاتف|تليفون|موبايل|عنوان|العنوان|الرقم القومي|هات|هاتلي|جيبلي|اعرض|وريني|ابحث|دور على|كشف|تقرير|ملخص|حساب|احصاء|احصائيات|تفاصيل|بيانات|معلومات|ملف|حركة|الحركات|اخر|آخر|احدث|أحدث|دفع|سدد|سدّد|اشترى|بيع|اشترى|سداد)/.test(q);
-    const businessData = /(?:عميل|عملاء|مبيعات|بيع|اشترى|شراء|تقسيط|قسط|اقساط|أقساط|سداد|تحصيل|مورد|مشتريات|فاتورة|مخزون|موديل|دراجة|موتوسيكل|قطع|قطعة|وحدة|خزينة|خزنة|البنك|بنك|نقدية|قبض|صرف|ضامن|كفيل|فرع|فروع|شاسيه|موتور|مرتجع|عكوسات|سند|قضية|قضايا|الصادر|رقم صادر|صادر|وعد سداد|وعود السداد|مستحقات|متعثر|تعثر|سجل العمليات|سجل النشاط|هاتف|موبايل|تليفون|العنوان|عنوان|رقم قومي)/.test(q);
-    const namedRecord = /(?:العميل|عميل|الضامن|ضامن|المورد|مورد|القضية|قضية|الصادر|رقم صادر|كود|رقم|فاتورة|الشاسيه|شاسيه|الموتور|موتور)\s+[\u0621-\u064A\d]/.test(q);
+    const businessData = /(?:عميل|عملاء|مبيعات|بيع|شراء|تقسيط|قسط|أقساط|سداد|تحصيل|مورد|مشتريات|فاتورة|مخزون|منتج|موديل|هاتف|موبايل|إكسسوار|اكسسوار|سماعة|إيربودز|أجهزة منزلية|وحدة|خزينة|بنك|نقدية|قبض|صرف|ضامن|كفيل|فرع|فروع|Serial|IMEI|سيريال|مرتجع|عكوسات|سند|قضية|وعد سداد|مستحقات|متعثر|سجل العمليات|سجل النشاط|تليفون|عنوان|العنوان|رقم قومي)/i.test(q);
+    const namedRecord = /(?:العميل|عميل|الضامن|ضامن|المورد|مورد|القضية|قضية|كود|رقم|فاتورة|المنتج|الموديل|Serial|IMEI|سيريال)\s+[\u0621-\u064A\d]/i.test(q);
     const namedPersonDataQuestion = /(?:^|\s)[\u0621-\u064A]{2,}(?:\s+[\u0621-\u064A]{2,}){0,3}\s+(?:دفع|دفعته|سدد|سدّد|سداد|عليه|عليها|عنده|عندها|له|لها|معاه|معاها|اشترى|اشترت|امتى|متى|بياناته|بياناتها|حسابه|حسابها|عقده|عقدها|اقساطه|اقساطها|مبيعاته|رصيده|اخر قسط|آخر قسط)/.test(q);
     return explicitContext || namedRecord || namedPersonDataQuestion || (dataIntent && businessData);
   }
@@ -880,8 +859,8 @@
     customers: 'إدارة العملاء: البحث عن العملاء وبيانات الاتصال والعقود وسجل التعاملات.',
     guarantors: 'إدارة الضامنين: بيانات الضامنين المرتبطين بعقود العملاء ومراجعة وسائل التواصل.',
     suppliers: 'إدارة الموردين: بيانات الموردين وفواتير الشراء والمديونيات والمدفوعات.',
-    purchases: 'إدارة المشتريات: تسجيل فواتير الشراء وربط الموردين بالوحدات الداخلة للمخزون.',
-    products: 'المخزون والمنتجات: تعريف الموديلات والأنواع ومتابعة الوحدات وأرقام الشاسيه والموتور.',
+    purchases: 'إدارة المشتريات: تسجيل فواتير الهواتف ذات Serial / IMEI والأصناف الكمية وربط الموردين بالمنتجات والمخزون.',
+    products: 'المنتجات والمخزون: تعريف الهواتف والماركات والموديلات ومواصفاتها، وإدارة Serial وIMEI والأرصدة الكمية للإكسسوارات والأجهزة والسماعات.',
     sales: 'المبيعات: تسجيل البيع النقدي أو بالتقسيط ومراجعة الفواتير والعقود.',
     installments: 'الأقساط والتحصيل: متابعة جداول الاستحقاق والتحصيل والمتأخرات ووعود السداد.',
     accounting: 'الحسابات والخزينة: مراجعة سندات القبض والصرف وأرصدة النقدية والبنك ومستحقات الموردين.',
@@ -889,12 +868,10 @@
     'six-month-audit': 'جرد تجاوز 6 شهور: حصر العملاء والعقود التي لديها أقساط غير مسددة تأخر أولها ستة أشهر تقويمية أو أكثر.',
     'fully-paid-customers': 'العملاء المنتهية أقساطهم: العملاء الذين أتموا سداد عقد تقسيط واحد على الأقل.',
     'inventory-audit': 'الجرد الشامل: مراجعة الوحدات والموديلات والفروع وحالة المخزون.',
-    'outgoing-register': 'رقم الصادر: متابعة سجلات الصادر وبيانات المركبات والتجار.',
     cases: 'القضايا: ربط ملفات القضايا بالعملاء والضامنين ومتابعة مستنداتها.',
     'customer-credit': 'الملف الائتماني: عرض تاريخ العميل والتزاماته وعقوده.',
     'unclassified-customers': 'العملاء غير المصنفين: مراجعة العملاء الذين لم يتم استكمال تصنيفهم وإدراجهم ضمن شرائح المتابعة المناسبة.',
     'guarantor-risk': 'مخاطر الضامنين: مراجعة العقود والمخاطر المرتبطة بالضمانات.',
-    traffic: 'المرور: متابعة جوابات وإخطارات المرور المسجلة.',
     calculator: 'حاسبة التقسيط: حساب المقدم والزيادة وقيمة الأقساط ومدد السداد.',
     defaults: 'تقرير التعثر: مراجعة حالات التعثر والمتأخرات.',
     settings: 'الإعدادات: ضبط إعدادات التشغيل والنسخ الاحتياطي والربط المتاح.',
@@ -1059,13 +1036,11 @@
     {route:'products', re:/^(?:افتح|روح|اذهب) (?:المخزون|المنتجات|المخزون والقطع)$/},
     {route:'sales', re:/^(?:افتح|روح|اذهب) (?:صفحه )?(?:المبيعات|البيع|اداره المبيعات)$/},
     {route:'installments', re:/^(?:افتح|روح|اذهب) (?:صفحه )?(?:الاقساط|التحصيل|الاقساط والتحصيل)$/},
-    {route:'traffic', re:/^(?:افتح|روح|اذهب) (?:المرور|جوابات المرور|اخطارات المرور)$/},
     {route:'calculator', re:/^(?:افتح|روح|اذهب) (?:حاسبه التقسيط|الحاسبه)$/},
     {route:'defaults', re:/^(?:افتح|روح|اذهب) (?:تقرير التعثر|المتعثرين|التعثر)$/},
     {route:'accounting', re:/^(?:افتح|روح|اذهب) (?:الخزينه|الخزنه|الخزانه|الحسابات|المحاسبه)$/},
     {route:'reports', re:/^(?:افتح|روح|اذهب) (?:صفحه )?(?:التقارير|التقرير|التقارير الذكيه)$/},
     {route:'inventory-audit', re:/^(?:افتح|روح|اذهب) (?:الجرد|الجرد الشامل)$/},
-    {route:'outgoing-register', re:/^(?:افتح|روح|اذهب) (?:رقم الصادر|الصادر)$/},
     {route:'cases', re:/^(?:افتح|روح|اذهب) (?:القضايا|ملف القضايا)$/},
     {route:'six-month-audit', re:/^(?:افتح|روح|اذهب) (?:جرد تجاوز 6 شهور|جرد الست شهور)$/},
     {route:'fully-paid-customers', re:/^(?:افتح|روح|اذهب) (?:العملاء المنتهيه اقساطهم|العملاء اللي خلصوا اقساطهم)$/},

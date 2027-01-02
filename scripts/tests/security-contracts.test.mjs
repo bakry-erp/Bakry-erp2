@@ -29,9 +29,9 @@ test('local desktop boundary and repository remain explicit', async () => {
 
 test('release preserves version, SQLite schema and worker protocol', async () => {
   const release = JSON.parse(await read('release.json'));
-  assert.equal(release.version, '9.5.1');
-  assert.equal(release.displayVersion, 'V9.5.1');
-  assert.equal(release.release, 'R6.8');
+  assert.equal(release.version, '9.6.0');
+  assert.equal(release.displayVersion, 'V9.6.0');
+  assert.equal(release.release, 'R7.0');
   assert.equal(release.schemaVersion, 9);
   assert.equal(release.workerProtocol, 13);
 });
@@ -139,8 +139,8 @@ test('Bakry AI ships as a local SQLite data assistant without model or inference
   ]) {
     await assert.rejects(read(removed), {code:'ENOENT'}, 'removed model/runtime file should be absent: '+removed);
   }
-  assert.match(release.notes[0], /مساعد محلي قائم على قواعد قراءة SQLite فقط/);
-  assert.match(release.notes[0], /إزالة النموذج والمحرك/);
+  assert.ok(release.notes.some(note => /مساعد محلي قائم على قواعد قراءة SQLite فقط/.test(note)));
+  assert.ok(release.notes.some(note => /إزالة النموذج والمحرك/.test(note)));
   assert.match(security, /يمكن استخراج ZIP وقراءة الشيفرة/);
   assert.match(security, /لا نغيّر طريقة بناء EXE/);
 });
@@ -234,20 +234,20 @@ test('manual update signal advances internal hotfix without changing public rele
     read('index.html')
   ]);
   const manifest = JSON.parse(rawManifest);
-  assert.equal(manifest.version, '9.5.1');
-  assert.equal(manifest.displayVersion, 'V9.5.1');
-  assert.equal(manifest.release, 'R6.8');
-  assert.equal(manifest.hotfixRevision, 70);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v951-r68-hf70');
-  assert.equal(manifest.assets.resourceSetVersion, '9.5.1-r68-hf70');
+  assert.equal(manifest.version, '9.6.0');
+  assert.equal(manifest.displayVersion, 'V9.6.0');
+  assert.equal(manifest.release, 'R7.0');
+  assert.equal(manifest.hotfixRevision, 71);
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r71-hf71');
+  assert.equal(manifest.assets.resourceSetVersion, '9.6.0-r71-hf71');
   assert.ok(manifest.assets.resources.every(entry => {
     const parsed = new URL(entry.url, 'https://bakry.invalid/');
     const version = parsed.searchParams.get('v');
-    return version === null || version === '9.5.1-r68-hf70';
+    return version === null || version === '9.6.0-r71-hf71';
   }));
-  assert.ok(html.includes('9.5.1-r68-hf70'), 'entry-point cache keys must use the current hotfix revision');
+  assert.ok(html.includes('9.6.0-r71-hf71'), 'entry-point cache keys must use the current hotfix revision');
   assert.doesNotMatch(html, /9\.4\.17-r61/, 'entry-point resources must not retain the retired cache key');
-  assert.match(identity, /version: RELEASE_VERSION, build: 'R6.8', hotfixRevision: 70/);
+  assert.match(identity, /version: RELEASE_VERSION, build: 'R7.0', hotfixRevision: 71/);
 });
 
 

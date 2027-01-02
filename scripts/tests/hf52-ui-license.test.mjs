@@ -73,17 +73,22 @@ test('monthly dues printing uses an in-app preview and never opens a blank tab',
 
 test('HF55 manifest pins changed offline resources and preserves SQLite/runtime contracts', async () => {
   const manifest = JSON.parse(await read('release.json'));
-  console.log('[HF63 manifest index entry]', JSON.stringify(manifest.assets.resources.filter(item => item.url.split('?')[0] === './index.html')));
-  assert.equal(manifest.version, '9.5.1');
-  assert.equal(manifest.release, 'R6.8');
-  assert.equal(manifest.hotfixRevision, 70);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v951-r68-hf70');
-  assert.equal(manifest.assets.resourceSetVersion, '9.5.1-r68-hf70');
+  assert.equal(manifest.version, '9.6.0');
+  assert.equal(manifest.release, 'R7.0');
+  assert.equal(manifest.hotfixRevision, 71);
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r71-hf71');
+  assert.equal(manifest.assets.resourceSetVersion, '9.6.0-r71-hf71');
   assert.equal(manifest.assets.resourceCount, manifest.assets.resources.length);
   assert.equal(manifest.schemaVersion, 9);
   assert.equal(manifest.workerProtocol, 13);
 
   const changed = [
+    'js/data/retail-product-catalog.js',
+    'js/modules/products.js',
+    'js/modules/installments.js',
+    'js/core/app-search.js',
+    'js/core/app-notifications.js',
+
     'index.html',
     'desktop-tabs.html',
     'css/style.css',
@@ -121,7 +126,12 @@ test('HF55 manifest pins changed offline resources and preserves SQLite/runtime 
     'js/platform/release-updater.js',
     'js/platform/service-worker-registration.js',
     'js/platform/document-export.js',
-    'manifest.webmanifest'
+    'manifest.webmanifest',
+    'js/core/business-profile.js',
+    'js/data/sqlite-business-module-catalog.js',
+    'js/data/sqlite-page-repository-bindings.js',
+    'database/sqlite/schema-v9.sql',
+    'css/hf65-print-refinement.css',
   ];
   const actualHashes = await Promise.all(changed.map(async path => ({path, hash: sha256(await read(path))})));
   for (const item of actualHashes) console.log('[HF61 resource digest]', item.path, item.hash);

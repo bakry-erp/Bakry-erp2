@@ -58,7 +58,7 @@ test('all pages keep the shared HF31 page shell and RTL title structure', async 
   const css = await read('css/hf31-layout-alignment.css');
   const pages = [
     'purchases-page', 'customer-credit-page', 'unclassified-customers-page',
-    'guarantor-risk-page', 'inventory-audit-page', 'outgoing-register-page',
+    'guarantor-risk-page', 'inventory-audit-page',
     'cases-page', 'six-month-audit-page', 'fully-paid-customers-page',
     'audit-page', 'accounting-page', 'installments-page'
   ];
