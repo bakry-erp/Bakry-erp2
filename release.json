@@ -1,6 +1,7 @@
 {
   "product": "Bakry ERP",
   "version": "9.5.0",
+  "resourceCount": 365,
   "displayVersion": "V9.5.0",
   "release": "R6.8",
   "workerBuild": "9.5.0-r68",
