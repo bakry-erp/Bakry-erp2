@@ -319,7 +319,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.5.1-r68-hf69",
-        "sha256": "93b30a2464ab08e16efd0efc1fd4ee110f294ee5fb297b3971fa9d318e2dc80c",
+        "sha256": "5f7edd148c4a9028ad80351387f19a9e18c695b298093bd2342aeaf1ddeb9879",
         "required": true
       },
       {
