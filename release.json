@@ -316,7 +316,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.6.0-r71-hf71",
-        "sha256": "9b157ef4d86d6f1211303b4ef0aa928d633d9661ffb27e71962b8cb214040965",
+        "sha256": "c66956564bc5a70e3fdd2e3d5038226e1b07895c6c0ea7ef1885aea85a52e338",
         "required": true
       },
       {
@@ -686,12 +686,12 @@
       },
       {
         "url": "./js/platform/service-worker-registration.js?v=9.6.0-r71-hf71",
-        "sha256": "acef286d6d635a82e5bf810ed9eca58fdc4e72b3166fbcdda075d51384792745",
+        "sha256": "082d441be763fc7556ddf72911acfcf8ad74ee499296c63a93de952e7a064302",
         "required": true
       },
       {
         "url": "./js/platform/release-updater.js?v=9.6.0-r71-hf71",
-        "sha256": "78c069165dd9499f968bc0f1e74533ec962268821675ff17335f592b62f39d24",
+        "sha256": "d22c091b2abee14840aa1d759df740faf354bce578a3e2190bb6a1e39978695a",
         "required": true
       },
       {
@@ -846,7 +846,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.6.0-r71-hf71",
-        "sha256": "ad9e23cd85273f22941fcf1ea32429991b73b58680a416f34f4272dae2a1f7ea",
+        "sha256": "16376b88f32e2aae5a605dafe4ddf4babcfdad7403c9e010f4315ec75f7d8cc7",
         "required": true
       },
       {
@@ -1186,7 +1186,7 @@
       },
       {
         "url": "./js/platform/release-updater.js",
-        "sha256": "78c069165dd9499f968bc0f1e74533ec962268821675ff17335f592b62f39d24",
+        "sha256": "d22c091b2abee14840aa1d759df740faf354bce578a3e2190bb6a1e39978695a",
         "required": true
       },
       {
@@ -1196,7 +1196,7 @@
       },
       {
         "url": "./js/platform/service-worker-registration.js",
-        "sha256": "acef286d6d635a82e5bf810ed9eca58fdc4e72b3166fbcdda075d51384792745",
+        "sha256": "082d441be763fc7556ddf72911acfcf8ad74ee499296c63a93de952e7a064302",
         "required": true
       },
       {
@@ -1566,7 +1566,7 @@
       },
       {
         "url": "./js/data/sqlite-desktop-runtime-bridge.js?v=9.6.0-r71-hf71",
-        "sha256": "d1217f9dcf3c4bdcce6f460daef01a454eaa659fb6f9841190693534980b6d5d",
+        "sha256": "9dfa9b2355efb8d68054b7268bed75f5d315a074d0280e172ed7aa6473896871",
         "required": true
       },
       {
@@ -1856,7 +1856,7 @@
       },
       {
         "url": "./js/platform/document-export.js?v=9.6.0-r71-hf71",
-        "sha256": "98973a397edd792cacaf94d00ea1a7aa0589d6de32f9100e58809a64a45d7d9d",
+        "sha256": "1120e09dd3a0dca0d366a75e7877257210154f4e4ceb74d3b12508d12f37e601",
         "required": true
       },
       {
