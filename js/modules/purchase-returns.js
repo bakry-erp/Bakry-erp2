@@ -422,22 +422,64 @@
         if(matchedRefund.length!==1 || Number(matchedRefund[0].id)!==Number(tx.id))throw new Error('تعذر مطابقة سند القبض المحدد مع مرتجع واحد فقط.');
         const purchaseItems=await MotoDB.getAll('purchase_items');
         const units=await MotoDB.getAll('units');
+        const products=await MotoDB.getAll('products');
         const sales=await MotoDB.getAll('sales');
         const itemIds=(returnRecord.returnedItemIds||[]).map(Number);
         const unitIds=(returnRecord.returnedUnitIds||[]).map(Number);
-        if(!itemIds.length || itemIds.length!==unitIds.length ||
-           new Set(itemIds).size!==itemIds.length || new Set(unitIds).size!==unitIds.length)throw new Error('قائمة القطع أو الوحدات في المرتجع ناقصة أو مكررة.');
+        const quantityDetails=Array.isArray(returnRecord.returnedQuantities)?returnRecord.returnedQuantities:[];
+        if(!itemIds.length ||
+           new Set(itemIds).size!==itemIds.length ||
+           new Set(unitIds).size!==unitIds.length ||
+           quantityDetails.some(row=>!Number.isSafeInteger(Number(row.itemId)) || !Number.isSafeInteger(Number(row.productId)) ||
+             !Number.isSafeInteger(Number(row.quantity)) || Number(row.quantity)<=0 || money(row.amount)<=0)) {
+          throw new Error('قائمة بنود أو كميات المرتجع ناقصة أو مكررة.');
+        }
         const items=itemIds.map(itemId=>purchaseItems.find(row=>Number(row.id)===itemId && Number(row.purchaseId)===previewPurchaseId));
         const returnedUnits=unitIds.map(unitId=>units.find(row=>Number(row.id)===unitId));
         if(items.some(row=>!row) || returnedUnits.some(row=>!row))throw new Error('أحد بنود أو وحدات المرتجع غير موجود؛ أوقفنا استعادة المخزون.');
-        for(let index=0;index<items.length;index++){
-          const item=items[index],unit=returnedUnits[index];
-          if(Number(item.unitId)!==Number(unit.id) ||
-             String(item.purchaseReturnId||'')!==returnId || String(item.returnStatus||'')!=='returned' ||
-             Number(unit.purchaseReturnId)!==Number(returnRecord.id) || String(unit.status||'')!=='مرتجع للمورد' ||
-             sales.some(sale=>Number(sale.unitId)===Number(unit.id)))throw new Error('حالة إحدى القطع تغيرت بعد المرتجع أو ارتبطت بفاتورة بيع؛ لم نعدها للمخزون.');
+        const unitItems=items.filter(item=>item.unitId!=null);
+        if(unitItems.length!==unitIds.length || unitItems.some(item=>!unitIds.includes(Number(item.unitId)))) {
+          throw new Error('عدد الأجهزة المسلسلة لا يطابق الوحدات المرتجعة.');
         }
-        const returnedItemTotal=money(items.reduce((sum,row)=>sum+money(row.lineTotal??row.unitCost),0));
+        for(const item of unitItems){
+          const unit=returnedUnits.find(row=>Number(row.id)===Number(item.unitId));
+          if(!unit || String(item.purchaseReturnId||'')!==returnId || String(item.returnStatus||'')!=='returned' ||
+             Number(unit.purchaseReturnId)!==Number(returnRecord.id) || String(unit.status||'')!=='مرتجع للمورد' ||
+             sales.some(sale=>Number(sale.unitId)===Number(unit.id))) {
+            throw new Error('حالة أحد الأجهزة تغيرت بعد المرتجع أو ارتبط بفاتورة بيع؛ لم نعده للمخزون.');
+          }
+        }
+        const quantityByItem=new Map();
+        const quantityByProduct=new Map();
+        for(const detail of quantityDetails){
+          const item=items.find(row=>Number(row.id)===Number(detail.itemId));
+          const quantity=Math.floor(Number(detail.quantity));
+          const amount=money(detail.amount);
+          if(!item || item.unitId!=null || Number(item.productId)!==Number(detail.productId) ||
+             !Number.isSafeInteger(quantity) || quantity<=0 || amount<=0) {
+            throw new Error('تفاصيل صنف الكمية لا تطابق بند فاتورة الشراء.');
+          }
+          const previous=quantityByItem.get(Number(item.id))||{quantity:0,amount:0,productId:Number(item.productId)};
+          previous.quantity+=quantity;previous.amount=money(previous.amount+amount);
+          quantityByItem.set(Number(item.id),previous);
+          const productTotal=quantityByProduct.get(Number(item.productId))||0;
+          quantityByProduct.set(Number(item.productId),productTotal+quantity);
+          const returnHistory=(item.purchaseReturnHistory||[]).filter(row=>String(row.returnId||'')===returnId);
+          const historyQuantity=returnHistory.reduce((sum,row)=>sum+Math.max(0,Math.floor(Number(row.quantity)||0)),0);
+          const historyAmount=money(returnHistory.reduce((sum,row)=>sum+money(row.amount),0));
+          if(historyQuantity!==quantity || Math.abs(historyAmount-amount)>0.009 ||
+             Math.floor(Number(item.returnedQuantity)||0)<quantity ||
+             money(item.returnedAmount)<amount) {
+            throw new Error('سجل كمية المرتجع تغير أو لا يطابق بند فاتورة الشراء؛ أوقفنا العكس.');
+          }
+        }
+        const quantityItemIds=new Set(quantityByItem.keys());
+        if(items.some(item=>item.unitId==null&&!quantityItemIds.has(Number(item.id)))) {
+          throw new Error('هناك بند كمية في المرتجع بلا تفاصيل كمية موثقة.');
+        }
+        const unitValue=unitItems.reduce((sum,item)=>sum+money(item.lineTotal??item.unitCost),0);
+        const quantityValue=[...quantityByItem.values()].reduce((sum,row)=>money(sum+row.amount),0);
+        const returnedItemTotal=money(unitValue+quantityValue);
         if(Math.abs(returnedItemTotal-returnAmount)>0.05)throw new Error('قيمة بنود المخزون لا تطابق قيمة المرتجع؛ أوقفنا العكس.');
         const audits=await MotoDB.getAll('audit_logs');
         const snapshots=audits.filter(row=>String(row.purchaseReturnSnapshot?.returnRecord?.id??'')===returnId &&
@@ -457,13 +499,43 @@
         const beforeUnits=new Map(snapshot.unitsBefore.map(row=>[Number(row.id),row]));
         const updatedItems=items.map(item=>{
           const before=beforeItems.get(Number(item.id));
-          if(!before || Number(before.unitId)!==Number(item.unitId))throw new Error('نسخة تدقيق بند المخزون لا تطابق البند الحالي.');
-          return restoreMarkedFields(item,before,['returnStatus','purchaseReturnId','returnedAt','returnedAmount']);
+          if(!before || Number(before.purchaseId)!==Number(item.purchaseId) ||
+             Number(before.productId)!==Number(item.productId) ||
+             (before.unitId==null)!==(item.unitId==null)) {
+            throw new Error('نسخة تدقيق بند المخزون لا تطابق البند الحالي.');
+          }
+          if(item.unitId!=null) {
+            if(Number(before.unitId)!==Number(item.unitId))throw new Error('نسخة تدقيق الجهاز لا تطابق الوحدة الحالية.');
+            return restoreMarkedFields(item,before,['returnStatus','purchaseReturnId','returnedAt','returnedAmount']);
+          }
+          const detail=quantityByItem.get(Number(item.id));
+          if(!detail)throw new Error('تفاصيل كمية المرتجع غير موجودة لبند المخزون.');
+          const currentReturned=Math.max(0,Math.floor(Number(item.returnedQuantity)||0));
+          const nextReturned=currentReturned-detail.quantity;
+          const currentAmount=money(item.returnedAmount);
+          const nextAmount=money(currentAmount-detail.amount);
+          if(nextReturned<0 || nextAmount<-0.009)throw new Error('الكمية المرتجعة الحالية أقل من المرتجع الذي نحاول عكسه.');
+          const updated={...item,returnedQuantity:nextReturned,returnedAmount:Math.max(0,nextAmount),
+            purchaseReturnHistory:(item.purchaseReturnHistory||[]).filter(row=>String(row.returnId||'')!==returnId),
+            _cloudUuid:item._cloudUuid||uuid(),_cloudRevision:Number(item._cloudRevision)||0};
+          if(nextReturned<=0)delete updated.returnStatus;
+          else updated.returnStatus=nextReturned>=Math.floor(Number(item.quantity)||0)?'returned':'partial';
+          return updated;
         });
         const updatedUnits=returnedUnits.map(unit=>{
           const before=beforeUnits.get(Number(unit.id));
           if(!before || String(before.status||'')!=='متاح')throw new Error('نسخة تدقيق الوحدة لا تثبت أنها كانت متاحة قبل المرتجع.');
           return restoreMarkedFields(unit,before,['status','purchaseReturnId','returnedToSupplierAt']);
+        });
+        const updatedProducts=[...quantityByProduct.entries()].map(([productId,quantity])=>{
+          const current=products.find(row=>Number(row.id)===Number(productId));
+          if(!current)throw new Error('المنتج المرتبط بمرتجع الكمية غير موجود؛ لم نعدّل أي رصيد.');
+          const stock=Number(current.stockQuantity);
+          if(!Number.isSafeInteger(stock) || stock<0)throw new Error('رصيد المنتج الحالي غير صالح؛ أوقفنا عكس المرتجع.');
+          // Add only the exact returned quantity to the current stock. Do not restore an old snapshot
+          // over stock movements that may have happened after the original return.
+          return {...current,stockQuantity:stock+quantity,
+            _cloudUuid:current._cloudUuid||uuid(),_cloudRevision:Number(current._cloudRevision)||0};
         });
         const updatedHistory=history.slice();
         const reversedAt=new Date().toISOString();
