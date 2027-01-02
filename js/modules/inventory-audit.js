@@ -16,7 +16,7 @@ App.InventoryAudit = {
   _renderGeneration: 0,
   _generateQueued: false,
   _searchIndexes: new WeakMap(),
-  get _stores() { return ['products','units','suppliers','customers','sales','installments','transactions','supplier_dues','purchases','purchase_items','branches','defaults', ...(window.BakryBusinessProfile?.isMotorcycle === true ? ['traffic'] : []), 'notifications','collection_notes','audit_logs']; },
+  get _stores() { return ['products','units','suppliers','customers','sales','installments','transactions','supplier_dues','purchases','purchase_items','branches','defaults', 'notifications','collection_notes','audit_logs']; },
 
   async render() {
     const generation = this._renderGeneration;

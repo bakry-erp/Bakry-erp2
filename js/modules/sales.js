@@ -355,7 +355,7 @@ App.Sales = {
 
         render: async function() {
             const profile = window.BakryBusinessProfile;
-            const motorcycle = profile?.isMotorcycle === true;
+            const motorcycle = false;
             const activities = profile?.current?.activities || [];
             const selectedProduct = document.getElementById('sale-product-select')?.value || '';
             const productSelect = document.getElementById('sale-product-select');
@@ -474,7 +474,7 @@ App.Sales = {
                 if (credit) { credit.innerHTML = ''; credit.classList.add('hidden'); }
             });
 
-            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const motorcycle = false;
             const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true && !motorcycle;
             const unitPlaceholder = motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : mobile ? '-- اختر الهاتف المتاح (Serial / IMEI) --' : '-- اختر الوحدة المتاحة --';
             document.getElementById('sale-unit-select').innerHTML = `<option value="">${unitPlaceholder}</option>`;
@@ -617,7 +617,7 @@ App.Sales = {
             this.selectedProductId = Number(prodId) || null;
             this.selectedUnitId = null;
             const profile = window.BakryBusinessProfile;
-            const motorcycle = profile?.isMotorcycle === true;
+            const motorcycle = false;
             const unitSelect = document.getElementById('sale-unit-select');
             if (!unitSelect) return;
             unitSelect.replaceChildren(new Option(motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : '-- اختر الوحدة المتاحة من المخزون --', ''));
@@ -700,7 +700,7 @@ App.Sales = {
             if (!unit) return;
             const product = allProducts.find(row => Number(row.id) === Number(unit.productId));
             const category = String(unit.businessCategory || product?.businessCategory || product?.category || '').toLowerCase();
-            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const motorcycle = false;
             const rows = motorcycle
                 ? [['رقم الشاسيه', unit.chassis], ['رقم الموتور', unit.motor]]
                 : category === 'mobiles'
@@ -2088,7 +2088,7 @@ App.Sales = {
             try {
                 const sale=await MotoDB.getById('sales',normalizedSaleId);
                 if(!sale){alert('الفاتورة غير موجودة أو سبق إلغاؤها.');return;}
-                const isMotorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+                const isMotorcycleActivity = false;
                 const [sales,installments,transactions,notes,saleGuarantors,traffic,cases,customers,unit,product]=await Promise.all([
                     MotoDB.getAll('sales'),MotoDB.getAll('installments'),MotoDB.getAll('transactions'),MotoDB.getAll('collection_notes'),
                     MotoDB.getAll('sale_guarantors'),isMotorcycleActivity?MotoDB.getAll('traffic'):Promise.resolve([]),MotoDB.getAll('cases_records'),MotoDB.getAll('customers'),
@@ -2203,7 +2203,7 @@ App.Sales = {
                     if (!sale || Number(sale.customerId) !== customerId) throw new Error('تعذر التحقق من الفاتورة المختارة لهذا العميل.');
                 }
 
-                const isMotorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+                const isMotorcycleActivity = false;
                 const [allInstallments, allTransactions, allCollectionNotes, allSaleGuarantors, allTraffic, allCases, allCustomers, unit, product, allSales] = await Promise.all([
                     MotoDB.getAll('installments'), MotoDB.getAll('transactions'), MotoDB.getAll('collection_notes'),
                     MotoDB.getAll('sale_guarantors'), isMotorcycleActivity ? MotoDB.getAll('traffic') : Promise.resolve([]), MotoDB.getAll('cases_records'),
@@ -2619,7 +2619,7 @@ App.Sales = {
             printStyle.innerHTML = '@media print { @page { size: A4 portrait; margin: 5mm 8mm 5mm 8mm; } }';
 
             const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || '').trim().toLowerCase();
-            const isMotorcycleSale = saleCategory === 'motorcycles' || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const isMotorcycleSale = false;
             const isMobileSale = saleCategory === 'mobiles';
             const miniInvoiceCustomerName = cust?.name || sale.customerName || 'عميل نقدي';
             const miniProductName = prod?.modelName || prod?.brand || prod?.productName || sale.productName || 'منتج';
@@ -2760,7 +2760,7 @@ App.Sales = {
 
             const prodSelect = document.getElementById('edit-sale-product-select');
             if (prodSelect) {
-                const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+                const motorcycle = false;
                 prodSelect.innerHTML = `<option value="">${motorcycle ? '-- اختر موديل الدراجة --' : '-- اختر المنتج / موديل الجهاز --'}</option>`;
                 allProducts.filter(p => {
                     const category = String(p.businessCategory || p.category || (motorcycle ? 'motorcycles' : '')).toLowerCase();
@@ -2883,7 +2883,7 @@ App.Sales = {
         populateEditSaleUnits: function(productId, currentSaleUnitId, saleBranch) {
             const unitSelect = document.getElementById('edit-sale-unit-select');
             if (!unitSelect) return;
-            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const motorcycle = false;
             const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
             unitSelect.innerHTML = `<option value="">${motorcycle ? '-- اختر رقم الشاسيه والموتور المتاحين --' : mobile ? '-- اختر الهاتف المتاح (Serial / IMEI) --' : '-- اختر الوحدة المتاحة --'}</option>`;
 
@@ -2959,7 +2959,7 @@ App.Sales = {
                 return;
             }
 
-            const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
+            const motorcycle = false;
             const selectedProduct = allProducts.find(product => Number(product.id) === Number(unit.productId));
             const selectedCategory = String(unit.businessCategory || selectedProduct?.businessCategory || selectedProduct?.category || (window.BakryBusinessProfile?.current?.activities?.length === 1 ? window.BakryBusinessProfile.current.activities[0] : '')).trim().toLowerCase();
             const mobile = !motorcycle && selectedCategory === 'mobiles';
@@ -3020,7 +3020,7 @@ App.Sales = {
             const sale = await MotoDB.getById('sales', saleId);
             if (!sale) return;
             const originalSaleDownpayment = Number(sale.downpayment) || 0;
-            const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
+            const motorcycleActivity = false;
 
             const saleDate = document.getElementById('edit-sale-date').value;
             const salePrice = Number(document.getElementById('edit-sale-price').value) || 0;

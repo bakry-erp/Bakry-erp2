@@ -7,11 +7,7 @@
     { id: 'mobiles', label: 'هواتف محمولة', icon: 'fa-mobile-screen-button' },
     { id: 'accessories', label: 'إكسسوارات', icon: 'fa-headphones' },
     { id: 'homeware', label: 'أجهزة كهربائية ومنزلية', icon: 'fa-plug' },
-    { id: 'airpods', label: 'سماعات وإيربودز', icon: 'fa-headphones' },
-    { id: 'clothing', label: 'ملابس', icon: 'fa-shirt' },
-    { id: 'gifts', label: 'ساعات وهدايا', icon: 'fa-gift' },
-    { id: 'general', label: 'منتجات متنوعة', icon: 'fa-boxes-stacked' },
-    { id: 'motorcycles', label: 'دراجات نارية', icon: 'fa-motorcycle' }
+    { id: 'airpods', label: 'سماعات وإيربودز', icon: 'fa-headphones' }
   ]);
   const SALE_MODES = Object.freeze([
     { id: 'cashier', label: 'كاشير وبيع نقدي', description: 'شاشة نقطة بيع ومخزون وفواتير نقدية.' },
@@ -19,7 +15,7 @@
   ]);
   const RETAIL_ACTIVITY_IDS = Object.freeze(['mobiles', 'accessories', 'homeware', 'airpods']);
   const RETAIL_ACTIVITY_OPTIONS = Object.freeze(ACTIVITY_OPTIONS.filter(item => RETAIL_ACTIVITY_IDS.includes(item.id)));
-  const VALID_ACTIVITIES = new Set(ACTIVITY_OPTIONS.map(item => item.id));
+  const VALID_ACTIVITIES = new Set([...RETAIL_ACTIVITY_IDS, 'clothing', 'gifts', 'general', 'motorcycles']);
   const LEGACY_DATABASE_NAME = 'bakry_erp2_clean_local_v1.sqlite';
 
   function normalizeActivities(value) {
