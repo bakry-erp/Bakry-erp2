@@ -1,4 +1,4 @@
-name: Publish Bakry ERP V9.5.0 Full Project
+name: Publish Bakry ERP V9.5.1 Full Project
 
 on:
   push:
@@ -23,8 +23,8 @@ jobs:
     timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: V9.5.0-R6.8-HF69
-      RELEASE_TITLE: "Bakry ERP 2 V9.5.0 R6.8 HF69"
+      RELEASE_TAG: V9.5.1-R6.8-HF69
+      RELEASE_TITLE: "Bakry ERP 2 V9.5.1 R6.8 HF69"
     steps:
       - name: Download the exact main source without Git SHA-1 checkout
         id: source
@@ -78,15 +78,15 @@ jobs:
           from pathlib import Path
           manifest = json.loads(Path("release.json").read_text(encoding="utf-8"))
           app_release = Path("js/core/app-release.js").read_text(encoding="utf-8")
-          assert manifest.get("version") == "9.5.0", "Unexpected public version"
-          assert manifest.get("displayVersion") == "V9.5.0", "Unexpected display version"
-          assert manifest.get("invoiceVersion") == "V9.5.0", "Invoice version mismatch"
+          assert manifest.get("version") == "9.5.1", "Unexpected public version"
+          assert manifest.get("displayVersion") == "V9.5.1", "Unexpected display version"
+          assert manifest.get("invoiceVersion") == "V9.5.1", "Invoice version mismatch"
           assert manifest.get("release") == "R6.8", "Unexpected release build"
           assert manifest.get("schemaVersion") == 9, "Multi-activity SQLite schema must be version 9"
           assert manifest.get("workerProtocol") == 13, "Unexpected worker protocol"
           assert manifest.get("cacheName") == "bakry-erp-local-v950-r68-hf69", "HF69 cache identity mismatch"
           assert "hotfixRevision: 69" in app_release, "Runtime identity is not HF68"
-          print("V9.5.0 R6.8 HF69 release identity verified.")
+          print("V9.5.1 R6.8 HF69 release identity verified.")
           PY
           node scripts/release/prepare-release-manifest.mjs --check
 
@@ -175,22 +175,22 @@ jobs:
         run: |
           set -euo pipefail
           EXPECTED=(
-            "BakryERP-Setup-x64-V9.5.0-R6.8.exe"
-            "BakryERP-Setup-x64-V9.5.0-R6.8.exe.sha256"
-            "BakryERP-Windows-x64-V9.5.0-R6.8.zip"
-            "BakryERP-Windows-x64-V9.5.0-R6.8.zip.sha256"
-            "BakryERP-Setup-x86-V9.5.0-R6.8.exe"
-            "BakryERP-Setup-x86-V9.5.0-R6.8.exe.sha256"
-            "BakryERP-Windows-x86-V9.5.0-R6.8.zip"
-            "BakryERP-Windows-x86-V9.5.0-R6.8.zip.sha256"
-            "BakryERP-Setup-Windows7-x64-V9.5.0-R6.8.exe"
-            "BakryERP-Setup-Windows7-x64-V9.5.0-R6.8.exe.sha256"
-            "BakryERP-Windows7-x64-V9.5.0-R6.8.zip"
-            "BakryERP-Windows7-x64-V9.5.0-R6.8.zip.sha256"
-            "BakryERP-Setup-Windows7-x86-V9.5.0-R6.8.exe"
-            "BakryERP-Setup-Windows7-x86-V9.5.0-R6.8.exe.sha256"
-            "BakryERP-Windows7-x86-V9.5.0-R6.8.zip"
-            "BakryERP-Windows7-x86-V9.5.0-R6.8.zip.sha256"
+            "BakryERP-Setup-x64-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-x64-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows-x64-V9.5.1-R6.8.zip"
+            "BakryERP-Windows-x64-V9.5.1-R6.8.zip.sha256"
+            "BakryERP-Setup-x86-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-x86-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows-x86-V9.5.1-R6.8.zip"
+            "BakryERP-Windows-x86-V9.5.1-R6.8.zip.sha256"
+            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip"
+            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip.sha256"
+            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip"
+            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip.sha256"
           )
           for attempt in $(seq 1 180); do
             if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -216,7 +216,7 @@ jobs:
           ASSET_DIR="$RUNNER_TEMP/v950-release-assets"
           mkdir -p "$ASSET_DIR"
           python tools/build_frontend_bundle.py
-          PROJECT_ZIP="$ASSET_DIR/BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip"
+          PROJECT_ZIP="$ASSET_DIR/BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip"
           python tools/build_project_archive.py --output "$PROJECT_ZIP"
           python - "$PROJECT_ZIP" <<'PY'
           import sys, zipfile
@@ -234,10 +234,10 @@ jobs:
               missing = sorted(required - names)
               if missing:
                   raise SystemExit("Missing required project files: " + ", ".join(missing))
-          print("Complete V9.5.0 project ZIP validated.")
+          print("Complete V9.5.1 project ZIP validated.")
           PY
-          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip > BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip.sha256)
-          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip > SHA256SUMS.txt)
+          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip > BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256)
+          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip > SHA256SUMS.txt)
           echo "ASSET_DIR=$ASSET_DIR" >> "$GITHUB_ENV"
 
       - name: Upload the full project, checksums, and release notes
@@ -245,14 +245,14 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "$RELEASE_TAG" \
-            "$ASSET_DIR/BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip" \
-            "$ASSET_DIR/BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip.sha256" \
+            "$ASSET_DIR/BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip" \
+            "$ASSET_DIR/BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256" \
             "$ASSET_DIR/SHA256SUMS.txt" \
-            "RELEASE_NOTES_V9.5.0_R6.8_HF69.md" \
+            "RELEASE_NOTES_V9.5.1_R6.8_HF69.md" \
             --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --title "$RELEASE_TITLE" \
-            --notes-file "RELEASE_NOTES_V9.5.0_R6.8_HF69.md" \
+            --notes-file "RELEASE_NOTES_V9.5.1_R6.8_HF69.md" \
             --latest
 
       - name: Verify all published release assets
@@ -261,10 +261,10 @@ jobs:
           set -euo pipefail
           ASSETS="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
           for required in \
-            "BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip" \
-            "BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip.sha256" \
+            "BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip" \
+            "BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256" \
             "SHA256SUMS.txt" \
-            "RELEASE_NOTES_V9.5.0_R6.8_HF69.md"; do
+            "RELEASE_NOTES_V9.5.1_R6.8_HF69.md"; do
             if ! grep -Fxq "$required" <<<"$ASSETS"; then
               echo "Missing release asset: $required" >&2
               exit 1
