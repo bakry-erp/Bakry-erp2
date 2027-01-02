@@ -177,7 +177,7 @@ jobs:
           gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1 || \
             gh release create "$RELEASE_TAG" --repo "$REPO" --target "$TARGET_SHA" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md"
           gh release upload "$RELEASE_TAG" "$assets"/* --repo "$REPO" --clobber
-          gh release edit "$RELEASE_TAG" --repo "$REPO" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md"
+          gh release edit "$RELEASE_TAG" --repo "$REPO" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md" --draft=false --prerelease=false --latest
           gh release view "$RELEASE_TAG" --repo "$REPO" --json tagName,name,isDraft,isPrerelease,assets,url
 
       - name: Verify all twenty published release assets
