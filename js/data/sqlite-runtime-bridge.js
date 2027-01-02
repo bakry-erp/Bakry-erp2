@@ -1,4 +1,4 @@
-/* Bakry ERP SQLite bridge — V9.6.1 R7.1.
+/* Bakry ERP SQLite bridge — V9.6.3 R7.3 HF74.
  * One OPFS owner per origin, with BroadcastChannel RPC for sibling tabs.
  * A client tab never opens a second SQLite Worker or touches the database file.
  */
@@ -10,8 +10,8 @@
     return;
   }
 
-  const VERSION = '9.6.2-r73';
-  const HOTFIX_BUILD_TOKEN = '-hf73';
+  const VERSION = '9.6.3-r74';
+  const HOTFIX_BUILD_TOKEN = '-hf74';
   const PROTOCOL_VERSION = 13;
   const LOCK_NAME = 'bakry-erp2-sqlite-opfs-owner-v1';
   const CHANNEL_NAME = 'bakry-erp2-sqlite-tabs-v2';

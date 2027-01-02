@@ -73,11 +73,11 @@ test('monthly dues printing uses an in-app preview and never opens a blank tab',
 
 test('HF55 manifest pins changed offline resources and preserves SQLite/runtime contracts', async () => {
   const manifest = JSON.parse(await read('release.json'));
-  assert.equal(manifest.version, '9.6.2');
-  assert.equal(manifest.release, 'R7.2');
-  assert.equal(manifest.hotfixRevision, 73);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v962-r73-hf73');
-  assert.equal(manifest.assets.resourceSetVersion, '9.6.2-r73-hf73');
+  assert.equal(manifest.version, '9.6.3');
+  assert.equal(manifest.release, 'R7.3');
+  assert.equal(manifest.hotfixRevision, 74);
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v963-r74-hf74');
+  assert.equal(manifest.assets.resourceSetVersion, '9.6.3-r74-hf74');
   assert.equal(manifest.assets.resourceCount, manifest.assets.resources.length);
   assert.equal(manifest.schemaVersion, 9);
   assert.equal(manifest.workerProtocol, 13);
@@ -113,6 +113,11 @@ test('HF55 manifest pins changed offline resources and preserves SQLite/runtime 
     'js/modules/fully-paid-customers.js',
     'js/platform/desktop-native-bridge.js',
     'css/hf66-unified-print.css',
+    'js/core/app-state.js',
+    'js/core/local-preferences.js',
+    'js/ui/brand-icons.js',
+    'js/modules/product-labels.js',
+    'css/qisterp-branding-labels.css',
     'css/hf61-purchase-monthly-ui.css',
     'css/hf9-customer-statement.css',
     'css/document-export.css',

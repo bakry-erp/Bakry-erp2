@@ -74,13 +74,20 @@
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && String(parsed.name || '').trim()) return parsed;
+        if (parsed && typeof parsed === 'object' && String(parsed.name || '').trim()) {
+          const icon = String(parsed.programIcon || '');
+          parsed.programIcon = /^[a-z][a-z0-9-]{1,39}$/i.test(icon) && !icon.startsWith('data:') ? icon : 'store';
+          return parsed;
+        }
       } catch (_) {}
     }
     if (isTenantPartition()) return null;
     try {
       const legacy = JSON.parse(localStorage.getItem('motomax_branding') || 'null');
-      return legacy && typeof legacy === 'object' ? legacy : null;
+      if (!legacy || typeof legacy !== 'object') return null;
+      const icon = String(legacy.programIcon || '');
+      legacy.programIcon = /^[a-z][a-z0-9-]{1,39}$/i.test(icon) && !icon.startsWith('data:') ? icon : 'store';
+      return legacy;
     } catch (_) { return null; }
   }
 
@@ -94,12 +101,7 @@
     delete safe.theme;
     delete safe.logo;
     const programIcon = String(safe.programIcon || '');
-    if (programIcon) {
-      if (programIcon.length > 480000 || !/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[a-z0-9+/=]+$/i.test(programIcon)) {
-        throw new Error('ملف أيقونة البرنامج غير صالح أو أكبر من الحد المسموح (350 كيلوبايت).');
-      }
-      safe.programIcon = programIcon;
-    } else delete safe.programIcon;
+    safe.programIcon = /^[a-z][a-z0-9-]{1,39}$/i.test(programIcon) && !programIcon.startsWith('data:') ? programIcon : 'store';
     await window.MotoDB.saveLocalPreference(BRANDING_KEY, JSON.stringify(safe));
     if (!isTenantPartition()) {
       try { localStorage.setItem('motomax_branding', JSON.stringify(safe)); } catch (_) {}
