@@ -478,12 +478,7 @@ App.Sales = {
             if (!unit) return;
             const product = allProducts.find(row => Number(row.id) === Number(unit.productId));
             const category = String(unit.businessCategory || product?.businessCategory || product?.category || '').toLowerCase();
-            const motorcycle = false;
-            const rows = motorcycle
-                ? [['رقم الشاسيه', unit.chassis], ['رقم الموتور', unit.motor]]
-                : category === 'mobiles'
-                    ? [['Serial Number', unit.serialNumber], ['IMEI 1', unit.imei1], ['IMEI 2', unit.imei2], ['الموديل', product?.modelName || product?.brand]]
-                    : [['الرقم التسلسلي', unit.serialNumber], ['المنتج', product?.brand || product?.productName]];
+            const rows = [['المنتج',product?.modelName||product?.productName||product?.brand],['Serial Number',unit.serialNumber],['IMEI 1',unit.imei1],['IMEI 2',unit.imei2]];
             rows.push(['اللون', unit.color], ['الفرع', unit.branch], ['تكلفة التوريد', `${Number(unit.cost || 0).toLocaleString('ar-EG')} ج.م`]);
             details.replaceChildren();
             rows.filter(([, value]) => value !== undefined && value !== null && value !== '').forEach(([label, value]) => {
@@ -1663,10 +1658,9 @@ App.Sales = {
             try {
                 const sale=await MotoDB.getById('sales',normalizedSaleId);
                 if(!sale){alert('الفاتورة غير موجودة أو سبق إلغاؤها.');return;}
-                const isMotorcycleActivity = false;
-                const [sales,installments,transactions,notes,saleGuarantors,traffic,cases,customers,unit,product]=await Promise.all([
+                const [sales,installments,transactions,notes,saleGuarantors,cases,customers,unit,product]=await Promise.all([
                     MotoDB.getAll('sales'),MotoDB.getAll('installments'),MotoDB.getAll('transactions'),MotoDB.getAll('collection_notes'),
-                    MotoDB.getAll('sale_guarantors'),isMotorcycleActivity?MotoDB.getAll('traffic'):Promise.resolve([]),MotoDB.getAll('cases_records'),MotoDB.getAll('customers'),
+                    MotoDB.getAll('sale_guarantors'),MotoDB.getAll('cases_records'),MotoDB.getAll('customers'),
                     sale.unitId?MotoDB.getById('units',sale.unitId):Promise.resolve(null),
                     !sale.unitId && Number(sale.productId)>0 ? MotoDB.getById('products',sale.productId) : Promise.resolve(null)
                 ]);
@@ -1676,10 +1670,10 @@ App.Sales = {
                 const installmentIds=new Set(saleInsts.map(row=>Number(row.id)));
                 const saleNotes=notes.filter(row=>Number(row.saleId)===normalizedSaleId||installmentIds.has(Number(row.installmentId)));
                 const saleGuarantorRows=saleGuarantors.filter(row=>Number(row.saleId)===normalizedSaleId);
-                const linkedTraffic=traffic.filter(row=>Number(row.saleId)===normalizedSaleId);
+                const linkedTraffic=[];
                 const linkedCases=cases.filter(row=>String(row.partyType||'')==='guarantor'&&Number(row.linkedSaleId)===normalizedSaleId);
-                if(sale.unitId&&!unit) throw new Error(isMotorcycleActivity?'الدراجة المرتبطة بالفاتورة غير موجودة؛ لم ننفذ الإلغاء لحماية المخزون.':'الوحدة المرتبطة بالفاتورة غير موجودة؛ لم ننفذ الإلغاء لحماية المخزون.');
-                if(unit&&sales.some(row=>Number(row.id)!==normalizedSaleId&&Number(row.unitId)===Number(unit.id))) throw new Error(isMotorcycleActivity?'الدراجة مرتبطة بفاتورة أخرى؛ أوقفنا الإلغاء.':'الوحدة مرتبطة بفاتورة أخرى؛ أوقفنا الإلغاء.');
+                if(sale.unitId&&!unit) throw new Error('الوحدة المرتبطة بالفاتورة غير موجودة؛ لم ننفذ الإلغاء لحماية المخزون.');
+                if(unit&&sales.some(row=>Number(row.id)!==normalizedSaleId&&Number(row.unitId)===Number(unit.id))) throw new Error('الوحدة مرتبطة بفاتورة أخرى؛ أوقفنا الإلغاء.');
                 const directTransactions=transactions.filter(tx=>{
                     const directSale=Number(tx.saleId)===normalizedSaleId||(['مبيعات كاش','مقدم قسط','عكس مقدم بيع','رد مقدم بيع','مرتجع تحصيل','استرداد عميل'].includes(String(tx.category||''))&&Number(tx.refId)===normalizedSaleId);
                     const directInstallment=installmentIds.has(Number(tx.installmentId))||(['قسط شهري','عكس تحصيل قسط'].includes(String(tx.category||''))&&installmentIds.has(Number(tx.refId)));
@@ -1701,7 +1695,7 @@ App.Sales = {
                 }
                 const paidInstallments=saleInsts.filter(row=>String(row.status||'').toLowerCase()==='paid'||Number(row.paidAmount||0)>0).length;
                 const customer=customers.find(row=>Number(row.id)===Number(sale.customerId));
-                const unitText=unit?(isMotorcycleActivity?`\nالدراجة: ${unit.chassis||unit.chassisNumber||'—'} — الموتور: ${unit.motor||unit.motorNumber||'—'}`:`\nالوحدة: ${unit.serialNumber||unit.imei1||unit.id}`):(product&&Number(sale.quantity)>0?`\nالمنتج: ${product.modelName||product.brand||product.productName||product.name||'منتج'} — الكمية: ${sale.quantity}`:'\nلا توجد وحدة أو كمية مخزون مرتبطة بالفاتورة.');
+                const unitText=unit?`\nالوحدة: ${[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ')||unit.id}`:(product&&Number(sale.quantity)>0?`\nالمنتج: ${product.modelName||product.brand||product.productName||product.name||'منتج'} — الكمية: ${sale.quantity}`:'\nلا توجد وحدة أو كمية مخزون مرتبطة بالفاتورة.');
                 const preview=[
                     `إلغاء شامل نهائي للفاتورة ${sale.invoiceNo||normalizedSaleId}`,
                     `العميل: ${customer?.name||'غير محدد'} — ${sale.type==='installment'?'تقسيط':'كاش'}`,
@@ -1715,7 +1709,7 @@ App.Sales = {
                     unitText,
                     '',
                     'سيتم حذف كل حركة خزينة مرتبطة بهذه الفاتورة بما فيها المقدم والتحصيلات وعكوساتها، وليس تسجيل سند رد جديد. لن يبقى للفواتير القديمة أثر مالي نشط في الخزينة.',
-                    isMotorcycleActivity ? 'ستعود الدراجة إلى المخزون. ستبقى بيانات العميل والضامنين والدراجة والشاسيه والموتور محفوظة. وسيُحفظ سجل تدقيق داخلي كامل للعملية فقط.' : 'ستعود الوحدة إلى المخزون. ستبقى بيانات العميل والضامنين والمنتج وأرقام تعريف الوحدة محفوظة. وسيُحفظ سجل تدقيق داخلي كامل للعملية فقط.',
+                    'ستعود الوحدة إلى المخزون. ستبقى بيانات العميل والضامنين والمنتج وأرقام Serial / IMEI محفوظة. وسيُحفظ سجل تدقيق داخلي كامل للعملية فقط.',
                     'رقم الفاتورة الملغاة سيظل محجوزًا ولن يُعاد استخدامه.',
                     '',
                     'لا يمكن التراجع عن الإلغاء من هذه الشاشة. هل تريد المتابعة؟'
@@ -1778,10 +1772,9 @@ App.Sales = {
                     if (!sale || Number(sale.customerId) !== customerId) throw new Error('تعذر التحقق من الفاتورة المختارة لهذا العميل.');
                 }
 
-                const isMotorcycleActivity = false;
-                const [allInstallments, allTransactions, allCollectionNotes, allSaleGuarantors, allTraffic, allCases, allCustomers, unit, product, allSales] = await Promise.all([
+                const [allInstallments, allTransactions, allCollectionNotes, allSaleGuarantors, allCases, allCustomers, unit, product, allSales] = await Promise.all([
                     MotoDB.getAll('installments'), MotoDB.getAll('transactions'), MotoDB.getAll('collection_notes'),
-                    MotoDB.getAll('sale_guarantors'), isMotorcycleActivity ? MotoDB.getAll('traffic') : Promise.resolve([]), MotoDB.getAll('cases_records'),
+                    MotoDB.getAll('sale_guarantors'), MotoDB.getAll('cases_records'),
                     MotoDB.getAll('customers'), sale.unitId ? MotoDB.getById('units', sale.unitId) : Promise.resolve(null),
                     !sale.unitId && Number(sale.productId)>0 ? MotoDB.getById('products', sale.productId) : Promise.resolve(null),
                     MotoDB.getAll('sales')
@@ -1790,12 +1783,12 @@ App.Sales = {
                 const saleInstIds = new Set(saleInsts.map(item => Number(item.id)));
                 const saleNotes = allCollectionNotes.filter(note => Number(note.saleId) === normalizedSaleId || saleInstIds.has(Number(note.installmentId)));
                 const saleGuarantors = allSaleGuarantors.filter(row => Number(row.saleId) === normalizedSaleId);
-                const linkedTraffic = allTraffic.filter(row => Number(row.saleId) === normalizedSaleId);
+                const linkedTraffic = [];
                 const linkedCases = allCases.filter(row => String(row.partyType || '') === 'guarantor' && Number(row.linkedSaleId) === normalizedSaleId);
 
-                if (sale.unitId && !unit) throw new Error(isMotorcycleActivity ? 'الدراجة المرتبطة بالفاتورة غير موجودة في المخزون؛ لن نلغي الفاتورة حتى لا نفقد ربط الشاسيه والموتور.' : 'الوحدة المرتبطة بالفاتورة غير موجودة في المخزون؛ لن نلغي الفاتورة حتى لا نفقد ربطها.');
+                if (sale.unitId && !unit) throw new Error('الوحدة المرتبطة بالفاتورة غير موجودة في المخزون؛ لن نلغي الفاتورة حتى لا نفقد ربطها.');
                 if (unit && allSales.some(row => Number(row.id) !== normalizedSaleId && Number(row.unitId) === Number(unit.id))) {
-                    throw new Error(isMotorcycleActivity ? 'الدراجة مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.' : 'الوحدة مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
+                    throw new Error('الوحدة مرتبطة بفاتورة بيع أخرى؛ أوقفنا المرتجع لحماية المخزون.');
                 }
 
                 const saleTransactions = allTransactions.filter(tx => {
@@ -1903,7 +1896,7 @@ App.Sales = {
                 const downpaymentWarning = downpaymentMismatch
                     ? `\nتنبيه مراجعة: المقدم المسجل بالفاتورة ${Number(sale.downpayment || 0).toLocaleString('ar-EG')} ج.م، بينما صافي سند المقدم ${((downpaymentReceiptCents / 100)).toLocaleString('ar-EG')} ج.م؛ سيتم رد المقبوض الفعلي المثبت بالخزينة.`
                     : '';
-                const unitLabel = unit ? (isMotorcycleActivity ? `\nالدراجة: ${unit.chassis || unit.chassisNumber || 'بدون شاسيه ظاهر'} — الموتور: ${unit.motor || unit.motorNumber || 'بدون موتور ظاهر'}` : `\nالوحدة: ${unit.serialNumber || unit.imei1 || unit.id}`) : (product && Number(sale.quantity)>0 ? `\nالمنتج: ${product.modelName||product.brand||product.productName||product.name||'منتج'} — الكمية: ${sale.quantity}` : '\nلا توجد وحدة أو كمية مخزون مرتبطة بهذه الفاتورة.');
+                const unitLabel = unit ? `\nالوحدة: ${[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ') || unit.id}` : (product && Number(sale.quantity)>0 ? `\nالمنتج: ${product.modelName||product.brand||product.productName||product.name||'منتج'} — الكمية: ${sale.quantity}` : '\nلا توجد وحدة أو كمية مخزون مرتبطة بهذه الفاتورة.');
                 const preview = [
                     `مرتجع الفاتورة وإلغاء العقد: ${sale.invoiceNo || normalizedSaleId}`,
                     `قيمة العقد المسجلة: ${contractValue.toLocaleString('ar-EG')} ج.م`,
@@ -1917,7 +1910,7 @@ App.Sales = {
                     downpaymentWarning,
                     '',
                     'سيُسجل سند صرف واحد باسم «مرتجع فاتورة» بصافي المبلغ الذي دخل الخزينة فعليًا فقط. لن نخصم الأقساط غير المحصلة، ولن نحذف قيود القبض القديمة؛ ستظل محفوظة كسجل تاريخي مع فصلها عن العقد الملغى.',
-                    'ستعود الدراجة إلى المخزون بحالة «متاح» مع الاحتفاظ بالشاسيه والموتور وبيانات الشراء. وسيظل ملف العميل والضامنين محفوظًا لإصدار فاتورة جديدة.',
+                    'ستعود الوحدة إلى المخزون بحالة «متاح» مع الاحتفاظ بأرقام Serial / IMEI وبيانات الشراء. وسيظل ملف العميل والضامنين محفوظًا لإصدار فاتورة جديدة.',
                     '',
                     'هل تريد اعتماد المرتجع وإلغاء الفاتورة بالكامل؟'
                 ].join('\n');
