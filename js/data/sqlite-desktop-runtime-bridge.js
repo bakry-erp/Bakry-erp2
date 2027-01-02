@@ -153,7 +153,7 @@
     });
   }
   const bridge = Object.freeze({
-    version: '9.6.0-r70-native', protocolVersion: 13,
+    version: '9.6.0-r71-native', protocolVersion: 13,
     status,
     flushChangeJournal,
     async connect() {

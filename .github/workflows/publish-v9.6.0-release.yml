@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: bakry-v951-release
+  group: bakry-v960-release
   cancel-in-progress: true
 
 jobs:
@@ -128,6 +128,9 @@ NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep
           assert manifest.get("invoiceVersion") == "V9.6.0"
           assert manifest.get("release") == "R7.0"
           assert manifest.get("hotfixRevision") == 71
+          assert manifest.get("workerBuild") == "9.6.0-r71"
+          assert manifest.get("cacheName") == "bakry-erp2-local-v960-r71-hf71"
+          assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r71-hf71"
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
           assert "hotfixRevision: 71" in release
