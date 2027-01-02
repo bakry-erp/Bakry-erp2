@@ -219,7 +219,13 @@ jobs:
           assets="$RUNNER_TEMP/bakry-release/assets"
           gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1 || \
             gh release create "$RELEASE_TAG" --repo "$REPO" --target "$TARGET_SHA" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md"
-          gh release upload "$RELEASE_TAG" "$assets"/* --repo "$REPO" --clobber
+          mapfile -t release_files < <(find "$assets" -maxdepth 1 -type f -print | sort)
+          if [[ ${#release_files[@]} -ne 20 ]]; then
+            echo "Expected 20 top-level release files; found ${#release_files[@]}." >&2
+            printf '%s\n' "${release_files[@]}" >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" "${release_files[@]}" --repo "$REPO" --clobber
           gh release edit "$RELEASE_TAG" --repo "$REPO" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md" --draft=false --prerelease=false --latest
           gh release view "$RELEASE_TAG" --repo "$REPO" --json tagName,name,isDraft,isPrerelease,assets,url
 
