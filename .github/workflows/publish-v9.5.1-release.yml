@@ -24,8 +24,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       TARGET_SHA: ${{ github.sha }}
-      RELEASE_TAG: "V9.5.1-R6.8-HF69"
-      RELEASE_TITLE: "Bakry ERP 2 — V9.5.1 R6.8 (HF69)"
+      RELEASE_TAG: "V9.5.1-R6.8-HF70"
+      RELEASE_TITLE: "Bakry ERP 2 — V9.5.1 R6.8 (HF70)"
     steps:
       - name: Verify release source and wait for exact CI runs
         shell: bash
@@ -127,10 +127,10 @@ jobs:
           assert manifest.get("displayVersion") == "V9.5.1"
           assert manifest.get("invoiceVersion") == "V9.5.1"
           assert manifest.get("release") == "R6.8"
-          assert manifest.get("hotfixRevision") == 69
+          assert manifest.get("hotfixRevision") == 70
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
-          assert "hotfixRevision: 69" in release
+          assert "hotfixRevision: 70" in release
           print("Release identity and source schema verified.")
           PY
 
@@ -184,16 +184,16 @@ jobs:
           python3 tools/build_frontend_bundle.py
           git init --object-format=sha256
           git add --force -A
-          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip"
+          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip"
           cd "$assets"
-          sha256sum BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip > BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256
+          sha256sum BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip > BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip.sha256
           sha256sum *.exe *.zip *.sha256 > SHA256SUMS.txt
 
       - name: Prepare Arabic release notes
         shell: bash
         run: |
           cat > "$RUNNER_TEMP/bakry-release/assets/RELEASE_NOTES_AR.md" <<'EOF'
-          # Bakry ERP 2 — V9.5.1 R6.8 HF69
+          # Bakry ERP 2 — V9.5.1 R6.8 HF70
 
           إصدار ERP متعدد الأنشطة التجارية يعمل محليًا باستخدام SQLite، مع فصل قواعد البيانات بحسب النشاط وطريقة البيع.
 
@@ -256,8 +256,8 @@ jobs:
             "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe.sha256"
             "BakryERP-Windows7-x86-V9.5.1-R6.8.zip"
             "BakryERP-Windows7-x86-V9.5.1-R6.8.zip.sha256"
-            "BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip"
-            "BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256"
+            "BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip"
+            "BakryERP-V9.5.1-R6.8-HF70-Full-Project.zip.sha256"
             "SHA256SUMS.txt"
             "RELEASE_NOTES_AR.md"
           )
@@ -272,4 +272,4 @@ jobs:
             echo "Expected exactly 20 release assets; found $ASSET_COUNT." >&2
             exit 1
           fi
-          echo "Verified all 20 published V9.5.1 R6.8 HF69 release assets."
+          echo "Verified all 20 published V9.5.1 R6.8 HF70 release assets."
