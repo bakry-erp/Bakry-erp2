@@ -3032,7 +3032,11 @@ App.Sales = {
     const branchSelect=document.getElementById('sale-branch-select');
     const productSelect=document.getElementById('sale-product-select');
     const unitSelect=document.getElementById('sale-unit-select');
-    const branchName=String(unit.branchName||unit.branch||unit.branchLabel||'').trim();
+    const branchIdentifier=unit.branchUuid||unit.branch_uuid||unit.branchId||unit.branch_id||unit.branch;
+    let branchName='';
+    try{branchName=String(await (window.BakryBranchIdentity?.resolveName(branchIdentifier,unit.branchName,unit.branch,unit.branchLabel)||Promise.resolve(''))||'').trim();}catch(error){console.warn('تعذر حل اسم فرع الجهاز:',error);}
+    const isUuid=value=>/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(value||'').trim())||/^\\d+$/.test(String(value||'').trim());
+    if(!branchName||isUuid(branchName))branchName=[unit.branchName,unit.branch,unit.branchLabel].map(value=>String(value||'').trim()).find(value=>value&&!isUuid(value))||'';
     if(branchSelect&&branchName){ensureOption(branchSelect,branchName,branchName);branchSelect.value=branchName;}
     const productLabel=[product?.manufacturer,product?.modelName||product?.productName||product?.brand].filter(Boolean).join(' — ')||'منتج';
     ensureOption(productSelect,unit.productId,productLabel);

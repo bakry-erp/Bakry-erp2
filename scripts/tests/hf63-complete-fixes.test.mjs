@@ -112,7 +112,7 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.equal(release.hotfixRevision, 71);
   assert.equal(release.workerBuild, '9.6.0-r71');
   assert.equal(release.cacheName, 'bakry-erp2-local-v960-r71-hf71');
-  assert.equal(release.sqliteRuntimeCache, 'bakry-erp2-sqlite-runtime-3.55.0-r70-hf71');
+  assert.equal(release.sqliteRuntimeCache, 'bakry-erp2-sqlite-runtime-3.55.0-r71-hf71');
   assert.equal(release.schemaVersion, 9);
   assert.equal(release.workerProtocol, 13);
   assert.equal(release.assets.resourceSetVersion, '9.6.0-r71-hf71');
@@ -126,11 +126,11 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.match(index, /meta name="bakry-app-version" content="9\.6\.0"/);
   assert.match(sw, /MIGRATION_RELEASE = 'V9.6.0'/);
   assert.match(installer, /AppVersion "9\.6\.0\.71"/);
-  assert.match(sqliteWorker, /WORKER_BUILD_VERSION = '9.6.0-r70'/);
+  assert.match(sqliteWorker, /WORKER_BUILD_VERSION = '9.6.0-r71'/);
   assert.match(sqliteWorker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r70-hf71'/);
-  assert.match(sqliteBridge, /VERSION = '9.6.0-r70'/);
+  assert.match(sqliteBridge, /VERSION = '9.6.0-r71'/);
   assert.match(sqliteBridge, /-hf71/);
-  assert.match(desktopSqlite, /9.6.0-r70-native/);
+  assert.match(desktopSqlite, /9.6.0-r71-native/);
   assert.match(bundleBuilder, /release_identity\.get\("workerBuild"\)/);
   assert.match(bundleBuilder, /hotfix_token not in bundled_bridge/);
   assert.ok(sales.includes("window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.0'"));
