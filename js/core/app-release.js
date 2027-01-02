@@ -1,7 +1,7 @@
-/* Central release identity — V9.5.0 R6.8 / HF69 (multi-activity ERP). */
+/* Central release identity — V9.5.1 R6.8 / HF69 (multi-activity ERP). */
 (() => {
   'use strict';
-  const RELEASE_VERSION = 'V9.5.0';
+  const RELEASE_VERSION = 'V9.5.1';
   const meta = document.querySelector('meta[name="bakry-app-version"]');
   if (meta) meta.content = RELEASE_VERSION.slice(1);
   const root = document.documentElement;
