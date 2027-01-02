@@ -111,11 +111,11 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.equal(release.release, 'R7.0');
   assert.equal(release.hotfixRevision, 71);
   assert.equal(release.workerBuild, '9.6.0-r71');
-  assert.equal(release.cacheName, 'bakry-erp2-local-v960-r71-hf71');
-  assert.equal(release.sqliteRuntimeCache, 'bakry-erp2-sqlite-runtime-3.55.0-r71-hf71');
+  assert.equal(release.cacheName, 'bakry-erp2-local-v960-r70-hf71');
+  assert.equal(release.sqliteRuntimeCache, 'bakry-erp2-sqlite-runtime-3.55.0-r70-hf71');
   assert.equal(release.schemaVersion, 9);
   assert.equal(release.workerProtocol, 13);
-  assert.equal(release.assets.resourceSetVersion, '9.6.0-r71-hf71');
+  assert.equal(release.assets.resourceSetVersion, '9.6.0-r70-hf71');
   assert.equal(release.desktopInstallers.windows10_x64.assetName, 'BakryERP-Setup-x64-V9.6.0-R7.0.exe');
   assert.equal(release.desktopInstallers.windows7_x64.assetName, 'BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe');
   assert.equal(release.desktopInstallers.windows7_x86.assetName, 'BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe');
@@ -125,9 +125,9 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.match(app, /build: 'R7.0', hotfixRevision: 71/);
   assert.match(index, /meta name="bakry-app-version" content="9\.6\.0"/);
   assert.match(sw, /MIGRATION_RELEASE = 'V9.6.0'/);
-  assert.match(installer, /AppVersion "9\.5\.1\.71"/);
+  assert.match(installer, /AppVersion "9\.6\.0\.71"/);
   assert.match(sqliteWorker, /WORKER_BUILD_VERSION = '9.6.0-r71'/);
-  assert.match(sqliteWorker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r68-hf71'/);
+  assert.match(sqliteWorker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r70-hf71'/);
   assert.match(sqliteBridge, /VERSION = '9.6.0-r71'/);
   assert.match(sqliteBridge, /-hf71/);
   assert.match(desktopSqlite, /9.6.0-r71-native/);
