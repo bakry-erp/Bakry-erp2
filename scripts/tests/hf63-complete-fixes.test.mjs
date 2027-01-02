@@ -111,7 +111,7 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.equal(release.displayVersion, 'V9.6.5');
   assert.equal(release.invoiceVersion, 'V9.6.5');
   assert.equal(release.release, 'R7.5');
-  assert.equal(release.hotfixRevision, 75);
+  assert.equal(release.hotfixRevision, 76);
   assert.equal(release.workerBuild, '9.6.5-r76');
   assert.equal(release.cacheName, 'bakry-erp2-local-v965-r76-hf76');
   assert.equal(release.sqliteRuntimeCache, 'bakry-erp2-sqlite-runtime-3.55.0-r76-hf76');
@@ -124,7 +124,7 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.equal(release.assets.resourceCount, release.assets.resources.length);
   assert.ok(release.desktopDownloadUrl.includes('bakry-erp/Bakry-erp2/releases'));
   assert.match(app, /RELEASE_VERSION = 'V9\.6\.4'/);
-  assert.match(app, /build: 'R7[.]4'/); assert.match(app, /hotfixRevision: 75/);
+  assert.match(app, /build: 'R7[.]4'/); assert.match(app, /hotfixRevision: 76/);
   assert.match(index, /meta name="bakry-app-version" content="9\.6\.4"/);
   assert.match(sw, /MIGRATION_RELEASE = 'V9.6.5'/);
   assert.match(installer, /AppVersion "9\.6\.4\.75"/);

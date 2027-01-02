@@ -237,7 +237,7 @@ test('manual update signal advances internal hotfix without changing public rele
   assert.equal(manifest.version, '9.6.5');
   assert.equal(manifest.displayVersion, 'V9.6.5');
   assert.equal(manifest.release, 'R7.5');
-  assert.equal(manifest.hotfixRevision, 75);
+  assert.equal(manifest.hotfixRevision, 76);
   assert.equal(manifest.cacheName, 'bakry-erp2-local-v965-r76-hf76');
   assert.equal(manifest.assets.resourceSetVersion, '9.6.5-r76-hf76');
   assert.ok(manifest.assets.resources.every(entry => {
@@ -249,7 +249,7 @@ test('manual update signal advances internal hotfix without changing public rele
   assert.doesNotMatch(html, /9\.4\.17-r61/, 'entry-point resources must not retain the retired cache key');
   assert.match(identity, /version: RELEASE_VERSION/);
   assert.match(identity, /build: 'R7[.]4'/);
-  assert.match(identity, /hotfixRevision: 75/);
+  assert.match(identity, /hotfixRevision: 76/);
 });
 
 

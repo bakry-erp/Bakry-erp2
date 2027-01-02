@@ -9,7 +9,7 @@ test('central retail release source parses and identifies the current build',()=
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'js/core/app-release.js'}));
  assert.match(source,/RELEASE_VERSION = 'V9\.6\.4'/);
  assert.match(source,/build: 'R7\.4'/);
- assert.match(source,/hotfixRevision: 75/);
+ assert.match(source,/hotfixRevision: 76/);
  assert.match(source,/invoiceVersion: RELEASE_VERSION/);
 });
 

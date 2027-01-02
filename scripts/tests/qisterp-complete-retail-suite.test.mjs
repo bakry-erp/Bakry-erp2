@@ -65,7 +65,7 @@ test('QistERP visible identity and invoice release version are aligned',()=>{
  assert.match(setup,/AppPublisher "QistERP"/);
  assert.match(release,/RELEASE_VERSION = 'V9\.6\.4'/);
  assert.match(release,/build: 'R7\.4'/);
- assert.match(release,/hotfixRevision: 75/);
+ assert.match(release,/hotfixRevision: 76/);
  assert.match(release,/invoiceVersion: RELEASE_VERSION/);
  assert.match(products,/renderProductUnitPanel\(product\.id/);
  assert.match(products,/unit-color/);

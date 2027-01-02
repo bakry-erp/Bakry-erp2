@@ -42,8 +42,8 @@ test('QistERP HF76 purchase and stock IMEI fields allow exactly 15 digits', () =
   for (const source of [profile, products, purchases]) {
     assert.doesNotThrow(() => new vm.Script(source));
   }
-  assert.match(profile, /prod-unit-imei1[^>]+maxlength="15" minlength="15" pattern="\[0-9\]\{15\}"/);
-  assert.match(profile, /unit-imei1[^>]+maxlength="15" minlength="15" pattern="\[0-9\]\{15\}"/);
+  assert.ok(profile.includes('id="prod-unit-imei1" type="text" maxlength="15" minlength="15" pattern="[0-9]{15}"'));
+  assert.ok(profile.includes('id="unit-imei1" type="text" maxlength="15" minlength="15" pattern="[0-9]{15}"'));
   assert.match(profile, /imei1\.setAttribute\('pattern','\[0-9\]\{15\}'\)/);
   assert.match(purchases, /input\.maxLength = item\[3\]/);
   assert.match(purchases, /input\.minLength = 15/);

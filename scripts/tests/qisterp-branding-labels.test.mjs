@@ -50,11 +50,11 @@ test('HF76 release identity and invoice version use the same new release number'
  const release=read('js/core/app-release.js'),manifest=JSON.parse(read('release.json'));
  assert.match(release,/RELEASE_VERSION = 'V9\.6\.4'/);
  assert.match(release,/build: 'R7\.4'/);
- assert.match(release,/hotfixRevision: 75/);
+ assert.match(release,/hotfixRevision: 76/);
  assert.match(release,/invoiceVersion: RELEASE_VERSION/);
  assert.equal(manifest.version,'9.6.5');
  assert.equal(manifest.release,'R7.5');
- assert.equal(manifest.hotfixRevision,75);
+ assert.equal(manifest.hotfixRevision,76);
  assert.equal(manifest.invoiceVersion,'V9.6.5');
  const assetNames=Object.values(manifest.desktopInstallers||{}).map(item=>item.assetName||'').join(' ');
  assert.match(assetNames,/QistERP-Setup-x64-V9\.6\.4-R7\.4/);

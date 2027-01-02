@@ -91,7 +91,7 @@ App.Installments = {
                     if(problems.length)issues.push({saleId:sale.id,invoiceNo:sale.invoiceNo,customerId:sale.customerId,problems,details:audit,missingReceiptInstallmentIds:missingReceipts,overCollectedInstallmentIds:overCollected});
                 }
                 const report={
-                    product:'Bakry ERP',report_type:'installment_integrity_audit',report_version:1,
+                    product:'Qist ERP',report_type:'installment_integrity_audit',report_version:1,
                     created_at:new Date().toISOString(),tenant:window.CloudSync?.tenant?{id:CloudSync.tenant.id,slug:CloudSync.tenant.slug}:null,
                     policy:'قراءة فقط — لم يتم تعديل أو حذف أي فاتورة أو قسط أو إيصال أو حركة خزينة.',
                     summary:{installmentSalesChecked:checked,totalInstallmentSales:sales.filter(item=>item.type==='installment').length,issues:issues.length,clean:issues.length===0},
