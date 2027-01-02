@@ -231,7 +231,9 @@ Object.assign(App.Products, {
     await this.renderProductUnitPanel(product.id,category?.value||'mobiles');
   },
 
-  async saveProduct(event) {
+  async saveProductAndPrint(event) { return this.saveProduct(event, { printLabel: true }); },
+
+  async saveProduct(event, options = {}) {
     event.preventDefault();
     const read=id=>String(document.getElementById(id)?.value??'').trim();
     const id=read('prod-id'),category=read('prod-business-category')||'mobiles';
@@ -240,6 +242,10 @@ Object.assign(App.Products, {
     if(!brand){alert('يرجى إدخال اسم المنتج أو الموديل.');return;}
     if(category==='mobiles'&&!modelName&&!typedName){alert('يرجى إدخال موديل الهاتف.');return;}
     const existing=id?(allProducts||[]).find(item=>Number(item.id)===Number(id)):null;
+    const productCode=read('prod-code').toUpperCase();
+    if(!productCode){alert('تعذر توليد كود المنتج. أغلق النافذة وأعد فتحها ثم حاول مرة أخرى.');return false;}
+    const duplicateCode=(allProducts||[]).find(item=>String(item.code||'').trim().toUpperCase()===productCode&&Number(item.id)!==Number(id||0));
+    if(duplicateCode){alert('كود المنتج مستخدم بالفعل. أعد فتح نموذج المنتج لتوليد كود فريد.');return false;}
     const normalizeDigits=value=>String(value||'').replace(/[٠-٩۰-۹]/g,ch=>{const code=ch.charCodeAt(0);return String(code>=0x06f0&&code<=0x06f9?code-0x06f0:code-0x0660);}).replace(/[^0-9]/g,'').slice(0,15);
     const validImei=value=>{
       if(!/^\d{15}$/.test(value))return false;let sum=0;
@@ -254,7 +260,7 @@ Object.assign(App.Products, {
     };
     (categorySpecKeys[category]||[]).forEach(key=>{const field=document.getElementById('prod-spec-'+key);if(field){const value=String(field.value||'').trim();if(value)specifications[key]=value;else delete specifications[key];}});
     const product={
-      code:read('prod-code'),brand,productName:brand,manufacturer,modelName:modelName||brand,
+      code:productCode,brand,productName:brand,manufacturer,modelName:modelName||brand,
       businessCategory:category,category,
       storage:existing?.storage||'',ram:existing?.ram||'',
       screenSize:existing?.screenSize||'',os:existing?.os||'',
@@ -315,7 +321,9 @@ Object.assign(App.Products, {
       Promise.resolve().then(()=>App.saveAutoBackup?.()).catch(error=>console.warn('تعذر تنفيذ النسخ الاحتياطي بعد حفظ المنتج:',error));
       this.closeProductModal();
       await App.switchTab('products');
-    }catch(error){console.error('Retail product save failed',error);alert('تعذر حفظ المنتج: '+(error?.message||error));}
+      if(options.printLabel&&window.App?.ProductLabels?.openSingle)await window.App.ProductLabels.openSingle(Number(product.id));
+      return Number(product.id);
+    }catch(error){console.error('Retail product save failed',error);alert('تعذر حفظ المنتج: '+(error?.message||error));return false;}
   },
 
   async renderProductUnitPanel(productId, category) {

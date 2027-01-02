@@ -56,7 +56,24 @@ test('HF74 release identity and invoice version use the same new release number'
  assert.equal(manifest.release,'R7.3');
  assert.equal(manifest.hotfixRevision,74);
  assert.equal(manifest.invoiceVersion,'V9.6.3');
- const assetNames=(manifest.releaseAssets||manifest.assets.releaseAssets||[]).map(item=>item.assetName||'').join(' ');
+ const assetNames=Object.values(manifest.desktopInstallers||{}).map(item=>item.assetName||'').join(' ');
  assert.match(assetNames,/QistERP-Setup-x64-V9\.6\.3-R7\.3/);
  assert.match(assetNames,/QistERP-Setup-Windows7-x86-V9\.6\.3-R7\.3/);
+});
+
+test('HF74 barcode workflow supports scanner entry, product-code lookup, category filtering and saved print preferences',()=>{
+ const labels=read('js/modules/product-labels.js'),sales=read('js/modules/sales.js'),products=read('js/modules/products.js'),html=read('index.html');
+ assert.match(labels,/qisterp-label-category/);
+ assert.match(labels,/state\.category !== 'all'/);
+ assert.match(labels,/PREFS_KEY/);
+ assert.match(labels,/localStorage\.setItem\(PREFS_KEY/);
+ assert.match(labels,/frame\.contentWindow\.print\(\)/);
+ assert.match(labels,/@page\{size:/);
+ assert.match(sales,/searchInput\?\.addEventListener\('keydown'/);
+ assert.match(sales,/exactProducts\.length===1/);
+ assert.match(sales,/normalize\(row\.code\)===needle/);
+ assert.match(html,/بحث أو مسح باركود المنتج أو Serial \/ IMEI/);
+ assert.match(products,/duplicateCode/);
+ assert.match(products,/saveProductAndPrint/);
+ assert.match(products,/openSingle\(Number\(product\.id\)\)/);
 });

@@ -1,4 +1,4 @@
-/* Bakry ERP V9.5.1 R6.8 HF69 — Sales business module. Load after js/app.js. */
+/* QistERP V9.6.3 R7.3 HF74 — Sales business module. Load after js/app.js. */
 App.Sales = {
         activeSubTab: 'checkout',
         salesLogPage: 1, salesLogPageSize: 10, _salesLogRows: [], _salesLogMaps: null,
@@ -2982,7 +2982,7 @@ App.Sales = {
         }
     };
 
-/* Retail Serial / IMEI inventory lookup and responsive invoice modals. */
+/* Retail barcode, Serial / IMEI inventory lookup and responsive invoice modals. */
 (() => {
   'use strict';
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -3093,7 +3093,21 @@ App.Sales = {
   function initUnitLookup(){
     const wrapper=document.getElementById('sale-unit-lookup');if(!wrapper||wrapper.dataset.retailLookupReady==='1')return;
     wrapper.dataset.retailLookupReady='1';
-    wrapper.querySelector('#sale-unit-lookup-search')?.addEventListener('input',event=>{const value=event.target.value;void ensureLookupInventory().then(()=>showLookupResults(value)).catch(error=>{const host=document.getElementById('sale-unit-lookup-results');if(host)host.innerHTML='<div class="sale-unit-lookup-empty">تعذر تحميل بيانات المخزون للبحث.</div>';console.warn(error);});});
+    const searchInput=wrapper.querySelector('#sale-unit-lookup-search');
+    searchInput?.addEventListener('input',event=>{const value=event.target.value;void ensureLookupInventory().then(()=>showLookupResults(value)).catch(error=>{const host=document.getElementById('sale-unit-lookup-results');if(host)host.innerHTML='<div class="sale-unit-lookup-empty">تعذر تحميل بيانات المخزون للبحث.</div>';console.warn(error);});});
+    searchInput?.addEventListener('keydown',event=>{
+      if(event.key!=='Enter')return;
+      event.preventDefault();
+      const raw=String(searchInput.value||'').trim(),needle=normalize(raw);
+      if(!needle)return;
+      void ensureLookupInventory().then(async()=>{
+        const exactProducts=products().filter(row=>normalize(row.code)===needle);
+        if(exactProducts.length===1){await selectLookupProduct(Number(exactProducts[0].id));return;}
+        const exactUnit=units().find(row=>[row.serialNumber,row.imei1,row.imei2].some(value=>normalize(value)===needle));
+        if(exactUnit){await selectLookupUnit(Number(exactUnit.id));return;}
+        showLookupResults(raw);
+      }).catch(error=>{console.warn('Barcode scanner lookup failed:',error);});
+    });
     const page=document.getElementById('sales-page');if(page&&window.MutationObserver)new MutationObserver(()=>{if(!page.classList.contains('active'))clearUnitLookup();}).observe(page,{attributes:true,attributeFilter:['class']});
   }
   const originalUnitChange=App.Sales?.onUnitChange;

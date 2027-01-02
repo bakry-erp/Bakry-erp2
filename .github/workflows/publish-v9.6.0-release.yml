@@ -152,7 +152,7 @@ jobs:
           assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r74-hf74"
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
-          assert "hotfixRevision: 73" in release
+          assert "hotfixRevision: 74" in release
           print("Release identity and source schema verified.")
           PY
 

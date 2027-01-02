@@ -439,8 +439,7 @@
     const descriptor = 'نظام إدارة ' + name;
     const brand = document.getElementById('sidebar-brand-name');
     const subtitle = document.getElementById('qisterp-showroom-subtitle');
-    const icon = document.querySelector('.sidebar-brand .bakry-brand-mark img');
-    if (icon) { icon.src = BRANDING.programIcon || 'icons/icon-192.png'; icon.alt = 'أيقونة البرنامج'; }
+    window.BakryBrandIcons?.apply?.();
     const nameNode = brand?.querySelector('[data-showroom-name]') || brand;
     if (nameNode) {
       const words = name.split(/\s+/).filter(Boolean);

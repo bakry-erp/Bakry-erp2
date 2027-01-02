@@ -18,7 +18,22 @@
     '$':'nwnwnwnnn','/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn'
   });
   let modal = null;
-  let state = { mode: 'single', products: [], selected: new Map(), search: '', size: '40x25', showName: true, showPrice: true, showShop: false, sampleId: null };
+  const PREFS_KEY = 'qisterp_product_label_preferences_v1';
+  function loadPreferences() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+      return {
+        size: Object.prototype.hasOwnProperty.call(SIZES, saved.size) ? saved.size : '40x25',
+        showName: saved.showName !== false,
+        showPrice: saved.showPrice !== false,
+        showShop: saved.showShop === true
+      };
+    } catch (_) { return { size: '40x25', showName: true, showPrice: true, showShop: false }; }
+  }
+  let state = { mode: 'single', products: [], selected: new Map(), search: '', category: 'all', ...loadPreferences(), sampleId: null };
+  function savePreferences() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify({ size: state.size, showName: state.showName, showPrice: state.showPrice, showShop: state.showShop })); } catch (_) {}
+  }
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
   const productName = product => String(product?.modelName || product?.productName || product?.brand || 'منتج').trim();
   const productCode = product => String(product?.code || '').trim().toUpperCase();
@@ -74,7 +89,7 @@
             <div class="qisterp-label-preview-wrap"><div class="qisterp-label-preview-title">معاينة الملصق</div><div id="qisterp-label-preview"></div><div class="qisterp-label-hint">تأكد من اختيار نفس مقاس الملصق في إعدادات الطابعة قبل الطباعة.</div></div>
           </div>
           <div class="qisterp-label-bulk" id="qisterp-label-bulk" hidden>
-            <div class="qisterp-label-bulk-tools"><input type="search" id="qisterp-label-search" placeholder="ابحث بالاسم أو كود المنتج..."><button type="button" class="btn btn-secondary" id="qisterp-label-select-all">تحديد الكل</button><button type="button" class="btn btn-secondary" id="qisterp-label-clear-all">إلغاء التحديد</button></div>
+            <div class="qisterp-label-bulk-tools"><select id="qisterp-label-category" aria-label="تصفية حسب فئة المنتج"><option value="all">كل الفئات</option></select><input type="search" id="qisterp-label-search" placeholder="ابحث بالاسم أو كود المنتج..."><button type="button" class="btn btn-secondary" id="qisterp-label-select-all">تحديد الكل</button><button type="button" class="btn btn-secondary" id="qisterp-label-clear-all">إلغاء التحديد</button></div>
             <div class="qisterp-label-bulk-summary" id="qisterp-label-bulk-summary">لم يتم تحديد منتجات</div>
             <div class="qisterp-label-product-list" id="qisterp-label-product-list"></div>
           </div>
@@ -89,12 +104,13 @@
     modal.querySelector('.qisterp-label-close').addEventListener('click', close);
     modal.querySelector('#qisterp-label-cancel').addEventListener('click', close);
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
-    modal.querySelector('#qisterp-label-size').addEventListener('change', event => { state.size = event.target.value; refreshPreview(); });
-    modal.querySelector('#qisterp-label-show-name').addEventListener('change', event => { state.showName = event.target.checked; refreshPreview(); });
-    modal.querySelector('#qisterp-label-show-price').addEventListener('change', event => { state.showPrice = event.target.checked; refreshPreview(); });
-    modal.querySelector('#qisterp-label-show-shop').addEventListener('change', event => { state.showShop = event.target.checked; refreshPreview(); });
+    modal.querySelector('#qisterp-label-size').addEventListener('change', event => { state.size = event.target.value; savePreferences(); refreshPreview(); });
+    modal.querySelector('#qisterp-label-show-name').addEventListener('change', event => { state.showName = event.target.checked; savePreferences(); refreshPreview(); });
+    modal.querySelector('#qisterp-label-show-price').addEventListener('change', event => { state.showPrice = event.target.checked; savePreferences(); refreshPreview(); });
+    modal.querySelector('#qisterp-label-show-shop').addEventListener('change', event => { state.showShop = event.target.checked; savePreferences(); refreshPreview(); });
     modal.querySelector('#qisterp-label-copies').addEventListener('input', refreshPreview);
     modal.querySelector('#qisterp-label-search').addEventListener('input', event => { state.search = event.target.value; renderProductList(); });
+    modal.querySelector('#qisterp-label-category').addEventListener('change', event => { state.category = event.target.value || 'all'; renderProductList(); refreshPreview(); });
     modal.querySelector('#qisterp-label-select-all').addEventListener('click', () => {
       visibleProducts().forEach(product => state.selected.set(Number(product.id), state.selected.get(Number(product.id)) || 1));
       renderProductList(); refreshPreview();
@@ -124,9 +140,22 @@
   }
   function visibleProducts() {
     const query = String(state.search || '').trim().toLocaleLowerCase('ar');
-    if (!query) return state.products;
-    return state.products.filter(product => [productCode(product), productName(product), product.manufacturer]
-      .filter(Boolean).join(' ').toLocaleLowerCase('ar').includes(query));
+    return state.products.filter(product => {
+      const category = String(product.businessCategory || product.category || '').toLowerCase();
+      if (state.category !== 'all' && category !== state.category) return false;
+      return !query || [productCode(product), productName(product), product.manufacturer]
+        .filter(Boolean).join(' ').toLocaleLowerCase('ar').includes(query);
+    });
+  }
+  function renderCategoryOptions() {
+    if (!modal) return;
+    const select = modal.querySelector('#qisterp-label-category');
+    const labels = { mobiles: 'هواتف محمولة', accessories: 'إكسسوارات', homeware: 'أجهزة كهربائية ومنزلية', airpods: 'سماعات وإيربودز' };
+    const categories = [...new Set(state.products.map(product => String(product.businessCategory || product.category || '').toLowerCase()).filter(Boolean))];
+    select.replaceChildren(new Option('كل الفئات', 'all'));
+    categories.forEach(category => select.add(new Option(labels[category] || category, category)));
+    if (![...select.options].some(option => option.value === state.category)) state.category = 'all';
+    select.value = state.category;
   }
   function renderProductList() {
     if (!modal || state.mode !== 'bulk') return;
@@ -189,6 +218,8 @@
     instance.querySelector('#qisterp-label-title').textContent = state.mode === 'single' ? 'طباعة ملصق المنتج' : 'طباعة ملصقات المنتجات';
     instance.querySelector('#qisterp-label-search').value = '';
     instance.querySelector('#qisterp-label-copies').value = String(state.copies || 1);
+    renderCategoryOptions();
+    instance.querySelector('#qisterp-label-category').value = state.category;
     if (state.mode === 'single') {
       const product = state.products[0];
       instance.querySelector('#qisterp-label-product-summary').textContent = productName(product) + ' — ' + productCode(product);
@@ -208,9 +239,8 @@
   async function openBulk() {
     try {
       const products = await window.MotoDB.getAll('products');
-      const category = String(window.BakryBusinessProfile?.productCategory || '').toLowerCase();
       state.size = state.size || '40x25';
-      open({ mode: 'bulk', products: (products || []).filter(product => !category || String(product.businessCategory || product.category || '').toLowerCase() === category), selected: new Map() });
+      open({ mode: 'bulk', products: products || [], selected: new Map(), category: 'all' });
     } catch (error) { alert('تعذر تحميل قائمة المنتجات: ' + String(error?.message || error)); }
   }
   function collectLabels() {

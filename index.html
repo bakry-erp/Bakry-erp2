@@ -853,8 +853,8 @@
                                         <!-- Mode 1: Search Existing Units in Stock -->
                                         <div id="sale-unit-select-container">
                                             <section class="sale-unit-lookup" id="sale-unit-lookup">
-                                                <label for="sale-unit-lookup-search">بحث مباشر بالرقم التسلسلي أو IMEI</label>
-                                                <input id="sale-unit-lookup-search" type="search" autocomplete="off" placeholder="اكتب Serial أو IMEI للبحث في المخزون…">
+                                                <label for="sale-unit-lookup-search">بحث أو مسح باركود المنتج أو Serial / IMEI</label>
+                                                <input id="sale-unit-lookup-search" type="search" autocomplete="off" placeholder="امسح الباركود أو اكتب كود المنتج أو Serial أو IMEI…">
                                                 <div id="sale-unit-lookup-results" class="sale-unit-lookup-results" role="listbox"></div>
                                                 <div id="sale-unit-lookup-details" class="sale-unit-lookup-details" aria-live="polite"></div>
                                             </section>
@@ -3087,6 +3087,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" onclick="App.Products.closeProductModal()">إلغاء</button>
+                    <button type="button" class="btn btn-secondary" onclick="App.Products.saveProductAndPrint(event)"><i class="fa-solid fa-barcode"></i> حفظ وطباعة الملصق</button>
                     <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> حفظ الموديل</button>
                 </div>
             </form>

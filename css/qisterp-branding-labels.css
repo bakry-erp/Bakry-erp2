@@ -118,7 +118,9 @@ html[data-theme="bluegold"] #sidebar-brand-name .bakry-brand-surname, html[data-
 .qisterp-label-hint { margin-top:10px; color:var(--text-secondary); font-size:11px; line-height:1.7; }
 .qisterp-label-bulk { min-width:0; display:grid; grid-template-rows:auto auto minmax(0,1fr); gap:10px; }
 .qisterp-label-bulk[hidden], .qisterp-label-single[hidden] { display:none !important; }
-.qisterp-label-bulk-tools { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:7px; }
+.qisterp-label-bulk-tools { display:grid; grid-template-columns:160px minmax(0,1fr) auto auto; gap:7px; }
+.qisterp-label-bulk-tools select { width:100%; min-height:42px; box-sizing:border-box; border:1px solid var(--border-color); border-radius:10px; padding:8px 11px; background:var(--surface-secondary); color:var(--text-color); }
+.qisterp-label-bulk-tools select:focus, .qisterp-label-bulk-tools input:focus { outline:2px solid rgba(214,169,60,.45); outline-offset:1px; }
 .qisterp-label-bulk-summary { color:var(--text-secondary); font-size:12px; font-weight:800; }
 .qisterp-label-product-list { display:grid; align-content:start; gap:7px; max-height:350px; overflow:auto; }
 .qisterp-label-product-row { display:grid; grid-template-columns:auto minmax(0,1fr) 74px; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--border-color); border-radius:10px; background:var(--surface-secondary); }
@@ -137,6 +139,7 @@ html[data-theme="bluegold"] #sidebar-brand-name .bakry-brand-surname, html[data-
   .qisterp-label-dialog { width:100%; max-height:calc(100dvh - 14px); }
   .qisterp-label-content { grid-template-columns:minmax(0,1fr); padding:12px; }
   .qisterp-label-bulk-tools { grid-template-columns:1fr 1fr; }
+  .qisterp-label-bulk-tools select { grid-column:1/-1; }
   .qisterp-label-bulk-tools input { grid-column:1/-1; }
   .qisterp-label-footer { align-items:stretch; }
   .qisterp-label-footer>div { width:100%; }
@@ -158,3 +161,6 @@ html body .bakry-trial-banner .trial-label { display:block; margin:0 0 5px; colo
 html body .bakry-trial-banner .trial-message { margin:0; color:var(--trial-text); font-size:13px; font-weight:700; line-height:1.9; overflow-wrap:anywhere; }
 html body .bakry-trial-banner .btn { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:9px 17px; border:1px solid var(--trial-accent); border-radius:11px; background:var(--trial-accent); color:var(--trial-button-text); font-size:13px; font-weight:900; white-space:nowrap; }
 html body .bakry-trial-banner[hidden], html body .bakry-trial-banner.hidden { display:none !important; }
+
+.qisterp-product-form .modal-footer { display:flex; gap:8px; flex-wrap:wrap; }
+.qisterp-product-form .modal-footer .btn { flex:1 1 auto; min-width:140px; }

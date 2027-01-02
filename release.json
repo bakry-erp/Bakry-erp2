@@ -220,7 +220,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.6.3-r74-hf74",
-        "sha256": "56c3f6e0aca02a7b41cdb48521589a05879d08fbdb1265b641be1da649f891c6",
+        "sha256": "625d5622bc509728aa99b8b3c8c901eaf475d855a4f27debe2f07a7590a948e2",
         "required": true
       },
       {
@@ -485,12 +485,12 @@
       },
       {
         "url": "./js/modules/products.js?v=9.6.3-r74-hf74",
-        "sha256": "ff3d5ca73b6af7ba24d394af1bbd34c62155b0895aa17db4b38a8146acc4ae7a",
+        "sha256": "3da57e5f3b8c4e5f006b441dc040a5f61a32d77905f9d659f8805f2c4274c3c3",
         "required": true
       },
       {
         "url": "./js/modules/sales.js?v=9.6.3-r74-hf74",
-        "sha256": "b2d981e05031b237ffef14f117c30231dd5f4dd2e9133c37e632c7484354d5ed",
+        "sha256": "84c493f130c570b7be87301a7f73527b94cc84f0aae43e4c5bac569edd9e5c5c",
         "required": true
       },
       {
@@ -675,7 +675,7 @@
       },
       {
         "url": "./js/core/app-state.js",
-        "sha256": "a5f156f242c9fc07a3300187afc07948b67b2a9c4ffa9ec3696ca1d5993ac5b3",
+        "sha256": "b3723808580a00ed63b87303f5a4981a8a3938ed2f7530e98bffca28102f19b8",
         "required": true
       },
       {
@@ -695,7 +695,7 @@
       },
       {
         "url": "./js/core/local-preferences.js",
-        "sha256": "cc0f625bd0b6235f3cf5e396db03d7677514b9ccf2f27ad5564c1b6424000c95",
+        "sha256": "d2d22368135bf088e76f1fefdc4c0004cd1b3859412cf1245bb22bed4d9fcfbc",
         "required": true
       },
       {
@@ -750,7 +750,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.6.3-r74-hf74",
-        "sha256": "9d3b1196db7c304b9065e1b916ff7b924c22f810c94e076c69f2d5163e114bf5",
+        "sha256": "fbe253c7b4d5a1cdf13d63969fbf9e1523f7e32af3f62a98b0c8f72dc42c095f",
         "required": true
       },
       {
@@ -960,7 +960,7 @@
       },
       {
         "url": "./js/modules/products.js",
-        "sha256": "01a25173b9050e4260d713c84dc98f360ff65c110da734cdca6ece4022587c45",
+        "sha256": "3da57e5f3b8c4e5f006b441dc040a5f61a32d77905f9d659f8805f2c4274c3c3",
         "required": true
       },
       {
@@ -970,7 +970,7 @@
       },
       {
         "url": "./js/modules/settings.js",
-        "sha256": "39ddf05b4202aee86bdbd582b0e12a4e05101d45947b8ca0d143bab542cb309b",
+        "sha256": "6c2c7880eede7d18d95fff4a0f467cd08c81b7a44486fdd81e4f656e11b0b47f",
         "required": true
       },
       {
@@ -1360,7 +1360,7 @@
       },
       {
         "url": "./index.html?v=9.6.3-r74-hf74",
-        "sha256": "97dc40a7f2f97ec03a7feb96bba5dc7086df707b331da0ce94c3904b7380bb18",
+        "sha256": "1c956c25047aa3077ae4492b91300458a77d79c7be0cb4a26f4277eefc50ee15",
         "required": true
       },
       {
@@ -1440,7 +1440,7 @@
       },
       {
         "url": "./js/data/sqlite-desktop-runtime-bridge.js?v=9.6.3-r74-hf74",
-        "sha256": "6f3f07d18be87d17e51c7d7a6819f7609128e50735bdb2a3643062ff6bb33318",
+        "sha256": "9ed1f591876885d3b4d106bd6e03608857c2623ffe77d6e5e38f22d8ab6d27e3",
         "required": true
       },
       {
@@ -1750,7 +1750,7 @@
       },
       {
         "url": "./js/core/business-profile.js?v=9.6.3-r74-hf74",
-        "sha256": "b1ef1bb63bab9c480496fa7ced7be1f4a99c0883c4e7bb503a9ace4f2d35f6fb",
+        "sha256": "8c796687007d3115a88ec08dcc4127cf4582709068accb78217eb341cb68defa",
         "required": true
       },
       {
@@ -1770,12 +1770,12 @@
       },
       {
         "url": "./js/modules/product-labels.js?v=9.6.3-r74-hf74",
-        "sha256": "be977c2466855bd196330d528dbe2753d91b4b806f18fee1e126b289f5a9cf72",
+        "sha256": "6103b3d3a9404b24f7784c4135e93eeb58540cbc21e107a9694e7c4fb7530466",
         "required": true
       },
       {
         "url": "./css/qisterp-branding-labels.css?v=9.6.3-r74-hf74",
-        "sha256": "ec1cca0d92e8d2bbcb372d268ab59f6de5bc1513c84202decc3eff68caf6bc56",
+        "sha256": "b366e4ff998436dc757cd5a33656a167e3da0f79d83055137024d87070e015d8",
         "required": true
       }
     ]
