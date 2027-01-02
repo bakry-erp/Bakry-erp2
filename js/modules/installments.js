@@ -839,8 +839,11 @@ App.Installments = {
             const invoiceBranchName = sale
                 ? await (window.BakryBranchIdentity?.resolveName(sale.branchUuid, sale.invoiceBranch, sale.branch) || Promise.resolve(sale.invoiceBranch || sale.branch || 'الفرع الرئيسي'))
                 : '';
-            const unit = sale ? allUnits.find(u => Number(u.id) === Number(sale.unitId)) : null;
-            const prod = unit ? allProducts.find(p => Number(p.id) === Number(unit.productId)) : null;
+            const unit = sale?.unitId != null ? allUnits.find(u => Number(u.id) === Number(sale.unitId)) : null;
+            const productId = Number(sale?.productId || unit?.productId || 0);
+            const prod = (productId ? allProducts.find(p => Number(p.id) === productId) : null) || (productId ? await MotoDB.getById('products', productId) : null);
+            const productDisplayName = prod?.modelName || prod?.brand || prod?.productName || sale?.productName || '—';
+            const productIdentifiers = [unit?.serialNumber, unit?.imei1, unit?.imei2].filter(Boolean).join(' / ') || '—';
 
             // Load all installments for this sale to compute accurate counts
             const saleInsts = (await MotoDB.getAllByIndex('installments', 'bySaleId', Number(inst.saleId))).sort((a,b) => a.installmentNumber - b.installmentNumber);
@@ -879,14 +882,14 @@ App.Installments = {
 
                     <!-- Customer & Vehicle Info Box -->
                     <div class="a5-box">
-                        <div class="a5-box-title"><i class="fa-solid fa-user-check"></i> بيانات العميل والتعاقد والمركبة</div>
+                        <div class="a5-box-title"><i class="fa-solid fa-user-check"></i> بيانات العميل والتعاقد والمنتج</div>
                         <div class="a5-grid">
                             <div class="a5-grid-item"><span class="a5-lbl">اسم العميل:</span><strong class="a5-val">${cust ? cust.name : 'غير مسجل'}</strong></div>
                             <div class="a5-grid-item"><span class="a5-lbl">رقم الفاتورة/العقد:</span><strong class="a5-val text-primary">${sale ? sale.invoiceNo : '-'}</strong></div>
-                            <div class="a5-grid-item"><span class="a5-lbl">المركبة المباعة:</span><strong class="a5-val">${prod ? prod.brand : 'موتوسيكل'} ${prod && prod.model ? `(${prod.model})` : ''}</strong></div>
+                            <div class="a5-grid-item"><span class="a5-lbl">المنتج المباع:</span><strong class="a5-val">${productDisplayName}</strong></div>
                             <div class="a5-grid-item"><span class="a5-lbl">رقم الهاتف:</span><strong class="a5-val" dir="ltr">${cust ? (cust.phone || '-') : '-'}</strong></div>
                             <div class="a5-grid-item"><span class="a5-lbl">الرقم القومي:</span><strong class="a5-val" style="font-family:monospace;">${cust ? (cust.nid || '-') : '-'}</strong></div>
-                            <div class="a5-grid-item"><span class="a5-lbl">اللون والشاسيه:</span><strong class="a5-val">${unit ? unit.color : '-'} | <span style="font-family:monospace;">${unit ? unit.chassis : '-'}</span></strong></div>
+                            <div class="a5-grid-item"><span class="a5-lbl">اللون والرقم التسلسلي:</span><strong class="a5-val">${unit?.color || '-'} | <span style="font-family:monospace;">${productIdentifiers}</span></strong></div>
                         </div>
                     </div>
 

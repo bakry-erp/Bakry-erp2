@@ -83,16 +83,10 @@
       if (!customer) continue;
       const unit = unitsById.get(Number(sale.unitId ?? sale.unit_id));
       const product = unit ? productsById.get(Number(unit.productId ?? unit.product_id)) : null;
-      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
-      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
-      const referenceOne = motorcycleActivity
-        ? (unit?.chassis || unit?.chassisNumber || '')
-        : (unit?.serialNumber || (mobileActivity ? unit?.imei1 : unit?.referenceNumber) || '');
-      const referenceTwo = motorcycleActivity
-        ? (unit?.motor || unit?.motorNumber || '')
-        : (mobileActivity ? unit?.imei2 || '' : unit?.referenceNumber || '');
-      const referenceLabelOne = motorcycleActivity ? 'رقم الشاسيه' : (mobileActivity ? 'Serial Number / IMEI 1' : 'معرّف الوحدة الأول');
-      const referenceLabelTwo = motorcycleActivity ? 'رقم الموتور' : (mobileActivity ? 'IMEI 2' : 'معرّف الوحدة الثاني');
+      const referenceOne = unit?.serialNumber || unit?.imei1 || '';
+      const referenceTwo = unit?.imei2 || '';
+      const referenceLabelOne = 'Serial Number / IMEI 1';
+      const referenceLabelTwo = 'IMEI 2';
       const guarantors = [];
       for (let slot=1;slot<=3;slot++) {
         const name=sale['g'+slot+'_name'];
@@ -168,17 +162,10 @@
       }
     },
     applyActivityColumns() {
-      const motorcycle = window.BakryBusinessProfile?.isMotorcycle === true;
-      const mobile = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
       const head = document.getElementById('six-month-table-body')?.closest('table')?.querySelector('thead tr');
       const search = document.getElementById('six-month-search');
-      if (head?.children?.length >= 10) {
-        head.children[8].textContent = motorcycle ? 'رقم الشاسيه' : (mobile ? 'Serial Number / IMEI 1' : 'معرّف الوحدة الأول');
-        head.children[9].textContent = motorcycle ? 'رقم الموتور' : (mobile ? 'IMEI 2' : 'معرّف الوحدة الثاني');
-      }
-      if (search) search.placeholder = motorcycle
-        ? 'بحث باسم العميل أو الهاتف أو الفاتورة أو الشاسيه أو الموتور...'
-        : 'بحث باسم العميل أو الهاتف أو الفاتورة أو Serial أو IMEI...';
+      if (head?.children?.length >= 10) { head.children[8].textContent = 'Serial Number / IMEI 1'; head.children[9].textContent = 'IMEI 2'; }
+      if (search) search.placeholder = 'بحث باسم العميل أو الضامن أو الرقم القومي أو الفاتورة أو Serial / IMEI أو المنتج...';
     },
     search() {
       const term = String(document.getElementById('six-month-search')?.value || '').trim().toLocaleLowerCase('ar');

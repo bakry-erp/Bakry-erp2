@@ -86,7 +86,7 @@ async function createExcel(data, metadata = {}) {
   const productById = new Map();
   for (const row of products) productById.set(String(row.id), { brand: row.brand || '', code: row.code || '' });
   const unitById = new Map();
-  for (const row of units) unitById.set(String(row.id), { chassis: row.chassis || '', motor: row.motor || '', productId: row.productId });
+  for (const row of units) unitById.set(String(row.id), { serialNumber: row.serialNumber || '', imei1: row.imei1 || '', imei2: row.imei2 || '', productId: row.productId });
   const saleById = new Map();
   for (const row of sales) saleById.set(String(row.id), { invoiceNo: row.invoiceNo || '', customerId: row.customerId });
   const installmentById = new Map();
@@ -129,20 +129,20 @@ async function createExcel(data, metadata = {}) {
   products = null; data.products = null;
 
   await addMappedSheet(workbook, 'المخزون',
-    ['رقم الشاسيه', 'رقم الموتور', 'اللون', 'الفرع', 'الحالة', 'الموديل', 'كود الموديل', 'تكلفة الشراء', 'سعر البيع', 'تاريخ البيع'], units,
+    ['الرقم التسلسلي', 'IMEI 1', 'IMEI 2', 'اللون', 'الفرع', 'الحالة', 'المنتج / الموديل', 'كود المنتج', 'تكلفة الشراء', 'سعر البيع', 'تاريخ البيع'], units,
     u => {
       const product = productById.get(String(u.productId));
-      return { 'رقم الشاسيه': u.chassis || '', 'رقم الموتور': u.motor || '', 'اللون': u.color || '', 'الفرع': u.branch || '', 'الحالة': u.status || '', 'الموديل': product?.brand || '', 'كود الموديل': product?.code || '', 'تكلفة الشراء': u.cost || '', 'سعر البيع': u.soldPrice || '', 'تاريخ البيع': u.soldDate || '' };
+      return { 'الرقم التسلسلي': u.serialNumber || '', 'IMEI 1': u.imei1 || '', 'IMEI 2': u.imei2 || '', 'اللون': u.color || '', 'الفرع': u.branch || '', 'الحالة': u.status || '', 'المنتج / الموديل': product?.modelName || product?.brand || product?.productName || '', 'كود المنتج': product?.code || '', 'تكلفة الشراء': u.cost || '', 'سعر البيع': u.soldPrice || '', 'تاريخ البيع': u.soldDate || '' };
     }, 70, 74);
   units = null; data.units = null;
 
   await addMappedSheet(workbook, 'المبيعات',
-    ['رقم الفاتورة', 'اسم العميل', 'الرقم القومي للعميل', 'رقم الشاسيه', 'رقم الموتور', 'الموديل', 'تاريخ البيع', 'الفرع', 'نوع البيع', 'سعر البيع', 'المقدم', 'الباقي', 'القسط الشهري', 'عدد الشهور', 'تاريخ أول قسط', 'اسم الضامن 1', 'هاتف الضامن 1', 'رقم بطاقة الضامن 1', 'عنوان الضامن 1', 'اسم الضامن 2', 'هاتف الضامن 2', 'رقم بطاقة الضامن 2', 'عنوان الضامن 2', 'ملاحظات'], sales,
+    ['رقم الفاتورة', 'اسم العميل', 'الرقم القومي للعميل', 'Serial Number', 'IMEI 1', 'IMEI 2', 'المنتج / الموديل', 'مواصفات المنتج', 'تاريخ البيع', 'الفرع', 'نوع البيع', 'سعر البيع', 'المقدم', 'الباقي', 'القسط الشهري', 'عدد الشهور', 'تاريخ أول قسط', 'اسم الضامن 1', 'هاتف الضامن 1', 'رقم بطاقة الضامن 1', 'عنوان الضامن 1', 'اسم الضامن 2', 'هاتف الضامن 2', 'رقم بطاقة الضامن 2', 'عنوان الضامن 2', 'ملاحظات'], sales,
     s => {
       const customer = customerById.get(String(s.customerId));
       const unit = unitById.get(String(s.unitId));
       const product = unit ? productById.get(String(unit.productId)) : null;
-      return { 'رقم الفاتورة': s.invoiceNo || '', 'اسم العميل': customer?.name || '', 'الرقم القومي للعميل': customer ? safeDecrypt(customer.nid) : '', 'رقم الشاسيه': unit?.chassis || '', 'رقم الموتور': unit?.motor || '', 'الموديل': product?.brand || '', 'تاريخ البيع': s.saleDate || '', 'الفرع': s.branch || '', 'نوع البيع': s.type || '', 'سعر البيع': s.salePrice || '', 'المقدم': s.downpayment || '', 'الباقي': s.remainingAmount || '', 'القسط الشهري': s.monthlyPayment || '', 'عدد الشهور': s.months || '', 'تاريخ أول قسط': s.firstInstallmentDate || '', 'اسم الضامن 1': s.g1_name || '', 'هاتف الضامن 1': safeDecrypt(s.g1_phone), 'رقم بطاقة الضامن 1': safeDecrypt(s.g1_nid), 'عنوان الضامن 1': s.g1_address || '', 'اسم الضامن 2': s.g2_name || '', 'هاتف الضامن 2': safeDecrypt(s.g2_phone), 'رقم بطاقة الضامن 2': safeDecrypt(s.g2_nid), 'عنوان الضامن 2': s.g2_address || '', 'ملاحظات': s.notes || '' };
+      return { 'رقم الفاتورة': s.invoiceNo || '', 'اسم العميل': customer?.name || '', 'الرقم القومي للعميل': customer ? safeDecrypt(customer.nid) : '', 'Serial Number': unit?.serialNumber || '', 'IMEI 1': unit?.imei1 || '', 'IMEI 2': unit?.imei2 || '', 'المنتج / الموديل': product?.modelName || product?.brand || product?.productName || '', 'مواصفات المنتج': JSON.stringify(product?.specifications || {}), 'تاريخ البيع': s.saleDate || '', 'الفرع': s.branch || '', 'نوع البيع': s.type || '', 'سعر البيع': s.salePrice || '', 'المقدم': s.downpayment || '', 'الباقي': s.remainingAmount || '', 'القسط الشهري': s.monthlyPayment || '', 'عدد الشهور': s.months || '', 'تاريخ أول قسط': s.firstInstallmentDate || '', 'اسم الضامن 1': s.g1_name || '', 'هاتف الضامن 1': safeDecrypt(s.g1_phone), 'رقم بطاقة الضامن 1': safeDecrypt(s.g1_nid), 'عنوان الضامن 1': s.g1_address || '', 'اسم الضامن 2': s.g2_name || '', 'هاتف الضامن 2': safeDecrypt(s.g2_phone), 'رقم بطاقة الضامن 2': safeDecrypt(s.g2_nid), 'عنوان الضامن 2': s.g2_address || '', 'ملاحظات': s.notes || '' };
     }, 74, 80);
   sales = null; data.sales = null;
 
@@ -168,7 +168,7 @@ async function createExcel(data, metadata = {}) {
     'اسم المعرض': String(metadata?.branding?.name || 'معرض جديد'), 'تاريخ التصدير': new Date().toLocaleString('ar-EG'),
     'عدد العملاء': data._counts.customers, 'عدد الضامنين': guarantorCount,
     'عدد الموردين': data._counts.suppliers, 'عدد الموديلات': data._counts.products,
-    'عدد الشاسيهات': data._counts.units, 'عدد الفواتير': data._counts.sales,
+    'عدد الأجهزة والوحدات': data._counts.units, 'عدد الفواتير': data._counts.sales,
     'عدد الأقساط': data._counts.installments, 'عدد الحركات': data._counts.transactions
   }]);
   metaWorksheet['!dir'] = 'rtl';

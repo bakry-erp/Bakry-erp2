@@ -2423,9 +2423,10 @@ App.Sales = {
                 || (unit ? allProducts.find(p => Number(p.id) === Number(unit.productId)) : null)
                 || (productId ? await MotoDB.getById('products', productId) : null);
             const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || "").trim().toLowerCase();
-            const isMotorcycleSale = saleCategory === "motorcycles" || (!saleCategory && window.BakryBusinessProfile?.isMotorcycle === true);
+            const isMotorcycleSale = false;
             const isMobileSale = saleCategory === "mobiles";
             const invoiceCustomerName = cust?.name || sale.customerName || "عميل نقدي";
+            const productSpecsHtml = Object.entries(prod?.specifications || {}).filter(([,value]) => value !== "" && value != null).map(([key,value]) => `<div style="padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px;"><strong>${window.BakryRetailProductCatalog?.specLabels?.[key] || key}:</strong> ${String(value)}</div>`).join("");
             const itemDetailsHtml = isMotorcycleSale ? `
                 <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">الدراجة المباعة وتفاصيل المركبة</div>
                 <table class="bakry-invoice-vehicle-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
@@ -2438,6 +2439,7 @@ App.Sales = {
                   <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.manufacturer || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei1 || sale.imei1 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.imei2 || sale.imei2 || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
                 </table>` : `
                 <div class="bakry-invoice-section-heading" style="background:#e2e8f0;color:#0f172a;font-weight:800;text-align:center;padding:5px;border-radius:4px;font-size:12px;margin-bottom:6px;">بيانات المنتج المباع</div>
+                ${productSpecsHtml ? `<div class="bakry-invoice-specifications" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px;font-size:10px;">${productSpecsHtml}</div>` : ""}
                 <table class="bakry-invoice-product-table" style="width:100%;border-collapse:collapse;text-align:center;font-size:11px;margin-bottom:12px;border:1px solid #cbd5e1;">
                   <thead><tr style="background:#f1f5f9;color:#334155;font-weight:bold;"><th style="padding:6px 4px;border:1px solid #cbd5e1;">المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">كود المنتج</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الرقم التسلسلي</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">الكمية</th><th style="padding:6px 4px;border:1px solid #cbd5e1;">اللون</th></tr></thead>
                   <tbody><tr><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.modelName || prod?.brand || prod?.productName || sale.productName || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${prod?.code || sale.productCode || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;font-family:monospace;">${unit?.serialNumber || sale.serialNumber || "-"}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${Math.max(1, Number(sale.quantity || 1))}</td><td style="padding:8px 4px;border:1px solid #cbd5e1;">${unit?.color || "-"}</td></tr></tbody>
@@ -2583,7 +2585,7 @@ App.Sales = {
 
                     <!-- Footer Note -->
                     <div class="bakry-invoice-footer" style="text-align: center; margin-top: 12px; font-size: 9.5px; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 5px; font-family: 'Cairo', sans-serif;">
-                        برمجة وتطوير: Hossam Hamaki | ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.5.1'}
+                        إصدار النظام: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.0'}
                     </div>
                 </div>
             `;
