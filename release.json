@@ -161,7 +161,7 @@
       },
       {
         "url": "./manifest.webmanifest?v=9.6.0-r70-hf71",
-        "sha256": "4a2709f3acc8637a29a04b79a590afc61a059e564eef61c033942935e8e15681",
+        "sha256": "23f26cdfb182a2caf3175661329bfffd6eb4282bdbd71b48a1a7909fedd00416",
         "required": true
       },
       {
@@ -586,7 +586,7 @@
       },
       {
         "url": "./js/modules/sales.js?v=9.6.0-r70-hf71",
-        "sha256": "2e83126a4ed1d0d94a45edfd2c6f8c4b84f40b20ed6f67124b6f3056d9672680",
+        "sha256": "8b57c43e48c5ad779a315df17a2ebe5e635ed5b0ea3afc9cd531cf06416057e6",
         "required": true
       },
       {
@@ -621,7 +621,7 @@
       },
       {
         "url": "./js/modules/settings.js?v=9.6.0-r70-hf71",
-        "sha256": "f2d1b665ec2fa5943597558e925d71983fe491b01475700730e81f5710b07b65",
+        "sha256": "ab7539a856321fffa36b9bce7f95e4ad90c5dab74f6fa9dff6ba1f18063517c8",
         "required": true
       },
       {
@@ -636,7 +636,7 @@
       },
       {
         "url": "./js/modules/six-month-audit.js?v=9.6.0-r70-hf71",
-        "sha256": "d71fe201db36c7ffcc69c68409dc4c7c41b1df70b3c98f1f0853c79f68027027",
+        "sha256": "b6b3626d2f6e56ad6d9ca9378d83c30e5db118f562a04f8353a2a5dfbc031a1f",
         "required": true
       },
       {
@@ -1066,12 +1066,12 @@
       },
       {
         "url": "./js/modules/settings.js",
-        "sha256": "f2d1b665ec2fa5943597558e925d71983fe491b01475700730e81f5710b07b65",
+        "sha256": "ab7539a856321fffa36b9bce7f95e4ad90c5dab74f6fa9dff6ba1f18063517c8",
         "required": true
       },
       {
         "url": "./js/modules/six-month-audit.js",
-        "sha256": "d71fe201db36c7ffcc69c68409dc4c7c41b1df70b3c98f1f0853c79f68027027",
+        "sha256": "b6b3626d2f6e56ad6d9ca9378d83c30e5db118f562a04f8353a2a5dfbc031a1f",
         "required": true
       },
       {
