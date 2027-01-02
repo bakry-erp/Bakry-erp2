@@ -142,7 +142,7 @@
   function status() {
     return Object.freeze({
       connected, bridgeMode: 'desktop-native', tabOwner: true, sharedOwnerConnected: false,
-      workerType: 'LocalFastAPI', workerVersion: workerInfo?.workerVersion || '9.6.1-r72-native',
+      workerType: 'LocalFastAPI', workerVersion: workerInfo?.workerVersion || '9.6.2-r73-native',
       bridgeProtocol: workerInfo?.bridgeProtocol || 13, opfsSyncAccessHandle: false,
       originLockRequired: false, originLockHeld: false, nativeReady: connected,
       desktopNative: true, liveWritesEnabled: connected,
@@ -153,7 +153,7 @@
     });
   }
   const bridge = Object.freeze({
-    version: '9.6.1-r72-native', protocolVersion: 13,
+    version: '9.6.2-r73-native', protocolVersion: 13,
     status,
     flushChangeJournal,
     async connect() {

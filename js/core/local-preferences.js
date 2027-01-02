@@ -93,6 +93,13 @@
     const safe = { ...value };
     delete safe.theme;
     delete safe.logo;
+    const programIcon = String(safe.programIcon || '');
+    if (programIcon) {
+      if (programIcon.length > 480000 || !/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[a-z0-9+/=]+$/i.test(programIcon)) {
+        throw new Error('ملف أيقونة البرنامج غير صالح أو أكبر من الحد المسموح (350 كيلوبايت).');
+      }
+      safe.programIcon = programIcon;
+    } else delete safe.programIcon;
     await window.MotoDB.saveLocalPreference(BRANDING_KEY, JSON.stringify(safe));
     if (!isTenantPartition()) {
       try { localStorage.setItem('motomax_branding', JSON.stringify(safe)); } catch (_) {}

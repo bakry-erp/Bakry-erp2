@@ -160,9 +160,9 @@
 
   async function getData() {
     await MotoDB.ensureReady();
-    const [customers,sales,installments,products,units,suppliers,branches,purchases,purchaseItems,dues,transactions,notes]=await Promise.all([
-      ...['customers','sales','installments','products','units','suppliers','branches','purchases','purchase_items','supplier_dues','transactions','collection_notes'].map(name=>App.PageData?.get?.(name)||all(name))
-    ]);
+    const names=['customers','sales','installments','products','units','suppliers','branches','purchases','purchase_items','supplier_dues','transactions','collection_notes'];
+    const snapshot=App.PageData?.getSnapshot?await App.PageData.getSnapshot(names):Object.fromEntries(await Promise.all(names.map(async name=>[name,await all(name)])));
+    const {customers,sales,installments,products,units,suppliers,branches,purchases,purchase_items:purchaseItems,supplier_dues:dues,transactions,collection_notes:notes}=snapshot;
     const legacyBranchNames=new Set(['فرع طنطا (الرئيسي)','فرع القاهرة','فرع الجيزة','فرع الحفرية']);
     const activeBranches=branches.filter(row=>{const name=String(row?.name||'').trim().replace(/\s+/g,' ');return row?.configType==='operating_branch'&&row.active!==false&&name&&!legacyBranchNames.has(name)&&Number.isSafeInteger(Number(row.id));});
     return {customers,sales,installments,products,units,suppliers,branches,activeBranches,purchases,purchaseItems,dues,transactions,notes};
@@ -172,8 +172,134 @@
     const productId = Number(line?.querySelector(".hf9-line-product")?.value || 0);
     return (window.__hf9Products || []).find(row => Number(row.id) === productId) || null;
   }
-  function purchaseCategory(product) {
-    return String(product?.businessCategory || product?.category || "accessories").trim().toLowerCase();
+  function purchaseCategory(product, line=null) {
+    const selected=String(line?.querySelector(".hf9-line-category")?.value||"").trim().toLowerCase();
+    return selected || String(product?.businessCategory || product?.category || "").trim().toLowerCase();
+  }
+  function purchaseLineProductRows(line) {
+    const category=String(line?.querySelector(".hf9-line-category")?.value||"").trim().toLowerCase();
+    const maker=String(line?.querySelector(".hf9-line-manufacturer")?.value||"").trim();
+    return (window.__hf9Products||[]).filter(product =>
+      String(product.businessCategory||product.category||"").toLowerCase()===category &&
+      String(product.manufacturer||product.brand||"").trim()===maker
+    );
+  }
+  function refreshPurchaseManufacturers(line, preferred="") {
+    const categorySelect=line?.querySelector(".hf9-line-category");
+    const maker=line?.querySelector(".hf9-line-manufacturer");
+    const productSelect=line?.querySelector(".hf9-line-product");
+    if(!categorySelect||!maker||!productSelect)return;
+    const category=String(categorySelect.value||"").toLowerCase();
+    const oldMaker=preferred||maker.value;
+    const oldProduct=productSelect.value;
+    maker.disabled=!category;
+    const names=[...new Set((window.__hf9Products||[])
+      .filter(product=>String(product.businessCategory||product.category||"").toLowerCase()===category)
+      .map(product=>String(product.manufacturer||product.brand||"").trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b,"ar"));
+    maker.replaceChildren(new Option("-- اختر الشركة / الماركة --",""));
+    names.forEach(name=>maker.add(new Option(name,name)));
+    maker.value=names.includes(oldMaker)?oldMaker:"";
+    productSelect.replaceChildren(new Option("-- اختر الموديل / المنتج --",""));
+    if(maker.value){
+      const rows=purchaseLineProductRows(line);
+      rows.forEach(product=>productSelect.add(new Option(
+        [product.modelName||product.productName||product.brand||"منتج",product.code||""].filter(Boolean).join(" · "),
+        String(product.id)
+      )));
+      productSelect.disabled=false;
+      productSelect.value=rows.some(product=>String(product.id)===oldProduct)?oldProduct:"";
+    }else productSelect.disabled=true;
+  }
+  function ensurePurchaseCascadingFields(line) {
+    if(!line)return;
+    const productSelect=line.querySelector(".hf9-line-product");
+    const productLabel=productSelect?.closest("label");
+    if(!productSelect||!productLabel)return;
+    const currentProduct=(window.__hf9Products||[]).find(row=>Number(row.id)===Number(productSelect.value));
+    let categoryLabel=line.querySelector(".hf9-line-category")?.closest("label");
+    if(!categoryLabel){
+      categoryLabel=document.createElement("label");
+      categoryLabel.textContent="فئة المنتج";
+      const category=document.createElement("select");
+      category.className="hf9-line-category";
+      category.append(new Option("اختر فئة المنتج",""));
+      [["mobiles","هواتف محمولة"],["accessories","إكسسوارات"],["homeware","أجهزة منزلية وكهربائية"],["airpods","إيربودز"]]
+        .forEach(([value,label])=>category.add(new Option(label,value)));
+      categoryLabel.append(category);
+      productLabel.before(categoryLabel);
+    }
+    let makerLabel=line.querySelector(".hf9-line-manufacturer")?.closest("label");
+    if(!makerLabel){
+      makerLabel=document.createElement("label");makerLabel.textContent="الشركة / الماركة";
+      const maker=document.createElement("select");maker.className="hf9-line-manufacturer";maker.disabled=true;
+      maker.append(new Option("اختر الفئة أولًا",""));makerLabel.append(maker);
+      productLabel.before(makerLabel);
+    }
+    const category=categoryLabel.querySelector("select");
+    const maker=makerLabel.querySelector("select");
+    let conditionLabel=line.querySelector(".hf9-line-condition")?.closest("label");
+    if(!conditionLabel){
+      conditionLabel=document.createElement("label");conditionLabel.textContent="حالة الهاتف";
+      const condition=document.createElement("select");condition.className="hf9-line-condition";
+      condition.add(new Option("جديد","new"));condition.add(new Option("مستعمل","used"));
+      conditionLabel.append(condition);
+      const colorLabel=line.querySelector(".hf9-line-color")?.closest("label");
+      (colorLabel||productLabel).after(conditionLabel);
+    }
+    if(currentProduct&&!category.value)category.value=String(currentProduct.businessCategory||currentProduct.category||"");
+    if(category.dataset.bound!=="1"){
+      category.addEventListener("change",()=>{
+        refreshPurchaseManufacturers(line,"");
+        productSelect.value="";
+        syncPurchaseSerialRows(line);
+      });
+      category.dataset.bound="1";
+    }
+    if(maker.dataset.bound!=="1"){
+      maker.addEventListener("change",()=>{
+        const old=productSelect.value;
+        productSelect.replaceChildren(new Option("-- اختر الموديل / المنتج --",""));
+        const rows=purchaseLineProductRows(line);
+        rows.forEach(product=>productSelect.add(new Option(
+          [product.modelName||product.productName||product.brand||"منتج",product.code||""].filter(Boolean).join(" · "),
+          String(product.id)
+        )));
+        productSelect.disabled=!maker.value;
+        productSelect.value=rows.some(product=>String(product.id)===old)?old:"";
+        syncPurchaseSerialRows(line);
+      });
+      maker.dataset.bound="1";
+    }
+    if(category.value){
+      const selectedManufacturer=String(currentProduct?.manufacturer||currentProduct?.brand||maker.value||"");
+      refreshPurchaseManufacturers(line,selectedManufacturer);
+      if(currentProduct)productSelect.value=String(currentProduct.id);
+    }else{
+      maker.replaceChildren(new Option("اختر الفئة أولًا",""));
+      maker.disabled=true;
+      productSelect.replaceChildren(new Option("اختر الشركة أولًا",""));
+      productSelect.disabled=true;
+    }
+  }
+  function onPurchaseCategoryChange(select) {
+    const line=select?.closest(".hf9-purchase-line");if(!line)return;
+    refreshPurchaseManufacturers(line,"");
+    syncPurchaseSerialRows(line);
+  }
+  function onPurchaseManufacturerChange(select) {
+    const line=select?.closest(".hf9-purchase-line");if(!line)return;
+    const maker=select;
+    const productSelect=line.querySelector(".hf9-line-product");
+    if(!maker||!productSelect)return;
+    productSelect.replaceChildren(new Option("-- اختر الموديل / المنتج --",""));
+    const rows=purchaseLineProductRows(line);
+    rows.forEach(product=>productSelect.add(new Option(
+      [product.modelName||product.productName||product.brand||"منتج",product.code||""].filter(Boolean).join(" · "),
+      String(product.id)
+    )));
+    productSelect.disabled=!maker.value;
+    syncPurchaseSerialRows(line);
   }
   function renderPurchaseLine() {
     const products = window.__hf9Products || [];
@@ -219,8 +345,10 @@
   function syncPurchaseSerialRows(target) {
     const line = target?.matches?.(".hf9-purchase-line") ? target : target?.closest?.(".hf9-purchase-line");
     if (!line) return 0;
-    const isMobile = purchaseCategory(purchaseProduct(line)) === "mobiles";
+    const isMobile = purchaseCategory(purchaseProduct(line),line) === "mobiles";
     const section = line.querySelector(".hf9-line-serials"), hint = line.querySelector(".hf9-purchase-stock-hint");
+    const conditionLabel=line.querySelector(".hf9-line-condition")?.closest("label");
+    if(conditionLabel)conditionLabel.hidden=!isMobile;
     if (section) section.hidden = !isMobile;
     if (hint) hint.textContent = isMobile
       ? "كل هاتف يُسجل كوحدة مستقلة مع Serial وIMEI."
@@ -256,17 +384,18 @@
       <header class="hf61-purchase-modal-head"><div><h3 id="hf61-purchase-modal-title">${isNew?'إضافة صنف للمشتريات':'تعديل صنف المشتريات'}</h3><p>أدخل المنتج والكمية والسعر. تُسجل الهواتف بأرقام Serial وIMEI، وتُضاف بقية الأصناف برصيد كمي.</p></div><button type="button" class="hf61-modal-close" aria-label="إغلاق" onclick="App.HF9Features.cancelPurchaseLine()">×</button></header>
       <div class="hf61-purchase-modal-body" id="hf61-purchase-modal-body"></div><div class="hf61-purchase-modal-error" id="hf61-purchase-modal-error" role="alert" aria-live="polite"></div>
       <footer class="hf61-purchase-modal-actions"><button type="button" class="btn btn-secondary" onclick="App.HF9Features.cancelPurchaseLine()">إلغاء</button><button type="button" class="btn btn-primary" onclick="App.HF9Features.commitPurchaseLine()"><i class="fa-solid fa-check"></i> اعتماد الصنف</button></footer></section>`;
-    overlay._line=line;overlay._original=original;overlay._isNew=isNew;line.classList.remove('is-committed');line.querySelector('.hf9-purchase-line-fields').hidden=false;line.querySelector('.hf9-line-summary').hidden=true;syncPurchaseSerialRows(line);overlay.querySelector('#hf61-purchase-modal-body').appendChild(line);
+    overlay._line=line;overlay._original=original;overlay._isNew=isNew;line.classList.remove('is-committed');line.querySelector('.hf9-purchase-line-fields').hidden=false;line.querySelector('.hf9-line-summary').hidden=true;ensurePurchaseCascadingFields(line);syncPurchaseSerialRows(line);overlay.querySelector('#hf61-purchase-modal-body').appendChild(line);
     overlay.addEventListener('click',event=>{if(event.target===overlay)cancelPurchaseLine();});document.body.appendChild(overlay);setTimeout(()=>line.querySelector('.hf9-line-product')?.focus(),0);
   }
   function purchaseLineValues(line) {
-    const product = purchaseProduct(line), category = purchaseCategory(product);
+    const product = purchaseProduct(line), category = purchaseCategory(product,line);
     return {
       productId: Number(product?.id || 0), product, category,
       productName: product?.modelName || product?.productName || product?.brand || "منتج غير محدد",
       qty: Number(line.querySelector(".hf9-line-qty")?.value),
       cost: Number(line.querySelector(".hf9-line-cost")?.value),
       color: line.querySelector(".hf9-line-color")?.value?.trim() || "",
+      condition: line.querySelector(".hf9-line-condition")?.value || "new",
       serials: readPurchaseSerials(line, ".hf9-line-serial"),
       imei1: readPurchaseSerials(line, ".hf9-line-imei1").map(normalizeImeiDigits),
       imei2: readPurchaseSerials(line, ".hf9-line-imei2").map(normalizeImeiDigits)
@@ -294,7 +423,9 @@
     if (!overlay || !line) return;
     const value = purchaseLineValues(line), error = $("hf61-purchase-modal-error");
     const fail = message => { if (error) error.textContent = message; };
-    if (!value.productId || !value.product) return fail("اختر منتجًا صحيحًا من مكتبة المنتجات.");
+    if (!value.category) return fail("اختر فئة المنتج أولًا.");
+    if (!line.querySelector('.hf9-line-manufacturer')?.value) return fail("اختر الشركة أو الماركة.");
+    if (!value.productId || !value.product || String(value.product.businessCategory||value.product.category||'').toLowerCase()!==value.category) return fail("اختر موديلًا تابعًا للفئة والشركة المحددتين.");
     if (!Number.isSafeInteger(value.qty) || value.qty < 1 || value.qty > 500) return fail("الكمية يجب أن تكون عددًا صحيحًا من 1 إلى 500.");
     if (!Number.isFinite(value.cost) || value.cost < 0) return fail("أدخل سعر شراء صحيحًا.");
     if (value.category === "mobiles") {
@@ -307,7 +438,7 @@
     }
     const summary = line.querySelector(".hf9-line-summary-text");
     if (summary) summary.textContent = value.productName + " · " +
-      (value.category === "mobiles" ? "هواتف بأرقام مستقلة" : "مخزون كمي") +
+      (value.category === "mobiles" ? ("هواتف " + (value.condition==="used"?"مستعملة":"جديدة") + " بأرقام مستقلة") : "مخزون كمي") +
       " · الكمية " + value.qty + " · سعر الوحدة " + value.cost.toLocaleString("ar-EG") +
       " ج.م · " + (value.category === "mobiles" ? "الأجهزة المسجلة " + value.serials.length : "إضافة إلى رصيد المنتج");
     line.classList.add("is-committed");
@@ -370,6 +501,7 @@
           for (let index = 0; index < qty; index++) {
             const serial = value.serials[index], imei1 = value.imei1[index], imei2 = value.imei2[index];
             if (!serial || !validRetailImei(imei1) || (imei2 && !validRetailImei(imei2))) fail("بيانات الجهاز رقم " + (index + 1) + " غير مكتملة أو غير صحيحة.");
+            if (imei2 && imei1 === imei2) fail("IMEI 1 وIMEI 2 لا يمكن أن يكونا متطابقين في الجهاز نفسه.");
             const serialKey = serial.toLowerCase();
             if (serialKnown.has(serialKey) || imeiKnown.has(imei1) || (imei2 && imeiKnown.has(imei2))) fail("يوجد Serial أو IMEI مكرر في المخزون أو فاتورة الشراء.");
             serialKnown.add(serialKey); imeiKnown.add(imei1); if (imei2) imeiKnown.add(imei2);
@@ -377,11 +509,11 @@
             const unit = {
               id: unitId, productId, businessCategory: "mobiles", branch: branchRow.name, branchId,
               branchUuid: branchRow.branchUuid || branchRow._cloudUuid || "",
-              serialNumber: serial, imei1, imei2, color, cost, supplierId, status: "متاح",
+              serialNumber: serial, imei1, imei2, color, condition:value.condition, cost, supplierId, status: "متاح",
               _cloudUuid: uuid(), _cloudRevision: 0
             };
             units.push(unit); lineNo++;
-            items.push({id:id(),productId,unitId,lineNumber:lineNo,quantity:1,unitCost:cost,lineTotal:cost,color,_cloudUuid:uuid(),_cloudRevision:0});
+            items.push({id:id(),productId,unitId,lineNumber:lineNo,quantity:1,unitCost:cost,lineTotal:cost,color,condition:value.condition,_cloudUuid:uuid(),_cloudRevision:0});
           }
         } else {
           const existing = productUpdates.get(productId) || product;
@@ -1092,7 +1224,7 @@
     hookCreditCards();
     hookUnclassifiedEditor();
     const routeMap={purchases:renderPurchases,'customer-credit':renderCreditPage,'guarantor-risk':renderGuarantorRisk,'unclassified-customers':renderUnclassified};
-    App.HF9Features=Object.freeze({renderPurchases,addPurchaseLine:()=>openPurchaseLineEditor(),editPurchaseLine,removePurchaseLine,commitPurchaseLine,cancelPurchaseLine,syncPurchaseSerialRows,onPurchaseProductChange:select=>{const line=select?.closest('.hf9-purchase-line');if(line)syncPurchaseSerialRows(line);},savePurchase,printPurchase,renderCreditPage,filterCreditCustomers,showCustomerCredit,hideCustomerCredit,setCustomerCreditTab,printCustomerStatement,getCustomerCreditProfile:customerProfile,getCustomerStatementData:customerStatementData,saveManualCreditRating,assessCustomerCredit,reassessCustomerCredit,restoreAutomaticCreditRating,renderPromises,loadPromiseContracts,savePromise,fulfillPromise,cancelPromise,renderGuarantorRisk,saveGuarantorRiskLimit,onLeaveGuarantorRisk,renderUnclassified,filterUnclassified,openUnclassified,editUnclassified,deleteUnclassified,renderCreditForNid,openGuarantorContract,closeGuarantorContract,searchPurchases,searchPromises,searchGuarantorRisk,searchUnclassified,searchCreditContracts,changePage:(key,delta)=>{if(key==='creditContracts'){creditContractPage=Math.max(0,creditContractPage+delta);paintCustomerContracts();return;}if(!Object.prototype.hasOwnProperty.call(pageIndex,key))return;pageIndex[key]=Math.max(0,pageIndex[key]+delta);if(key==='purchases')paintPurchaseHistory();else if(key==='credit')renderCreditCustomerOptions($('hf9-credit-search')?.value||'');else if(key==='promises'||key==='promiseCustomers')paintPromises();else if(key==='risk')paintGuarantorRisk();else if(key==='unclassified')paintUnclassified();},renderRoute:async route=>{await routeMap[route]?.();}});
+    App.HF9Features=Object.freeze({renderPurchases,addPurchaseLine:()=>openPurchaseLineEditor(),editPurchaseLine,removePurchaseLine,commitPurchaseLine,cancelPurchaseLine,syncPurchaseSerialRows,onPurchaseProductChange:select=>{const line=select?.closest('.hf9-purchase-line');if(line)syncPurchaseSerialRows(line);},onPurchaseCategoryChange,onPurchaseManufacturerChange,savePurchase,printPurchase,renderCreditPage,filterCreditCustomers,showCustomerCredit,hideCustomerCredit,setCustomerCreditTab,printCustomerStatement,getCustomerCreditProfile:customerProfile,getCustomerStatementData:customerStatementData,saveManualCreditRating,assessCustomerCredit,reassessCustomerCredit,restoreAutomaticCreditRating,renderPromises,loadPromiseContracts,savePromise,fulfillPromise,cancelPromise,renderGuarantorRisk,saveGuarantorRiskLimit,onLeaveGuarantorRisk,renderUnclassified,filterUnclassified,openUnclassified,editUnclassified,deleteUnclassified,renderCreditForNid,openGuarantorContract,closeGuarantorContract,searchPurchases,searchPromises,searchGuarantorRisk,searchUnclassified,searchCreditContracts,changePage:(key,delta)=>{if(key==='creditContracts'){creditContractPage=Math.max(0,creditContractPage+delta);paintCustomerContracts();return;}if(!Object.prototype.hasOwnProperty.call(pageIndex,key))return;pageIndex[key]=Math.max(0,pageIndex[key]+delta);if(key==='purchases')paintPurchaseHistory();else if(key==='credit')renderCreditCustomerOptions($('hf9-credit-search')?.value||'');else if(key==='promises'||key==='promiseCustomers')paintPromises();else if(key==='risk')paintGuarantorRisk();else if(key==='unclassified')paintUnclassified();},renderRoute:async route=>{await routeMap[route]?.();}});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

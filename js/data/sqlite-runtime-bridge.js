@@ -10,8 +10,8 @@
     return;
   }
 
-  const VERSION = '9.6.1-r72';
-  const HOTFIX_BUILD_TOKEN = '-hf72';
+  const VERSION = '9.6.2-r73';
+  const HOTFIX_BUILD_TOKEN = '-hf73';
   const PROTOCOL_VERSION = 13;
   const LOCK_NAME = 'bakry-erp2-sqlite-opfs-owner-v1';
   const CHANNEL_NAME = 'bakry-erp2-sqlite-tabs-v2';

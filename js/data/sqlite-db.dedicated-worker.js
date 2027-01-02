@@ -2,18 +2,18 @@ import {
   SQLITE_ENGINE_VERSION, initializeSchema, executeOperations, commitBatch,
   clearOperationalData, acknowledgeOutboxBatch, mutateMetaLease, snapshot,
   hasStore, hasIndex, assertDatabaseName, validateDomainRecord, inspectDeletePolicy
-} from './sqlite-storage-engine.js?v=9.6.1-r72-hf72';
+} from './sqlite-storage-engine.js?v=9.6.2-r73-hf73';
 import {
   writeStage3GProbeRecord, readStage3GProbeRecord, STAGE3G_DATABASE
-} from './sqlite-stage3g-probe-records.js?v=9.6.1-r72-hf72';
+} from './sqlite-stage3g-probe-records.js?v=9.6.2-r73-hf73';
 import {
   createSQLiteBrowserVfsAdapter, listSQLiteStorageBackends, diagnoseSQLiteOpfsAccess
-} from './sqlite-browser-vfs-adapter.js?v=9.6.1-r72-hf72';
+} from './sqlite-browser-vfs-adapter.js?v=9.6.2-r73-hf73';
 import {
   STAGE_B52_DATABASE, runStageB52StabilityProbe
-} from './sqlite-stage-b52-stability-probe.js?v=9.6.1-r72-hf72';
-import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.6.1-r72-hf72';
-import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.6.1-r72-hf72';
+} from './sqlite-stage-b52-stability-probe.js?v=9.6.2-r73-hf73';
+import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.6.2-r73-hf73';
+import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.6.2-r73-hf73';
 
 /*
  * Bakry ERP SQLite Dedicated Worker runtime — V9.6.1 R7.1 / production local SQLite 3.55.0.
@@ -22,10 +22,10 @@ import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.6.1-r
  * Stage 5 receives only keyed digests and summaries from the page; raw IndexedDB record bodies never enter this worker.
  * Only the canonical clean local database is the production data source. Stage/probe databases remain isolated and cannot become the business-data provider.
  */
-const WORKER_BUILD_VERSION = '9.6.1-r72';
-const HOTFIX_BUILD_TOKEN = '-hf72';
+const WORKER_BUILD_VERSION = '9.6.2-r73';
+const HOTFIX_BUILD_TOKEN = '-hf73';
 const RUNTIME_VERSION = '3.55.0';
-const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r72-hf72';
+const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r73-hf73';
 const LOCAL_PACKAGE_BASE = new URL('../../vendor/sqlite-wasm/3.55.0/', self.location.href);
 const ASSETS = Object.freeze({
   module: { file: 'sqlite3.mjs', localUrl: new URL('sqlite3.mjs', LOCAL_PACKAGE_BASE).href, size: 445629, gitBlobSha1: 'fd6861972da129f71e107e8bc6fcd511c6c5de93', mime: 'text/javascript' },

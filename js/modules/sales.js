@@ -226,7 +226,7 @@ App.Sales = {
             }
             const heading = document.querySelector('#sale-unit-select-container')?.closest('.card')?.querySelector('.card-header h3');
             if (heading) heading.innerHTML = '<i class="fa-solid fa-boxes-stacked header-icon"></i> 2. المنتج والوحدة والفرع';
-            const lookup = document.getElementById('sale-unit-lookup'); if (lookup) lookup.hidden = true;
+            const lookup = document.getElementById('sale-unit-lookup'); if (lookup) { lookup.hidden = false; initUnitLookup(); }
             const unitLabel = document.querySelector('label[for="sale-unit-select"]'); if (unitLabel) unitLabel.textContent = 'اختر الوحدة المتاحة من المخزون (Serial / IMEI عند توفرها):';
             const productLabel = document.querySelector('label[for="sale-product-select"]'); if (productLabel) productLabel.textContent = 'اختر المنتج أو الموديل:';
             const unitSelect = document.getElementById('sale-unit-select');
@@ -2159,7 +2159,7 @@ App.Sales = {
 
                     <!-- Footer Note -->
                     <div class="bakry-invoice-footer" style="text-align: center; margin-top: 12px; font-size: 9.5px; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 5px; font-family: 'Cairo', sans-serif;">
-                        إصدار النظام: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.1'}
+                        إصدار النظام: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.2'}
                     </div>
                 </div>
             `;
@@ -3012,16 +3012,55 @@ App.Sales = {
     try{purchase=await purchaseInfo(unit.id);}catch(error){console.warn('تعذر قراءة تاريخ توريد الوحدة:',error);}
     const supplierId=Number(unit.supplierId||purchase?.supplierId||product?.supplierId||0);
     const supplier=suppliers().find(row=>Number(row.id)===supplierId);
-    const fields=[['المنتج',product?.modelName||product?.productName||product?.brand||'—'],['كود المنتج',product?.code||'—'],['الماركة',product?.manufacturer||'—'],['Serial Number',unit.serialNumber||'—'],['IMEI 1',unit.imei1||'—'],['IMEI 2',unit.imei2||'—'],['المورد',supplier?.name||purchase?.supplierName||'غير مسجل'],['الفرع',unit.branch||unit.branchName||'—'],['اللون',unit.color||'—'],['تاريخ التوريد',purchase?.purchaseDate||purchase?.date||unit.receivedDate||unit.createdAt||'—'],['الحالة',String(unit.status||'—')]];
+    const fields=[['المنتج',product?.modelName||product?.productName||product?.brand||'—'],['كود المنتج',product?.code||'—'],['الماركة',product?.manufacturer||'—'],['Serial Number',unit.serialNumber||'—'],['IMEI 1',unit.imei1||'—'],['IMEI 2',unit.imei2||'—'],['المورد',supplier?.name||purchase?.supplierName||'غير مسجل'],['الفرع',unit.branch||unit.branchName||'—'],['اللون',unit.color||'—'],['حالة الجهاز',unit.condition==='used'?'مستعمل':'جديد'],['تاريخ التوريد',purchase?.purchaseDate||purchase?.date||unit.receivedDate||unit.createdAt||'—'],['الحالة',String(unit.status||'—')]];
     host.innerHTML='<div class="sale-unit-lookup-details-grid">'+fields.map(([label,value])=>'<div class="sale-unit-lookup-detail"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join('')+'</div>';
   }
   function showLookupResults(query){
     const host=document.getElementById('sale-unit-lookup-results');if(!host)return;
-    const term=normalize(query);if(term.length<2){host.innerHTML='';return;}
-    const matches=units().filter(unit=>[unit.serialNumber,unit.imei1,unit.imei2].some(value=>normalize(value).includes(term))).sort((a,b)=>(a.status==='متاح'?0:1)-(b.status==='متاح'?0:1)).slice(0,20);
-    if(!matches.length){host.innerHTML='<div class="sale-unit-lookup-empty">لا توجد وحدات مطابقة لرقم Serial أو IMEI.</div>';return;}
-    host.innerHTML=matches.map(unit=>{const product=getProduct(unit),available=String(unit.status||'').trim()==='متاح';const identity=[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ');const label=[product?.modelName||product?.productName||product?.brand||'منتج',identity,unit.branch||''].filter(Boolean).join(' · ');return '<button type="button" class="sale-unit-lookup-result '+(available?'is-available':'is-unavailable')+'" data-unit-id="'+Number(unit.id)+'"><span>'+esc(label)+'</span><strong>'+(available?'متاحة':'غير متاحة')+'</strong></button>';}).join('');
+    const term=normalize(query);if(term.length<1){host.innerHTML='';return;}
+    const products=Array.isArray(allProducts)?allProducts:[];
+    const productMatches=products.filter(product=>[product.code,product.brand,product.productName,product.manufacturer,product.modelName].filter(Boolean).map(normalize).join(' ').includes(term));
+    const matched=new Map(productMatches.map(product=>[Number(product.id),product]));
+    const unitMatches=(units()||[]).filter(unit=>{
+      const product=getProduct(unit),identity=[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).map(normalize).join(' ');
+      return identity.includes(term)||matched.has(Number(unit.productId));
+    }).sort((a,b)=>(String(a.status||'')==='متاح'?0:1)-(String(b.status||'')==='متاح'?0:1)).slice(0,30);
+    const shownProducts=new Set();
+    const unitHtml=unitMatches.map(unit=>{
+      shownProducts.add(Number(unit.productId));
+      const product=getProduct(unit),available=String(unit.status||'').trim()==='متاح';
+      const identity=[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ');
+      const label=[product?.manufacturer,product?.modelName||product?.productName||product?.brand||'منتج',identity,unit.branch||''].filter(Boolean).join(' · ');
+      return '<button type="button" class="sale-unit-lookup-result '+(available?'is-available':'is-unavailable')+'" data-unit-id="'+Number(unit.id)+'"><span>'+esc(label)+'</span><strong>'+(available?'متاحة':'غير متاحة')+'</strong></button>';
+    }).join('');
+    const productHtml=productMatches.filter(product=>!shownProducts.has(Number(product.id))).slice(0,20).map(product=>{
+      const category=String(product.businessCategory||product.category||'').toLowerCase();
+      const available=category==='mobiles'
+        ? (units()||[]).some(unit=>Number(unit.productId)===Number(product.id)&&String(unit.status||'')==='متاح')
+        : Math.max(0,Math.floor(Number(product.stockQuantity)||0))>0;
+      const qty=category==='mobiles'
+        ? (units()||[]).filter(unit=>Number(unit.productId)===Number(product.id)&&String(unit.status||'')==='متاح').length
+        : Math.max(0,Math.floor(Number(product.stockQuantity)||0));
+      const label=[product.code,product.manufacturer,product.modelName||product.productName||product.brand].filter(Boolean).join(' · ');
+      return '<button type="button" class="sale-unit-lookup-result '+(available?'is-available':'is-unavailable')+'" data-product-id="'+Number(product.id)+'"><span>'+esc(label)+'</span><strong>'+(available?'متاح · '+qty:'غير متاح')+'</strong></button>';
+    }).join('');
+    if(!unitHtml&&!productHtml){host.innerHTML='<div class="sale-unit-lookup-empty">لا توجد منتجات أو أجهزة مطابقة للكود أو الاسم أو Serial أو IMEI.</div>';return;}
+    host.innerHTML=unitHtml+productHtml;
     host.querySelectorAll('[data-unit-id]').forEach(button=>button.addEventListener('click',()=>selectLookupUnit(Number(button.dataset.unitId))));
+    host.querySelectorAll('[data-product-id]').forEach(button=>button.addEventListener('click',()=>selectLookupProduct(Number(button.dataset.productId))));
+  }
+  async function selectLookupProduct(productId){
+    await ensureLookupInventory();
+    const product=(Array.isArray(allProducts)?allProducts:[]).find(row=>Number(row.id)===Number(productId));if(!product)return;
+    const productSelect=document.getElementById('sale-product-select'),unitSelect=document.getElementById('sale-unit-select');
+    const label=[product.manufacturer,product.modelName||product.productName||product.brand].filter(Boolean).join(' — ')||'منتج';
+    ensureOption(productSelect,product.id,label);
+    if(productSelect)productSelect.value=String(product.id);
+    if(unitSelect)unitSelect.replaceChildren(new Option('-- اختر الوحدة المتاحة من المخزون --',''));
+    if(typeof App.Sales?.onProductChange==='function')App.Sales.onProductChange(String(product.id));
+    const input=document.getElementById('sale-unit-lookup-search');if(input)input.value=String(product.code||label);
+    const results=document.getElementById('sale-unit-lookup-results');if(results)results.innerHTML='';
+    const details=document.getElementById('sale-unit-lookup-details');if(details)details.innerHTML='';
   }
   function ensureOption(select,value,label){if(!select||value===undefined||value===null||value==='')return;if(!Array.from(select.options).some(option=>String(option.value)===String(value))){const option=document.createElement('option');option.value=String(value);option.textContent=String(label||value);select.appendChild(option);}}
   async function selectLookupUnit(unitId){

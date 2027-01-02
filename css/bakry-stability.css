@@ -147,3 +147,45 @@ html[data-theme="dark"] #login-brand-name .bakry-brand-surname,html[data-theme="
   #cases-modal .modal-footer { padding: 10px 14px !important; }
 }
 .backup-directory-help { font-size: 12px; line-height: 1.8; margin: 6px 0 12px; }
+
+
+/* QistERP HF73 — focused retail forms and identity controls. */
+.qisterp-sidebar-brand { display:flex; align-items:center; gap:12px; min-height:64px; }
+.qisterp-sidebar-brand .qisterp-brand-copy { min-width:0; flex:1; }
+.qisterp-sidebar-brand #sidebar-brand-name { margin:0; line-height:1.45; font-size:15px; overflow-wrap:anywhere; }
+.qisterp-sidebar-brand .bakry-brand-mark { width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:12px; }
+.qisterp-sidebar-brand .bakry-brand-mark img { width:100%; height:100%; object-fit:contain; }
+#product-modal .qisterp-field-section { min-width:0; padding:14px; border:1px solid var(--border-color); border-radius:12px; background:var(--card-bg,transparent); }
+#product-modal .qisterp-section-heading { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; }
+#product-modal .qisterp-section-heading strong { font-size:13px; }
+#product-modal .qisterp-section-heading small { color:var(--text-secondary); font-size:11px; line-height:1.7; }
+#product-modal .qisterp-inline-device-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#product-modal .qisterp-inline-device-grid .form-group { min-width:0; }
+#product-modal .qisterp-inline-device-grid input,
+#product-modal .qisterp-inline-device-grid select { width:100%; min-width:0; box-sizing:border-box; }
+#product-modal #prod-unit-imei1,
+#product-modal #prod-unit-imei2,
+#product-modal #prod-unit-serial { direction:ltr; text-align:left; font-variant-numeric:tabular-nums; }
+.qisterp-icon-setting-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.qisterp-icon-setting-row img { object-fit:contain; border:1px solid var(--border-color); border-radius:12px; padding:5px; background:var(--card-bg,transparent); }
+.qisterp-icon-setting-row input { min-width:0; max-width:100%; }
+.qisterp-icon-setting-row small { flex-basis:100%; color:var(--text-secondary); line-height:1.7; }
+.sale-unit-lookup { margin-block:10px; }
+.sale-unit-lookup input { width:100%; }
+.sale-unit-lookup-results { display:grid; gap:6px; max-height:280px; overflow:auto; }
+.sale-unit-lookup-result { display:flex; justify-content:space-between; align-items:center; gap:10px; min-width:0; text-align:right; }
+.sale-unit-lookup-result span { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:700px) {
+  #product-modal .qisterp-inline-device-grid { grid-template-columns:minmax(0,1fr); }
+  #product-modal .qisterp-field-section { padding:12px; }
+  .qisterp-icon-setting-row { align-items:flex-start; }
+}
+@media (prefers-reduced-motion:reduce) { .qisterp-inline-device-grid *, .sale-unit-lookup-results * { scroll-behavior:auto !important; transition:none !important; } }
+
+.hf9-line-fields label { min-width:0; }
+.hf9-line-category, .hf9-line-manufacturer, .hf9-line-condition { width:100%; min-width:0; box-sizing:border-box; }
+.hf9-purchase-line-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.hf9-purchase-line-fields label { min-width:0; }
+.hf9-purchase-line-fields input, .hf9-purchase-line-fields select { width:100%; min-width:0; box-sizing:border-box; }
+.hf9-line-condition { direction:rtl; }
+@media (max-width:700px) { .hf9-purchase-line-fields { grid-template-columns:minmax(0,1fr); } }

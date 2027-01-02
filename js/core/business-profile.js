@@ -257,85 +257,56 @@
       if(!form||!brandGroup)return;
       let categoryHost=form.querySelector('#prod-business-category-wrap');
       if(!categoryHost){
-        categoryHost=document.createElement('div');
-        categoryHost.id='prod-business-category-wrap';
-        categoryHost.className='form-group';
+        categoryHost=document.createElement('div');categoryHost.id='prod-business-category-wrap';categoryHost.className='form-group';
         categoryHost.innerHTML='<label for="prod-business-category">فئة المنتج</label><select id="prod-business-category" class="form-control"></select>';
         brandGroup.after(categoryHost);
       }
       const categorySelect=categoryHost.querySelector('#prod-business-category');
-      if(categorySelect){
-        const current=categorySelect.value;
-        if(categorySelect.dataset.retailCategories!==RETAIL_ACTIVITY_IDS.join('|')){
-          categorySelect.replaceChildren();
-          RETAIL_ACTIVITY_OPTIONS.forEach(item=>categorySelect.add(new Option(item.label,item.id)));
-          categorySelect.dataset.retailCategories=RETAIL_ACTIVITY_IDS.join('|');
-        }
+      if(categorySelect&&categorySelect.dataset.retailCategories!==RETAIL_ACTIVITY_IDS.join('|')){
+        const current=categorySelect.value;categorySelect.replaceChildren();
+        RETAIL_ACTIVITY_OPTIONS.forEach(item=>categorySelect.add(new Option(item.label,item.id)));
+        categorySelect.dataset.retailCategories=RETAIL_ACTIVITY_IDS.join('|');
         categorySelect.value=RETAIL_ACTIVITY_IDS.includes(current)?current:activeProductCategory;
       }
       let mobileHost=form.querySelector('#mobile-product-model-fields');
       if(!mobileHost){
-        mobileHost=document.createElement('div');
-        mobileHost.id='mobile-product-model-fields';
+        mobileHost=document.createElement('div');mobileHost.id='mobile-product-model-fields';
         mobileHost.className='form-grid col-span-2 qisterp-field-section qisterp-mobile-core-fields';
-        mobileHost.innerHTML=
-          '<div class="form-group"><label for="prod-manufacturer">الشركة المصنعة / الماركة</label><input id="prod-manufacturer" type="text" maxlength="120" placeholder="Apple / Samsung / Xiaomi..."></div>'+
-          '<div class="form-group"><label for="prod-model-name">اسم الموديل</label><input id="prod-model-name" type="text" maxlength="160" placeholder="اسم المنتج أو الموديل"></div>'+
-          '<div class="form-group"><label for="prod-storage">السعة التخزينية</label><input id="prod-storage" type="text" maxlength="40" placeholder="128GB / 256GB"></div>'+
-          '<div class="form-group"><label for="prod-ram">RAM</label><input id="prod-ram" type="text" maxlength="40" placeholder="8GB / 12GB"></div>'+
-          '<div class="form-group"><label for="prod-screen-size">حجم الشاشة</label><input id="prod-screen-size" type="text" maxlength="40" placeholder="6.7 بوصة"></div>'+
-          '<div class="form-group"><label for="prod-os">نظام التشغيل</label><input id="prod-os" type="text" maxlength="80" placeholder="Android / iOS"></div>';
+        mobileHost.innerHTML='<div class="form-group"><label for="prod-manufacturer">الشركة المصنعة / الماركة</label><input id="prod-manufacturer" type="text" maxlength="120" placeholder="Apple / Samsung / Xiaomi..."></div><div class="form-group"><label for="prod-model-name">اسم الموديل</label><input id="prod-model-name" type="text" maxlength="160" placeholder="اسم موديل الهاتف"></div>';
         categoryHost.after(mobileHost);
       }
       let catalogHost=form.querySelector('#retail-product-catalog-wrap');
       if(!catalogHost){
-        catalogHost=document.createElement('div');
-        catalogHost.id='retail-product-catalog-wrap';
-        catalogHost.className='form-grid col-span-2 qisterp-field-section';
-        catalogHost.innerHTML=
-          '<div class="form-group"><label for="retail-catalog-manufacturer">الشركة / الماركة من المكتبة المحلية</label><select id="retail-catalog-manufacturer" class="form-control"><option value="">اختر الشركة (اختياري)</option></select></div>'+
-          '<div class="form-group"><label for="retail-product-model-catalog-select">الموديل الجاهز</label><select id="retail-product-model-catalog-select" class="form-control" disabled><option value="">اختر الشركة أولًا أو أدخل يدويًا</option></select></div>'+
-          '<small class="text-muted col-span-2">المكتبة محلية واختيارية؛ يمكن إدخال أو تعديل كل المواصفات يدويًا.</small>';
+        catalogHost=document.createElement('div');catalogHost.id='retail-product-catalog-wrap';catalogHost.className='form-grid col-span-2 qisterp-field-section';
+        catalogHost.innerHTML='<div class="form-group"><label for="retail-catalog-manufacturer">الشركة / الماركة من المكتبة المحلية</label><select id="retail-catalog-manufacturer" class="form-control"><option value="">اختر الشركة (اختياري)</option></select></div><div class="form-group"><label for="retail-product-model-catalog-select">الموديل الجاهز</label><select id="retail-product-model-catalog-select" class="form-control" disabled><option value="">اختر الشركة أولًا أو أدخل الموديل يدويًا</option></select></div><small class="text-muted col-span-2">يمكن إدخال بيانات الموديل يدويًا دون الاعتماد على المكتبة.</small>';
         mobileHost.after(catalogHost);
       }
       let stockHost=form.querySelector('#product-stock-quantity-wrap');
       if(!stockHost){
-        stockHost=document.createElement('div');
-        stockHost.id='product-stock-quantity-wrap';
-        stockHost.className='form-group qisterp-stock-field';
-        stockHost.innerHTML='<label for="prod-stock-quantity">رصيد المخزون الحالي (الكمية)</label><input id="prod-stock-quantity" type="number" min="0" step="1" value="0" class="form-control"><small class="text-muted">للأصناف التي تدار بالكميات؛ الهواتف ذات الأرقام التسلسلية تدار كوحدات مستقلة.</small>';
+        stockHost=document.createElement('div');stockHost.id='product-stock-quantity-wrap';stockHost.className='form-group qisterp-stock-field';
+        stockHost.innerHTML='<label for="prod-stock-quantity">رصيد المخزون الحالي (الكمية)</label><input id="prod-stock-quantity" type="number" min="0" step="1" value="0" class="form-control"><small class="text-muted">يُستخدم للأصناف التي تُدار بالكميات.</small>';
         catalogHost.after(stockHost);
-      }
-      let mobileSpecsHost=form.querySelector('#qisterp-mobile-specifications');
-      if(!mobileSpecsHost){
-        mobileSpecsHost=document.createElement('section');
-        mobileSpecsHost.id='qisterp-mobile-specifications';
-        mobileSpecsHost.className='qisterp-field-section col-span-2 qisterp-mobile-specs-section';
-        mobileSpecsHost.innerHTML='<div class="qisterp-section-heading"><strong>مواصفات الهاتف</strong><small>تفاصيل فنية خاصة بالهواتف فقط، ويمكن تعديلها يدويًا.</small></div><div id="qisterp-mobile-specs-grid" class="qisterp-category-fields-grid"></div>';
-        stockHost.after(mobileSpecsHost);
       }
       let categoryFieldsHost=form.querySelector('#retail-category-fields');
       if(!categoryFieldsHost){
-        categoryFieldsHost=document.createElement('section');categoryFieldsHost.id='retail-category-fields';
-        categoryFieldsHost.className='qisterp-field-section col-span-2';
-        categoryFieldsHost.innerHTML='<div class="qisterp-section-heading"><strong>بيانات خاصة بالقسم</strong><small>تظهر بيانات القسم المختار فقط.</small></div><div id="retail-category-fields-grid" class="qisterp-category-fields-grid"></div>';
-        mobileSpecsHost.after(categoryFieldsHost);
+        categoryFieldsHost=document.createElement('section');categoryFieldsHost.id='retail-category-fields';categoryFieldsHost.className='qisterp-field-section col-span-2';
+        categoryFieldsHost.innerHTML='<div class="qisterp-section-heading"><strong>بيانات الصنف</strong><small>تظهر الحقول المناسبة للفئة المختارة فقط.</small></div><div id="retail-category-fields-grid" class="qisterp-category-fields-grid"></div>';
+        stockHost.after(categoryFieldsHost);
+      }
+      let deviceHost=form.querySelector('#qisterp-new-mobile-unit');
+      if(!deviceHost){
+        deviceHost=document.createElement('section');deviceHost.id='qisterp-new-mobile-unit';deviceHost.className='qisterp-field-section col-span-2';
+        deviceHost.innerHTML='<div class="qisterp-section-heading"><strong>بيانات الجهاز المضاف للمخزون</strong><small>أدخل بيانات أول هاتف في نفس عملية إضافة المنتج.</small></div><div class="qisterp-inline-device-grid"><div class="form-group"><label for="prod-unit-serial">Serial Number</label><input id="prod-unit-serial" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div><div class="form-group"><label for="prod-unit-imei1">IMEI 1</label><input id="prod-unit-imei1" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="15 digits"></div><div class="form-group"><label for="prod-unit-imei2">IMEI 2 (اختياري)</label><input id="prod-unit-imei2" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="15 digits (optional)"></div><div class="form-group"><label for="prod-unit-branch">فرع تواجد الجهاز</label><select id="prod-unit-branch" class="form-control"><option value="">اختر الفرع</option></select></div><div class="form-group"><label for="prod-unit-color">اللون</label><input id="prod-unit-color" type="text" maxlength="60" placeholder="اختياري"></div><div class="form-group"><label for="prod-unit-condition">حالة الهاتف</label><select id="prod-unit-condition"><option value="new">جديد</option><option value="used">مستعمل</option></select></div><div class="form-group"><label for="prod-unit-cost">تكلفة شراء الجهاز (ج.م)</label><input id="prod-unit-cost" type="number" min="0" step="0.01" value="0"></div></div>';
+        categoryFieldsHost.after(deviceHost);
       }
       let productUnitsHost=form.querySelector('#qisterp-product-units-panel');
       if(!productUnitsHost){
         productUnitsHost=document.createElement('section');productUnitsHost.id='qisterp-product-units-panel';
         productUnitsHost.className='qisterp-product-units-panel col-span-2';
-        productUnitsHost.innerHTML='<div class="qisterp-section-heading"><strong>الأجهزة الفعلية المرتبطة بالموديل</strong><small>سجّل كل هاتف كوحدة مستقلة مع Serial وIMEI واللون.</small></div><div class="qisterp-unit-panel-actions"><button id="qisterp-add-model-unit" type="button" class="btn btn-primary btn-sm">إضافة جهاز فعلي</button><span id="qisterp-unit-panel-hint" class="text-muted">احفظ الموديل أولًا حتى تتمكن من تسجيل أجهزته.</span></div><div id="qisterp-product-units-list" class="qisterp-product-units-list"></div>';
-        categoryFieldsHost.after(productUnitsHost);
+        productUnitsHost.innerHTML='<div class="qisterp-section-heading"><strong>الأجهزة المرتبطة بهذا الموديل</strong><small>بعد تسجيل أول هاتف مع الموديل، يمكنك إضافة أجهزة أخرى بأرقام مستقلة.</small></div><div class="qisterp-unit-panel-actions"><button id="qisterp-add-model-unit" type="button" class="btn btn-secondary btn-sm">إضافة جهاز آخر</button><span id="qisterp-unit-panel-hint" class="text-muted"></span></div><div id="qisterp-product-units-list" class="qisterp-product-units-list"></div>';
+        deviceHost.after(productUnitsHost);
         productUnitsHost.querySelector('#qisterp-add-model-unit')?.addEventListener('click',()=>window.App?.Products?.addUnitForProduct?.(document.getElementById('prod-id')?.value));
       }
-      const mobileSpecsSchema=[
-        ['processor','المعالج'],['gpu','معالج الرسوميات'],['displayType','نوع الشاشة'],['resolution','دقة الشاشة'],
-        ['refreshRate','معدل التحديث'],['battery','سعة البطارية'],['charging','قدرة الشحن'],['rearCamera','الكاميرا الخلفية'],
-        ['frontCamera','الكاميرا الأمامية'],['network','الشبكات'],['sim','شرائح الاتصال'],['nfc','NFC'],
-        ['bluetooth','Bluetooth'],['wifi','Wi-Fi'],['dimensions','الأبعاد'],['weight','الوزن'],
-        ['waterResistance','مقاومة الماء والغبار'],['features','المميزات'],['warranty','الضمان']
-      ];
       const categoryFieldsSchema={
         accessories:[['accessoryType','نوع الإكسسوار'],['compatibility','التوافق مع الأجهزة'],['material','الخامة'],['output','نوع/منفذ التوصيل'],['warranty','الضمان']],
         homeware:[['applianceType','نوع الجهاز'],['capacity','السعة'],['power','القدرة الكهربائية'],['voltage','الجهد الكهربائي'],['energyRating','كفاءة الطاقة'],['warranty','الضمان']],
@@ -344,75 +315,62 @@
       const maker=catalogHost.querySelector('#retail-catalog-manufacturer');
       const model=catalogHost.querySelector('#retail-product-model-catalog-select');
       const fillCatalog=()=>{
-        const category=categorySelect?.value||activeProductCategory;
-        if(maker.dataset.catalogCategory===category)return;
-        const previousMaker=maker.value,previousModel=model.value;
+        if(!maker||!model)return;
+        const category=categorySelect?.value||activeProductCategory,previousMaker=maker.value,previousModel=model.value;
         maker.replaceChildren(new Option('-- اختر الشركة / الماركة (اختياري) --',''));
-        window.BakryRetailProductCatalog?.manufacturers(category).forEach(name=>maker.add(new Option(name,name)));
-        const makerStillValid=Boolean(previousMaker&&Array.from(maker.options).some(option=>option.value===previousMaker));
-        maker.value=makerStillValid?previousMaker:'';
+        (window.BakryRetailProductCatalog?.manufacturers(category)||[]).forEach(name=>maker.add(new Option(name,name)));
+        maker.value=Array.from(maker.options).some(option=>option.value===previousMaker)?previousMaker:'';
         model.replaceChildren(new Option('-- اختر الموديل أو أدخله يدويًا --',''));
         if(maker.value){
-          window.BakryRetailProductCatalog?.listByManufacturer(category,maker.value).forEach(item=>model.add(new Option(item.modelName,item.id)));
-          model.disabled=false;
-          model.value=Array.from(model.options).some(option=>option.value===previousModel)?previousModel:'';
-        }else{
-          model.disabled=true;
-        }
-        maker.dataset.catalogCategory=category;
+          (window.BakryRetailProductCatalog?.listByManufacturer(category,maker.value)||[]).forEach(item=>model.add(new Option(item.modelName,item.id)));
+          model.disabled=false;model.value=Array.from(model.options).some(option=>option.value===previousModel)?previousModel:'';
+        }else model.disabled=true;
       };
-      if(maker.dataset.retailBound!=='1'){
+      if(maker&&maker.dataset.retailBound!=='1'){
         maker.addEventListener('change',()=>{
           const category=categorySelect?.value||activeProductCategory;
           model.replaceChildren(new Option('-- اختر الموديل أو أدخله يدويًا --',''));
-          window.BakryRetailProductCatalog?.listByManufacturer(category,maker.value).forEach(item=>model.add(new Option(item.modelName,item.id)));
+          (window.BakryRetailProductCatalog?.listByManufacturer(category,maker.value)||[]).forEach(item=>model.add(new Option(item.modelName,item.id)));
           model.disabled=!maker.value;
         });
         model.addEventListener('change',()=>{if(model.value)window.BakryRetailProductCatalog?.applyToForm(model.value,form);});
         maker.dataset.retailBound='1';
       }
+      const branch=document.getElementById('prod-unit-branch');
+      if(branch&&branch.dataset.optionsReady!=='1'){(BRANCHES||[]).forEach(name=>branch.add(new Option(name,name)));branch.dataset.optionsReady='1';}
+      [document.getElementById('prod-unit-imei1'),document.getElementById('prod-unit-imei2')].filter(Boolean).forEach(input=>{
+        if(input.dataset.qisterpImeiReady==='1')return;
+        input.addEventListener('input',()=>{
+          const value=String(input.value||'').replace(/[٠-٩۰-۹]/g,ch=>{const code=ch.charCodeAt(0);return String(code>=0x06f0&&code<=0x06f9?code-0x06f0:code-0x0660);}).replace(/[^0-9]/g,'').slice(0,15);
+          if(input.value!==value)input.value=value;
+        });
+        input.dataset.qisterpImeiReady='1';
+      });
       const update=()=>{
-        const category=categorySelect?.value||activeProductCategory;
-        const isMobile=category==='mobiles';
-        ['prod-storage','prod-ram','prod-screen-size','prod-os'].forEach(id=>{const group=document.getElementById(id)?.closest('.form-group');if(group)group.hidden=!isMobile;});
-        if(brandInput){brandInput.required=true;brandInput.placeholder=isMobile?'اسم الموديل أو اختره من المكتبة':'اسم المنتج أو الموديل';}
-        mobileHost.hidden=!isMobile;
-        mobileHost.setAttribute('aria-hidden',String(!isMobile));
-        stockHost.hidden=isMobile;
-        const mobileGrid=mobileSpecsHost.querySelector('#qisterp-mobile-specs-grid');
-        const mobileSignature=mobileSpecsSchema.map(item=>item[0]).join('|');
-        mobileSpecsHost.hidden=!isMobile;
-        if(mobileGrid&&mobileSpecsHost.dataset.mobileSchema!==mobileSignature){
-          mobileGrid.replaceChildren();
-          mobileSpecsSchema.forEach(([key,label])=>{
-            const group=document.createElement('div');group.className='form-group';
-            const caption=document.createElement('label');caption.htmlFor='prod-spec-'+key;caption.textContent=label;
-            const input=document.createElement('input');input.type='text';input.id='prod-spec-'+key;input.maxLength=240;input.placeholder='أدخل '+label;
-            group.append(caption,input);mobileGrid.append(group);
-          });
-          mobileSpecsHost.dataset.mobileSchema=mobileSignature;
-        }
-        const fields=categoryFieldsSchema[category]||[];
-        const fieldsGrid=categoryFieldsHost.querySelector('#retail-category-fields-grid');
+        const category=categorySelect?.value||activeProductCategory,isMobile=category==='mobiles';
+        const editing=Boolean(String(document.getElementById('prod-id')?.value||'').trim());
+        if(brandGroup)brandGroup.hidden=isMobile;
+        if(brandInput){brandInput.required=!isMobile;brandInput.placeholder='اسم المنتج أو الموديل';}
+        mobileHost.hidden=!isMobile;catalogHost.hidden=!isMobile;stockHost.hidden=isMobile;
+        categoryFieldsHost.hidden=isMobile||!(categoryFieldsSchema[category]||[]).length;
+        deviceHost.hidden=!isMobile||editing;
+        window.App?.Products?.renderProductUnitPanel?.(document.getElementById('prod-id')?.value,category);
+        productUnitsHost.hidden=!isMobile||!editing;
+        const fields=categoryFieldsSchema[category]||[],grid=categoryFieldsHost.querySelector('#retail-category-fields-grid');
         const signature=category+':'+fields.map(item=>item[0]).join('|');
-        categoryFieldsHost.hidden=isMobile||!fields.length;
-        if(fieldsGrid&&categoryFieldsHost.dataset.retailSchema!==signature){
-          fieldsGrid.replaceChildren();
+        if(grid&&categoryFieldsHost.dataset.retailSchema!==signature){
+          grid.replaceChildren();
           fields.forEach(([key,label])=>{
             const group=document.createElement('div');group.className='form-group';
             const caption=document.createElement('label');caption.htmlFor='prod-spec-'+key;caption.textContent=label;
             const input=document.createElement('input');input.type='text';input.id='prod-spec-'+key;input.maxLength=160;input.placeholder='أدخل '+label;
-            group.append(caption,input);fieldsGrid.append(group);
+            group.append(caption,input);grid.append(group);
           });
           categoryFieldsHost.dataset.retailSchema=signature;
         }
-        window.App?.Products?.renderProductUnitPanel?.(document.getElementById('prod-id')?.value,category);
         fillCatalog();
       };
-      if(categorySelect&&categorySelect.dataset.retailBound!=='1'){
-        categorySelect.addEventListener('change',()=>{activeProductCategory=categorySelect.value;update();});
-        categorySelect.dataset.retailBound='1';
-      }
+      if(categorySelect&&categorySelect.dataset.retailBound!=='1'){categorySelect.addEventListener('change',()=>{activeProductCategory=categorySelect.value;update();});categorySelect.dataset.retailBound='1';}
       update();
     },
 
@@ -426,7 +384,8 @@
         host.innerHTML=
           '<div class="form-group"><label for="unit-serial-number">Serial Number</label><input id="unit-serial-number" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div>'+
           '<div class="form-group"><label for="unit-imei1">IMEI 1</label><input id="unit-imei1" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 1"></div>'+
-          '<div class="form-group"><label for="unit-imei2">IMEI 2 (اختياري)</label><input id="unit-imei2" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2"></div>';
+          '<div class="form-group"><label for="unit-imei2">IMEI 2 (اختياري)</label><input id="unit-imei2" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2"></div>'+
+          '<div class="form-group"><label for="unit-condition">حالة الهاتف</label><select id="unit-condition"><option value="new">جديد</option><option value="used">مستعمل</option></select></div>';
         colorGroup.parentNode?.insertBefore(host,colorGroup.nextSibling);
       }
       const select=document.getElementById('unit-prod-id');
@@ -434,12 +393,13 @@
         const category=String(select?.selectedOptions?.[0]?.dataset?.businessCategory||'').toLowerCase();
         const mobile=category==='mobiles';
         const serial=host.querySelector('#unit-serial-number');
-        const imei1=host.querySelector('#unit-imei1'),imei2=host.querySelector('#unit-imei2');
+        const imei1=host.querySelector('#unit-imei1'),imei2=host.querySelector('#unit-imei2'),condition=host.querySelector('#unit-condition');
         host.hidden=!mobile;
         host.setAttribute('aria-hidden',String(!mobile));
         if(serial){serial.required=mobile;serial.maxLength=120;}
         if(imei1){imei1.closest('.form-group').hidden=!mobile;imei1.required=mobile;imei1.maxLength=15;imei1.setAttribute('maxlength','15');}
         if(imei2){imei2.closest('.form-group').hidden=!mobile;imei2.maxLength=15;imei2.setAttribute('maxlength','15');}
+        if(condition){condition.closest('.form-group').hidden=!mobile;if(!condition.value)condition.value='new';}
         [imei1,imei2].filter(Boolean).forEach(input=>{
           if(input.dataset.qisterpDigitsBound==='1')return;
           input.addEventListener('input',()=>{
@@ -480,7 +440,7 @@
     const brand = document.getElementById('sidebar-brand-name');
     const subtitle = document.getElementById('qisterp-showroom-subtitle');
     const icon = document.querySelector('.sidebar-brand .bakry-brand-mark img');
-    if (icon) { icon.src = 'icons/icon-192.png'; icon.alt = 'QistERP'; }
+    if (icon) { icon.src = BRANDING.programIcon || 'icons/icon-192.png'; icon.alt = 'أيقونة البرنامج'; }
     this._setText(brand?.querySelector('[data-showroom-name]') || brand, name);
     this._setText(subtitle, descriptor);
     if (brand) brand.dataset.customName = '1';

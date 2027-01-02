@@ -42,7 +42,7 @@ test('all four product families and editable specification schemas remain availa
   assert.match(profile, /airpods:\[/);
   assert.match(profile, /qisterp-product-units-panel/);
   for (const category of ['mobiles','homeware','accessories','airpods']) assert.ok(profile.includes(category));
-  assert.match(profile, /بيانات خاصة بالقسم/);
+  assert.match(profile, /بيانات الصنف/);
   assert.match(catalog, /listByManufacturer/);
   assert.match(catalog, /applyToForm/);
 });

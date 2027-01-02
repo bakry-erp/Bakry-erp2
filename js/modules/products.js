@@ -202,7 +202,7 @@ Object.assign(App.Products, {
   },
 
   async openEditProductModal(id) {
-    const product=await MotoDB.getById('products',id);if(!product)return;
+    const product=(allProducts||[]).find(item=>Number(item.id)===Number(id))||await MotoDB.getById('products',id);if(!product)return;
     const form=document.getElementById('product-form');if(form)form.reset();
     window.BakryBusinessProfile?.ensureProductFields?.();
     const set=(field,value)=>{const node=document.getElementById(field);if(node)node.value=value??'';};
@@ -235,13 +235,18 @@ Object.assign(App.Products, {
     const read=id=>String(document.getElementById(id)?.value??'').trim();
     const id=read('prod-id'),category=read('prod-business-category')||'mobiles';
     const manufacturer=read('prod-manufacturer'),modelName=read('prod-model-name'),typedName=read('prod-brand');
-    const brand=typedName||(manufacturer&&modelName?manufacturer+' '+modelName:modelName);
+    const brand=category==='mobiles'?(manufacturer&&modelName?manufacturer+' '+modelName:(modelName||typedName)):(typedName||(manufacturer&&modelName?manufacturer+' '+modelName:modelName));
     if(!brand){alert('يرجى إدخال اسم المنتج أو الموديل.');return;}
-    if(category==='mobiles'&&!modelName&&!typedName){alert('يرجى إدخال موديل الهاتف أو اختياره من المكتبة.');return;}
+    if(category==='mobiles'&&!modelName&&!typedName){alert('يرجى إدخال موديل الهاتف.');return;}
     const existing=id?(allProducts||[]).find(item=>Number(item.id)===Number(id)):null;
+    const normalizeDigits=value=>String(value||'').replace(/[٠-٩۰-۹]/g,ch=>{const code=ch.charCodeAt(0);return String(code>=0x06f0&&code<=0x06f9?code-0x06f0:code-0x0660);}).replace(/[^0-9]/g,'').slice(0,15);
+    const validImei=value=>{
+      if(!/^\d{15}$/.test(value))return false;let sum=0;
+      for(let i=value.length-1,parity=0;i>=0;i--,parity++){let digit=Number(value[i]);if(parity%2){digit*=2;if(digit>9)digit-=9;}sum+=digit;}
+      return sum%10===0;
+    };
     const specifications={...(existing?.specifications||{})};
     const categorySpecKeys={
-      mobiles:['processor','gpu','displayType','resolution','refreshRate','battery','charging','rearCamera','frontCamera','network','sim','nfc','bluetooth','wifi','dimensions','weight','waterResistance','features','warranty'],
       accessories:['accessoryType','compatibility','material','output','warranty'],
       homeware:['applianceType','capacity','power','voltage','energyRating','warranty'],
       airpods:['connection','bluetooth','batteryLife','chargingCase','noiseCancellation','microphone','compatibility','warranty']
@@ -249,28 +254,66 @@ Object.assign(App.Products, {
     (categorySpecKeys[category]||[]).forEach(key=>{const field=document.getElementById('prod-spec-'+key);if(field){const value=String(field.value||'').trim();if(value)specifications[key]=value;else delete specifications[key];}});
     const product={
       code:read('prod-code'),brand,productName:brand,manufacturer,modelName:modelName||brand,
-      businessCategory:category,category,storage:read('prod-storage'),ram:read('prod-ram'),
-      screenSize:read('prod-screen-size'),os:read('prod-os'),price:Math.max(0,Number(read('prod-price'))||0),
+      businessCategory:category,category,
+      storage:existing?.storage||'',ram:existing?.ram||'',
+      screenSize:existing?.screenSize||'',os:existing?.os||'',
+      price:Math.max(0,Number(read('prod-price'))||0),
       supplierId:Number(read('prod-supplier-id'))||null,notes:read('prod-notes'),
       stockQuantity:category==='mobiles'?null:Math.max(0,Math.floor(Number(read('prod-stock-quantity'))||0)),
       specifications
     };
     if(id)product.id=Number(id);
+    const serial=read('prod-unit-serial'),imei1=normalizeDigits(read('prod-unit-imei1')),imei2=normalizeDigits(read('prod-unit-imei2'));
+    const unitBranch=read('prod-unit-branch'),unitColor=read('prod-unit-color'),unitCost=Math.max(0,Number(read('prod-unit-cost'))||0);
+    let unit=null,transaction=null;
+    if(!id&&category==='mobiles'){
+      if(!serial){alert('أدخل Serial Number للجهاز في نفس شاشة إضافة المنتج.');return;}
+      if(!validImei(imei1)){alert('IMEI 1 يجب أن يتكون من 15 رقمًا صحيحًا.');return;}
+      if(imei2&&!validImei(imei2)){alert('IMEI 2 يجب أن يتكون من 15 رقمًا صحيحًا، أو اتركه فارغًا.');return;}
+      if(imei2&&imei1===imei2){alert('IMEI 1 وIMEI 2 لا يمكن أن يكونا متطابقين.');return;}
+      if(!unitBranch||!(BRANCHES||[]).includes(unitBranch)){alert('اختر فرع تواجد الجهاز قبل الحفظ.');return;}
+      const duplicate=(allUnits||[]).find(row=>
+        String(row.serialNumber||'').trim().toLowerCase()===serial.toLowerCase()||
+        [row.imei1,row.imei2].filter(Boolean).includes(imei1)||
+        (imei2&&[row.imei1,row.imei2].includes(imei2))
+      );
+      if(duplicate){alert('Serial أو IMEI مسجل بالفعل لجهاز آخر.');return;}
+      product.id=Number(MotoDB.makeCloudLocalId());
+      product._cloudUuid=MotoDB.makeRecordUuid();product._cloudRevision=0;
+      unit={
+        id:Number(MotoDB.makeCloudLocalId()),_cloudUuid:MotoDB.makeRecordUuid(),_cloudRevision:0,productId:product.id,businessCategory:'mobiles',
+        branch:unitBranch,branchUuid:window.BakryBranchIdentity?.uuidForName(unitBranch)||null,
+        serialNumber:serial,imei1,imei2,color:unitColor,condition:read('prod-unit-condition')||'new',cost:unitCost,status:'متاح',
+        supplierId:product.supplierId,createdAt:new Date().toISOString()
+      };
+      if(unitCost>0){
+        transaction={
+          id:Number(MotoDB.makeCloudLocalId()),_cloudUuid:MotoDB.makeRecordUuid(),_cloudRevision:0,code:await MotoDB.generateNextTxCode(),
+          date:new Date().toISOString(),type:'صرف',category:'شراء بضاعة',amount:unitCost,
+          description:'إضافة '+brand+' إلى المخزون — Serial: '+serial+' — IMEI: '+imei1,
+          refId:unit.id,user:currentRole==='admin'?'Admin':'موظف حسابات'
+        };
+      }
+    }
     try{
       if(id){
         if(window.BakryGlobalDataConsistency){const result=await BakryGlobalDataConsistency.saveMaster('products',product);if(result?.cancelled)return;}
         else await MotoDB.update('products',product);
         App.logActivity('تعديل منتج','تعديل المنتج '+brand+' (كود: '+product.code+')');
+      }else if(unit){
+        const writes=[{store:'products',method:'add',value:product},{store:'units',method:'add',value:unit},...(transaction?[{store:'transactions',method:'add',value:transaction}]:[])];
+        await MotoDB.commitBusinessBundle(writes,{details:'إضافة موديل هاتف وأول جهاز بأرقام Serial وIMEI داخل معاملة SQLite واحدة من شاشة إضافة المنتج.'});
+        if(Array.isArray(allProducts))allProducts.push(product);
+        if(Array.isArray(allUnits))allUnits.push(unit);
+        if(transaction&&Array.isArray(allTransactions))allTransactions.push(transaction);
+        App.logActivity('إضافة منتج وجهاز','إضافة '+brand+' — Serial: '+serial+' — IMEI: '+imei1);
       }else{
         product.id=await MotoDB.add('products',product);
         App.logActivity('إضافة منتج','إضافة المنتج '+brand+' (كود: '+product.code+')');
       }
-      const savedId=Number(product.id||id||0);
-      await App.saveAutoBackup();this.closeProductModal();await App.switchTab('products');
-      if(!id&&category==='mobiles'&&savedId&&await BakryDialogs.confirm('تم حفظ الموديل بنجاح. هل تريد تسجيل أول جهاز فعلي له الآن برقم Serial وIMEI واللون؟')){
-        await this.switchSubTab('units');await this.openAddUnitModal();
-        const productSelect=document.getElementById('unit-prod-id');if(productSelect){productSelect.value=String(savedId);this.onUnitProductChange(savedId);}
-      }
+      Promise.resolve().then(()=>App.saveAutoBackup?.()).catch(error=>console.warn('تعذر تنفيذ النسخ الاحتياطي بعد حفظ المنتج:',error));
+      this.closeProductModal();
+      await App.switchTab('products');
     }catch(error){console.error('Retail product save failed',error);alert('تعذر حفظ المنتج: '+(error?.message||error));}
   },
 
@@ -281,10 +324,10 @@ Object.assign(App.Products, {
     if(!id){if(button)button.disabled=true;if(hint)hint.textContent='احفظ الموديل أولًا ثم أضف أجهزته المسلسلة.';if(list)list.innerHTML='<p class="text-muted">سيتم عرض الأجهزة المسجلة بعد حفظ الموديل.</p>';return;}
     if(button){button.disabled=false;button.onclick=()=>this.addUnitForProduct(id);}
     if(hint)hint.textContent='كل جهاز يسجل كوحدة مستقلة، مع رقمَي IMEI واللون والفرع.';
-    const units=(await MotoDB.getAll('units')).filter(unit=>Number(unit.productId)===id);
+    const units=(allUnits||[]).filter(unit=>Number(unit.productId)===id);
     if(list){if(!units.length){list.innerHTML='<p class="text-muted">لا توجد أجهزة مسجلة لهذا الموديل بعد.</p>';return;}
       const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-      list.innerHTML=units.map(unit=>'<div class="qisterp-product-unit-row"><div><strong>'+esc(unit.serialNumber||'بدون Serial')+'</strong><small>IMEI 1: '+esc(unit.imei1||'—')+' · IMEI 2: '+esc(unit.imei2||'—')+' · اللون: '+esc(unit.color||'—')+'</small><small>الفرع: '+esc(unit.branch||'—')+' · الحالة: '+esc(unit.status||'—')+'</small></div><button type="button" class="btn btn-secondary btn-xs" onclick="App.Products.editUnitForProduct('+Number(unit.id)+')">تعديل الجهاز</button></div>').join('');
+      list.innerHTML=units.map(unit=>'<div class="qisterp-product-unit-row"><div><strong>'+esc(unit.serialNumber||'بدون Serial')+'</strong><small>IMEI 1: '+esc(unit.imei1||'—')+' · IMEI 2: '+esc(unit.imei2||'—')+' · اللون: '+esc(unit.color||'—')+'</small><small>الفرع: '+esc(unit.branch||'—')+' · نوع الجهاز: '+(unit.condition==='used'?'مستعمل':'جديد')+' · الحالة: '+esc(unit.status||'—')+'</small></div><button type="button" class="btn btn-secondary btn-xs" onclick="App.Products.editUnitForProduct('+Number(unit.id)+')">تعديل الجهاز</button></div>').join('');
     }
   },
   addUnitForProduct(productId) {
@@ -416,7 +459,7 @@ Object.assign(App.Products, {
     const unit={
       productId,businessCategory:category,branch,branchUuid:window.BakryBranchIdentity?.uuidForName(branch)||null,
       serialNumber:serial,imei1,imei2,color:String(document.getElementById('unit-color')?.value||'').trim(),
-      cost:Math.max(0,Number(document.getElementById('unit-cost')?.value||0)),supplierId,status:'متاح'
+      condition:String(document.getElementById('unit-condition')?.value||'new'),cost:Math.max(0,Number(document.getElementById('unit-cost')?.value||0)),supplierId,status:'متاح'
     };
     try{
       if(id){
@@ -424,20 +467,26 @@ Object.assign(App.Products, {
         unit.id=id;unit.status=previous.status;unit.soldPrice=previous.soldPrice;unit.soldDate=previous.soldDate;
         if(window.BakryGlobalDataConsistency){const result=await BakryGlobalDataConsistency.saveMaster('units',unit);if(result?.cancelled)return;}
         else await MotoDB.update('units',unit);
+        const cachedIndex=(allUnits||[]).findIndex(row=>Number(row.id)===id);
+        if(cachedIndex>=0)allUnits[cachedIndex]={...allUnits[cachedIndex],...unit};
         App.logActivity('تعديل وحدة مخزنية','تعديل الوحدة '+(serial||imei1||id));
       }else{
-        const unitId=await MotoDB.add('units',unit);
+        const unitId=Number(MotoDB.makeCloudLocalId());
+        unit.id=unitId;unit._cloudUuid=MotoDB.makeRecordUuid();unit._cloudRevision=0;
         const txCode=await MotoDB.generateNextTxCode(),now=new Date();
         const stamp=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-        await MotoDB.add('transactions',{code:txCode,date:stamp,type:'صرف',category:'شراء بضاعة',amount:unit.cost,description:'إضافة '+(product.brand||product.modelName||'منتج')+' إلى المخزون'+(serial?' — Serial: '+serial:'')+(imei1?' — IMEI: '+imei1:'')+' للفرع ('+branch+')',refId:unitId,user:currentRole==='admin'?'Admin':'موظف حسابات'});
+        const transaction={id:Number(MotoDB.makeCloudLocalId()),_cloudUuid:MotoDB.makeRecordUuid(),_cloudRevision:0,code:txCode,date:stamp,type:'صرف',category:'شراء بضاعة',amount:unit.cost,description:'إضافة '+(product.brand||product.modelName||'منتج')+' إلى المخزون'+(serial?' — Serial: '+serial:'')+(imei1?' — IMEI: '+imei1:'')+' للفرع ('+branch+')',refId:unitId,user:currentRole==='admin'?'Admin':'موظف حسابات'};
+        await MotoDB.commitBusinessBundle([{store:'units',method:'add',value:unit},{store:'transactions',method:'add',value:transaction}],{details:'إضافة جهاز فعلي وحركة تكلفة الشراء في معاملة SQLite واحدة.'});
+        if(Array.isArray(allUnits))allUnits.push(unit);
+        if(Array.isArray(allTransactions))allTransactions.push(transaction);
         App.logActivity('إضافة وحدة مخزنية','إضافة '+(product.brand||product.modelName||'منتج')+' ('+(serial||imei1||unitId)+')');
       }
-      await App.saveAutoBackup();this.closeUnitModal();await App.switchTab('products');this.switchSubTab('units');
+      Promise.resolve().then(()=>App.saveAutoBackup?.()).catch(error=>console.warn('تعذر تنفيذ النسخ الاحتياطي بعد حفظ الجهاز:',error));this.closeUnitModal();await App.switchTab('products');this.switchSubTab('units');
     }catch(error){console.error('Save unit failed',error);alert('تعذر حفظ الوحدة: '+(error?.message||error));}
   },
 
   async openEditUnitModal(id) {
-    const unit=await MotoDB.getById('units',id);if(!unit)return;
+    const unit=(allUnits||[]).find(row=>Number(row.id)===Number(id))||await MotoDB.getById('units',id);if(!unit)return;
     this.openAddUnitModal(unit.productId);
     document.getElementById('unit-id').value=unit.id;
     document.getElementById('unit-prod-id').value=String(unit.productId);
@@ -447,6 +496,7 @@ Object.assign(App.Products, {
     document.getElementById('unit-serial-number').value=unit.serialNumber||'';
     document.getElementById('unit-imei1').value=unit.imei1||'';
     document.getElementById('unit-imei2').value=unit.imei2||'';
+    const conditionField=document.getElementById('unit-condition');if(conditionField)conditionField.value=unit.condition||'new';
     document.getElementById('unit-supplier-id').value=String(unit.supplierId||'');
     this.onUnitProductChange(unit.productId);
     document.getElementById('unit-modal-title').textContent='تعديل بيانات جهاز أو وحدة';

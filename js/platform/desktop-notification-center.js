@@ -91,7 +91,7 @@
     const host = root(); if (host.children.length >= 5) close(host.firstElementChild);
     const card = document.createElement('section'); card.className = `bakry-desktop-toast bakry-desktop-toast-${options.kind || 'info'}`; card.dataset.toastId = String(++seq);
     const icon = document.createElement('span'); icon.className = 'bakry-desktop-toast-icon'; icon.textContent = options.kind === 'success' ? '✓' : options.kind === 'error' ? '!' : '🔔';
-    const content = document.createElement('div'); const heading = document.createElement('h3'); heading.className = 'bakry-desktop-toast-title'; heading.textContent = String(title || 'Bakry ERP');
+    const content = document.createElement('div'); const heading = document.createElement('h3'); heading.className = 'bakry-desktop-toast-title'; heading.textContent = String(title || 'QistERP');
     const body = document.createElement('div'); body.className = 'bakry-desktop-toast-body'; body.textContent = String(message || ''); content.append(heading, body);
     const button = document.createElement('button'); button.type = 'button'; button.className = 'bakry-desktop-toast-close'; button.textContent = '×'; button.setAttribute('aria-label','إغلاق'); button.addEventListener('click', () => close(card), { once:true });
     card.append(icon, content, button); host.appendChild(card); requestAnimationFrame(() => card.classList.add('is-visible'));
