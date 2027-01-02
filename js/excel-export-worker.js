@@ -9,7 +9,7 @@ const DB_NAME = 'bakry_erp_local';
 const ALL_STORES = [
   'customers', 'guarantors', 'suppliers', 'products', 'units', 'sales',
   'installments', 'transactions', 'supplier_dues', 'audit_logs', 'branches',
-  'defaults', 'traffic', 'notifications', 'collection_notes', 'outgoing_records'
+  'defaults', 'notifications', 'collection_notes'
 ];
 const EXCEL_STORES = ['customers', 'sales', 'suppliers', 'products', 'units', 'installments', 'transactions'];
 const WRITE_CHUNK_SIZE = 500;

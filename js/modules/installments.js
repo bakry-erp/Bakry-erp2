@@ -254,7 +254,6 @@ App.Installments = {
             const prod = (productId ? allProducts.find(p => Number(p.id) === productId) : null)
                 || (productId ? await MotoDB.getById('products', productId) : null);
             const saleCategory = String(sale.businessCategory || unit?.businessCategory || prod?.businessCategory || prod?.category || '').trim().toLowerCase();
-            const motorcycleSale = false;
             const mobileSale = saleCategory === 'mobiles';
             const saleProductName = String(sale.productName || prod?.modelName || prod?.brand || prod?.productName || 'منتج');
             const saleItemLabel = saleProductName + (unit ? ' | Serial / IMEI: ' + [unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ') : ' | الكمية: ' + Math.max(1,Math.floor(Number(sale.quantity)||1)));
