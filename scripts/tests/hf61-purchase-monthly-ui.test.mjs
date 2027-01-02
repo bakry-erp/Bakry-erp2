@@ -24,6 +24,6 @@ test('entry points and release identity are aligned',()=>{
  assert.ok(html.includes('hf61-purchase-monthly-ui.css?v=9.6.0-r71-hf71'));
  assert.match(app,/hotfixRevision: 71/);
  assert.equal(manifest.hotfixRevision,71);
- assert.equal(manifest.cacheName,'bakry-erp2-local-v960-r70-hf71');
+ assert.equal(manifest.cacheName,'bakry-erp2-local-v960-r71-hf71');
  assert.equal(manifest.assets.resourceSetVersion,'9.6.0-r71-hf71');
 });

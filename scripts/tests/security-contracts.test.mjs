@@ -238,14 +238,14 @@ test('manual update signal advances internal hotfix without changing public rele
   assert.equal(manifest.displayVersion, 'V9.6.0');
   assert.equal(manifest.release, 'R7.0');
   assert.equal(manifest.hotfixRevision, 71);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r70-hf71');
-  assert.equal(manifest.assets.resourceSetVersion, '9.6.0-r70-hf71');
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r71-hf71');
+  assert.equal(manifest.assets.resourceSetVersion, '9.6.0-r71-hf71');
   assert.ok(manifest.assets.resources.every(entry => {
     const parsed = new URL(entry.url, 'https://bakry.invalid/');
     const version = parsed.searchParams.get('v');
-    return version === null || version === '9.6.0-r70-hf71';
+    return version === null || version === '9.6.0-r71-hf71';
   }));
-  assert.ok(html.includes('9.6.0-r70-hf71'), 'entry-point cache keys must use the current hotfix revision');
+  assert.ok(html.includes('9.6.0-r71-hf71'), 'entry-point cache keys must use the current hotfix revision');
   assert.doesNotMatch(html, /9\.4\.17-r61/, 'entry-point resources must not retain the retired cache key');
   assert.match(identity, /version: RELEASE_VERSION, build: 'R7.0', hotfixRevision: 71/);
 });
