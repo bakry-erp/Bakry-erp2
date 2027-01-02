@@ -161,7 +161,7 @@
       },
       {
         "url": "./manifest.webmanifest?v=9.6.0-r71-hf71",
-        "sha256": "709e8bdfbb161e02c2c1e6fa14ff0728daec8e5f21227e1a19738dcdf9809520",
+        "sha256": "740cfe5aadb1addb93af1f6f9b720a464d16d0c44b3d67559e1b25f65e5d1754",
         "required": true
       },
       {
@@ -346,7 +346,7 @@
       },
       {
         "url": "./js/data/sqlite-business-module-catalog.js?v=9.6.0-r71-hf71",
-        "sha256": "170a15d8270f3c2afeece5414dba61dbdf79047bc35d83d74b4912f45b3beaeb",
+        "sha256": "25902c864fe708c83b53f79874beb0d7002d333c4a38a51a5ef3706dffdbf90b",
         "required": true
       },
       {
@@ -641,7 +641,7 @@
       },
       {
         "url": "./js/data/sqlite-page-repository-bindings.js?v=9.6.0-r71-hf71",
-        "sha256": "0748040c59ac50ffe2c53630da9bb02eaf98bd8259bc5ccdfea9d656828d2d00",
+        "sha256": "bf4df93d987efb487a749fc4d83ba69d7e9938b03c427edb829c7f7d0e3e06fd",
         "required": true
       },
       {
@@ -1861,7 +1861,7 @@
       },
       {
         "url": "./css/hf65-print-refinement.css?v=9.6.0-r71-hf71",
-        "sha256": "9b4760fc4c9f94e01ae86daacf71fe648d9958948436f2d8b9584762643a842f",
+        "sha256": "7cbd9fb3614cf5ad7739711bce17ba0e0a1f46be3343b3bd231581622dfd0e77",
         "required": true
       },
       {
@@ -1871,12 +1871,12 @@
       },
       {
         "url": "./database/sqlite/schema-v9.sql?v=9.6.0-r71-hf71",
-        "sha256": "e87927984b456880c3b8a496754dff5dc333820eaeabfc669d60fef317e56dd5",
+        "sha256": "ba0ac12131b02ec8d52590ab7f5c990d9f33d2a1eabc9675ae464e2adc32fa65",
         "required": true
       },
       {
         "url": "./js/core/business-profile.js?v=9.6.0-r71-hf71",
-        "sha256": "85c2e9a95d0ec2e592477c02c7d7e3d999615e3aa4dba4d7854258366e007107",
+        "sha256": "e07546d3c0b1837c6ab24194fd7a3d8773dfc2585b283e983abd5a0be7e3747e",
         "required": true
       },
       {
