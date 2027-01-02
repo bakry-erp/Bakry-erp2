@@ -500,7 +500,7 @@
         const updatedItems=items.map(item=>{
           const before=beforeItems.get(Number(item.id));
           if(!before || Number(before.purchaseId)!==Number(item.purchaseId) ||
-             Number(before.productId)!==Number(item.productId) ||
+             ((before.productId!=null||item.productId!=null) && Number(before.productId)!==Number(item.productId)) ||
              (before.unitId==null)!==(item.unitId==null)) {
             throw new Error('نسخة تدقيق بند المخزون لا تطابق البند الحالي.');
           }
