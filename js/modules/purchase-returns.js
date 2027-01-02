@@ -517,13 +517,14 @@
           description:`عكس رد نقدي لمرتجع ${returnRecord.returnNumber||returnId} بفاتورة الشراء ${purchase.purchaseNumber||purchase.id}`,
           purchaseId:previewPurchaseId,supplierId:Number(purchase.supplierId),supplierDueId:currentDue?.id||null,
           reversalOfTransactionId:Number(tx.id),sourceKind:'purchase-return-reversal',sourceId:returnId,user:role==='admin'?'Admin':'موظف حسابات',_cloudUuid:uuid(),_cloudRevision:0};
-        const audit=MotoDB._createAutomaticAudit('purchases','put',updatedPurchase,{action:'عكس مرتجع مشتريات',details:`إلغاء المرتجع ${returnRecord.returnNumber||returnId} بقيمة ${fmt(returnAmount)}، وإعادة ${unitIds.length} قطعة للمخزون، وصرف ${fmt(cash)} من الخزنة، وإعادة تخفيض المديونية ${fmt(offset)}.`});
+        const audit=MotoDB._createAutomaticAudit('purchases','put',updatedPurchase,{action:'عكس مرتجع مشتريات',details:`إلغاء المرتجع ${returnRecord.returnNumber||returnId} بقيمة ${fmt(returnAmount)}، وإعادة ${unitIds.length} جهاز مستقل و${quantityDetails.reduce((sum,row)=>sum+Number(row.quantity||0),0)} وحدة كمية للمخزون، وصرف ${fmt(cash)} من الخزنة.`});
         if(!audit)throw new Error('تعذر إنشاء سجل التدقيق؛ لم نعتمد عكس المرتجع.');
-        audit.purchaseReturnReversalSnapshot={returnBefore:returnRecord,returnAfter:updatedHistory[returnIndex],purchaseBefore:purchase,purchaseAfter:updatedPurchase,dueBefore:currentDue,dueAfter:updatedDue,itemsBefore:items,itemsAfter:updatedItems,unitsBefore:returnedUnits,unitsAfter:updatedUnits,originalReceipt:tx,reversalTx,changedAt:reversedAt};
+        audit.purchaseReturnReversalSnapshot={returnBefore:returnRecord,returnAfter:updatedHistory[returnIndex],purchaseBefore:purchase,purchaseAfter:updatedPurchase,dueBefore:currentDue,dueAfter:updatedDue,itemsBefore:items,itemsAfter:updatedItems,unitsBefore:returnedUnits,unitsAfter:updatedUnits,productsBefore:products.filter(row=>updatedProducts.some(after=>Number(after.id)===Number(row.id))),productsAfter:updatedProducts,originalReceipt:tx,reversalTx,changedAt:reversedAt};
         const writes=[
           {store:'purchases',method:'put',value:updatedPurchase},
           ...updatedItems.map(value=>({store:'purchase_items',method:'put',value})),
           ...updatedUnits.map(value=>({store:'units',method:'put',value})),
+          ...updatedProducts.map(value=>({store:'products',method:'put',value})),
           ...(updatedDue?[{store:'supplier_dues',method:'put',value:updatedDue}]:[]),
           {store:'transactions',method:'put',value:updatedOriginal},
           {store:'transactions',method:'add',value:reversalTx},
@@ -534,6 +535,7 @@
           {store:'purchases',row:updatedPurchase,action:'put'},
           ...updatedItems.map(row=>({store:'purchase_items',row,action:'put'})),
           ...updatedUnits.map(row=>({store:'units',row,action:'put'})),
+          ...updatedProducts.map(row=>({store:'products',row,action:'put'})),
           ...(updatedDue?[{store:'supplier_dues',row:updatedDue,action:'put'}]:[]),
           {store:'transactions',row:updatedOriginal,action:'put'},
           {store:'transactions',row:reversalTx,action:'put'},
@@ -541,7 +543,7 @@
         ];
         await MotoDB.getStorageDriver().commitBatch({writes,...(cloud?{outbox:{changes:changes.map(change=>({...change,operationUuid:uuid()})),owner:await MotoDB._cloudOperationDeviceMeta(),inFlightOperationUuids:[...(window.CloudSync?.inFlight||[])],now:reversedAt}}:{})});
         MotoDB._rememberAutomaticAudit?.(audit);
-        for(const store of ['purchases','purchase_items','units','supplier_dues','transactions','audit_logs'])App.invalidateDataSnapshot?.(store);
+        for(const store of ['purchases','purchase_items','units','products','supplier_dues','transactions','audit_logs'])App.invalidateDataSnapshot?.(store);
         committed=true;
         result={purchase:updatedPurchase,due:updatedDue,returnRecord:updatedHistory[returnIndex],reversalTx};
       });
@@ -554,7 +556,7 @@
     try{await App.saveAutoBackup();}catch(error){console.warn('تم عكس مرتجع المشتريات، وتعذر تحديث النسخة الاحتياطية اللاحقة:',error);warnings.push('نسخة ما قبل العملية الموثقة محفوظة؛ تعذر تحديث النسخة اللاحقة.');}
     try{await App.Accounting.updateSafeMetrics();await App.HF9Features.renderPurchases();}catch(error){console.warn('تم عكس مرتجع المشتريات، وتعذر تحديث العرض فورًا:',error);warnings.push('أعد فتح تبويب المشتريات والخزنة لتحديث العرض.');}
     App.showDesktopToast?.('تم عكس مرتجع المشتريات',fmt(result.reversalTx.amount),{kind:'success',category:'supplier'});
-    await BakryDialogs.alert(`تم عكس مرتجع المشتريات بنجاح.\nالفاتورة: ${result.purchase.purchaseNumber||result.purchase.id}\nقيمة المرتجع الملغى: ${fmt(result.returnRecord.amount)}\nتم إعادة ${(result.returnRecord.returnedUnitIds||[]).length} قطعة للمخزون.\nالمبلغ المصروف من الخزنة: ${fmt(result.reversalTx.amount)}\nتم إعادة تخفيض مديونية المورد مع حفظ السند الأصلي.${warnings.length?'\n\nتنبيه: '+warnings.join(' '):''}`);
+    await BakryDialogs.alert(`تم عكس مرتجع المشتريات بنجاح.\nالفاتورة: ${result.purchase.purchaseNumber||result.purchase.id}\nقيمة المرتجع الملغى: ${fmt(result.returnRecord.amount)}\nالأجهزة المستقلة المعادة: ${(result.returnRecord.returnedUnitIds||[]).length}\nالكمية المعادة للمخزون: ${(result.returnRecord.returnedQuantities||[]).reduce((sum,row)=>sum+Number(row.quantity||0),0)}\nالمبلغ المصروف من الخزنة: ${fmt(result.reversalTx.amount)}\nتم تحديث مديونية المورد مع حفظ السند الأصلي.${warnings.length?'\n\nتنبيه: '+warnings.join(' '):''}`);
     return true;
   }
 
