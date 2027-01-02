@@ -138,34 +138,14 @@ App.Settings = {
                     const last = words.pop();
                     target.append(document.createTextNode(words.join(' ') + ' '));
                     const accent = document.createElement('span');
-                    accent.className = '';
+                    accent.className = 'bakry-brand-surname';
                     accent.textContent = last;
                     target.append(accent);
                 } else target.textContent = name;
             };
             const sidebarBrand = document.getElementById('sidebar-brand-name');
             const sidebarText = sidebarBrand?.querySelector('span') || sidebarBrand;
-            const appIcon = document.querySelector('.sidebar-brand .bakry-brand-mark img');
-            const iconPreview = document.getElementById('set-program-icon-preview');
-            if (appIcon) { appIcon.src = BRANDING.programIcon || 'icons/icon-192.png'; appIcon.alt = 'أيقونة البرنامج'; }
-            if (iconPreview) iconPreview.src = BRANDING.programIcon || 'icons/icon-192.png';
-            const iconPicker = document.getElementById('set-program-icon');
-            if (iconPicker && iconPicker.dataset.previewBound !== '1') {
-                iconPicker.addEventListener('change', () => {
-                    const file = iconPicker.files?.[0];
-                    if (!file) { if (iconPreview) iconPreview.src = BRANDING.programIcon || 'icons/icon-192.png'; return; }
-                    if (!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(file.type) || file.size > 350 * 1024) {
-                        iconPicker.value = '';
-                        alert('اختر صورة PNG أو JPG أو WebP أو SVG لا تتجاوز 350 كيلوبايت.');
-                        return;
-                    }
-                    const reader = new FileReader();
-                    reader.onload = () => { if (iconPreview) iconPreview.src = String(reader.result || 'icons/icon-192.png'); };
-                    reader.onerror = () => alert('تعذر قراءة ملف الأيقونة.');
-                    reader.readAsDataURL(file);
-                });
-                iconPicker.dataset.previewBound = '1';
-            }
+            window.BakryBrandIcons?.apply?.();
             buildBrandMarkup(sidebarText);
             const showroomSubtitle = document.getElementById('qisterp-showroom-subtitle');
             if (showroomSubtitle) showroomSubtitle.textContent = 'نظام إدارة معرض ' + name;
@@ -176,12 +156,9 @@ App.Settings = {
             document.querySelectorAll('[data-showroom-aria-prefix]').forEach(node => {
                 node.setAttribute('aria-label', String(node.dataset.showroomAriaPrefix || '') + name + String(node.dataset.showroomAriaSuffix || ''));
             });
-            if (sidebarBrand) {
-                sidebarBrand.dataset.customName = '1';
-                const sidebarIcon = sidebarBrand.querySelector('i');
-                if (sidebarIcon) sidebarIcon.className = 'fa-solid fa-store';
-            }
+            if (sidebarBrand) sidebarBrand.dataset.customName = '1';
             buildBrandMarkup(document.getElementById('login-brand-name'));
+            window.BakryBrandIcons?.apply?.();
 
             // Brand identity belongs to the authenticated tenant. Logo uploads
             // remain intentionally disabled until tenant-scoped media is enabled.
@@ -214,21 +191,7 @@ App.Settings = {
             }
 
             const name    = document.getElementById('set-brand-name').value.trim();
-            const iconInput = document.getElementById('set-program-icon');
-            const iconFile = iconInput?.files?.[0] || null;
-            let programIcon = String(BRANDING.programIcon || '');
-            if (iconFile) {
-                if (!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(iconFile.type) || iconFile.size > 350 * 1024) {
-                    alert('اختر صورة PNG أو JPG أو WebP أو SVG لا تتجاوز 350 كيلوبايت.');
-                    return false;
-                }
-                programIcon = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(String(reader.result || ''));
-                    reader.onerror = () => reject(new Error('تعذر قراءة ملف الأيقونة.'));
-                    reader.readAsDataURL(iconFile);
-                });
-            }
+            const programIcon = window.BakryBrandIcons?.selectedName?.() || 'store';
             const address = document.getElementById('set-address').value.trim();
             const phone   = document.getElementById('set-phone').value.trim();
             const theme   = document.getElementById('set-theme-select').value;

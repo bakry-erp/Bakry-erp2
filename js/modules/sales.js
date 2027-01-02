@@ -2159,7 +2159,7 @@ App.Sales = {
 
                     <!-- Footer Note -->
                     <div class="bakry-invoice-footer" style="text-align: center; margin-top: 12px; font-size: 9.5px; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 5px; font-family: 'Cairo', sans-serif;">
-                        إصدار النظام: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.2'}
+                        إصدار النظام: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.3'}
                     </div>
                 </div>
             `;
@@ -2276,7 +2276,7 @@ App.Sales = {
                         `}
                     </div>
                     <div style="text-align: center; margin-top: 25px; font-size: 10px; color: #9ca3af; border-top: 1px dashed #e5e7eb; padding-top: 8px; font-family: 'Cairo', sans-serif;">
-                        برمجة وتطوير: Hossam Hamaki | ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.5.1'}
+                        برمجة وتطوير: Hossam Hamaki | ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.3'}
                     </div>
                 </div>
             `;

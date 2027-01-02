@@ -46,6 +46,7 @@ window.BakryTenantDefaults = Object.freeze({
         const tenantName = String(tenant?.name || tenant?.display_name || '').trim();
         return {
             name: tenantName || 'معرض جديد',
+            programIcon: 'store',
             logo: '',
             address: '',
             phone: '',

@@ -441,7 +441,23 @@
     const subtitle = document.getElementById('qisterp-showroom-subtitle');
     const icon = document.querySelector('.sidebar-brand .bakry-brand-mark img');
     if (icon) { icon.src = BRANDING.programIcon || 'icons/icon-192.png'; icon.alt = 'أيقونة البرنامج'; }
-    this._setText(brand?.querySelector('[data-showroom-name]') || brand, name);
+    const nameNode = brand?.querySelector('[data-showroom-name]') || brand;
+    if (nameNode) {
+      const words = name.split(/\s+/).filter(Boolean);
+      const expectsAccent = words.length >= 2;
+      const hasAccent = Boolean(nameNode.querySelector('.bakry-brand-surname'));
+      if (nameNode.textContent.trim() !== name || expectsAccent !== hasAccent) {
+        nameNode.replaceChildren();
+        if (expectsAccent) {
+          const last = words.pop();
+          nameNode.append(document.createTextNode(words.join(' ') + ' '));
+          const surname = document.createElement('span');
+          surname.className = 'bakry-brand-surname';
+          surname.textContent = last;
+          nameNode.append(surname);
+        } else nameNode.textContent = name;
+      }
+    }
     this._setText(subtitle, descriptor);
     if (brand) brand.dataset.customName = '1';
     this._setText(document.querySelector('#demo-mode-banner span'), 'QistERP — ' + descriptor);

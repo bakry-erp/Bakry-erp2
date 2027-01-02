@@ -74,6 +74,7 @@ App.Products = {
           (available > 0 ? "متوفر بالمخزن" : "غير متوفر (نافد)") + "</span></td>" +
         "<td class='actions-col'><div class='action-buttons'>" +
         "<button class='btn btn-secondary btn-icon-only btn-edit-row' onclick='App.Products.openEditProductModal(" + Number(product.id) + ")' title='تعديل المنتج' data-permission='edit'><i class='fa-solid fa-edit text-orange'></i></button>" +
+        "<button class='btn btn-secondary btn-icon-only' onclick='App.ProductLabels.openSingle(" + Number(product.id) + ")' title='طباعة ملصق الباركود'><i class='fa-solid fa-barcode'></i></button>" +
         "<button class='btn btn-secondary btn-icon-only' onclick='App.Products.openModelCard(" + Number(product.id) + ")' title='عرض بطاقة مواصفات المنتج'><i class='fa-solid fa-eye text-cyan'></i></button>" +
         "<button class='btn btn-danger btn-icon-only btn-delete-row' onclick='App.Products.deleteProduct(" + Number(product.id) + ")' title='حذف المنتج' data-permission='write'><i class='fa-solid fa-trash'></i></button>" +
         "</div></td>";

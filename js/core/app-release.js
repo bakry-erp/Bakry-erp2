@@ -1,7 +1,7 @@
-/* Central QistERP release identity — V9.6.2 R7.2 / HF73. */
+/* Central QistERP release identity — V9.6.3 R7.3 / HF74. */
 (() => {
   'use strict';
-  const RELEASE_VERSION = 'V9.6.2';
+  const RELEASE_VERSION = 'V9.6.3';
   const meta = document.querySelector('meta[name="bakry-app-version"]');
   if (meta) meta.content = RELEASE_VERSION.slice(1);
   const root = document.documentElement;
@@ -12,15 +12,14 @@
   });
   window.BakryAppRelease = Object.freeze({
     version: RELEASE_VERSION,
-    build: 'R7.2',
-    hotfixRevision: 73,
+    build: 'R7.3',
+    hotfixRevision: 74,
     invoiceVersion: RELEASE_VERSION,
     notes: [
-      'HF73: إضافة موديل الهاتف وأول جهاز من شاشة واحدة، مع حفظ موحد داخل معاملة SQLite.',
-      'HF73: دعم حالة الهاتف جديد/مستعمل في الإضافة والتحرير والشراء والمخزون.',
-      'HF73: البحث في المبيعات بكود المنتج والاسم وSerial وIMEI 1 وIMEI 2 وربط النتيجة بالجهاز المسجل.',
-      'HF73: تحسين تنبيهات وأرصدة المخزون لكل فئات المعرض وإعادة استخدام الكاش الدافئ.',
-      'HF73: إظهار أيقونة البرنامج وإتاحة تغييرها محليًا وتبسيط اسم القائمة الجانبية.'
+      'HF74: تحسين رسالة تفعيل الاشتراك في شاشة الدخول وداخل البرنامج للثيمات الثلاثة.',
+      'HF74: إعادة توزيع نماذج المنتجات والأجهزة بثلاثة أعمدة للحقول العادية وعمودين واسعَين للحقول الطويلة.',
+      'HF74: أيقونات معرض مدمجة قابلة للاختيار من الإعدادات مع ألوان هوية متوافقة مع الثيمات.',
+      'HF74: طباعة ملصقات باركود فردية وجماعية بأحجام حرارية دقيقة اعتمادًا على كود المنتج الحالي.'
     ]
   });
 })();
