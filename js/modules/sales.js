@@ -714,7 +714,6 @@ App.Sales = {
         submitInvoice: async function() {
             if (this.isSubmitting) return;
             const businessProfile = window.BakryBusinessProfile;
-            const isMotorcycleActivity = false;
             if (!['select','quantity'].includes(this.unitMode)) this.unitMode = 'select';
 
             // Disable submit button & set flag at the very start
@@ -803,7 +802,7 @@ App.Sales = {
                     if (quantity > stock) { rejectBeforeSave(`الكمية المتاحة ${stock} فقط؛ لا يمكن تسجيل ${quantity} في العقد.`); return; }
                 } else {
                     const preUnit = allUnits.find(u => Number(u.id) === Number(this.selectedUnitId));
-                    if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave(isMotorcycleActivity ? 'يرجى تحديد دراجة متاحة وصالحة للبيع من المخزون.' : 'يرجى تحديد وحدة متاحة وصالحة للبيع من المخزون.'); return; }
+                    if (!preUnit || preUnit.status !== 'متاح') { rejectBeforeSave('يرجى تحديد وحدة متاحة وصالحة للبيع من المخزون.'); return; }
                     const preProduct = allProducts.find(product => Number(product.id) === Number(preUnit.productId));
                     const category = String(preProduct?.businessCategory || preProduct?.category || preUnit.businessCategory || '').toLowerCase();
                     if (category === 'mobiles' && !String(preUnit.serialNumber || '').trim()) { rejectBeforeSave('جهاز الهاتف المختار لا يحمل الرقم التسلسلي. أكمل بيانات الجهاز قبل البيع.'); return; }
@@ -1314,7 +1313,6 @@ App.Sales = {
             const tableBody=document.getElementById('sales-log-table-body');
             if(!tableBody)return;
             const maps=this._salesLogMaps||{};
-            const motorcycle=false;
             const mobile=window.BakryBusinessProfile?.hasActivity?.('mobiles')===true;
             const header=tableBody.closest('table')?.querySelector('thead tr');
             const identityLabel='Serial / IMEI / الكمية';
@@ -1332,9 +1330,7 @@ App.Sales = {
                 const productId=Number(s.productId||unit?.productId||0);
                 const prod=productId?maps.products.get(productId):null;
                 const category=String(s.businessCategory||unit?.businessCategory||prod?.businessCategory||prod?.category||'').toLowerCase();
-                const isMotorcycleSale=false;
-                const isMobileSale=category==='mobiles'||(!category&&mobile);
-                const identity=unit?[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ')||'-':`كمية ${Math.max(1,Math.floor(Number(s.quantity)||1))}`;
+                                const identity=unit?[unit.serialNumber,unit.imei1,unit.imei2].filter(Boolean).join(' / ')||'-':`كمية ${Math.max(1,Math.floor(Number(s.quantity)||1))}`;
                 const productName=prod?.modelName||prod?.brand||prod?.productName||s.productName||'-';
                 const tr=document.createElement('tr');
                 tr.innerHTML=`<td><strong>${s.invoiceNo||''}</strong></td><td>${window.BakryDateFields?.formatDate(s.saleDate)||s.saleDate||''}</td><td>${cust?.name||s.customerName||'عميل نقدي'}</td><td><span class="text-xs">${s.branch||'-'}</span></td><td>${productName}</td><td><span class="text-xs text-cyan font-bold" dir="ltr">${identity}</span></td><td><span class="badge-status ${s.type==='cash'?'cyan':'success'}">${s.type==='cash'?'كاش نقدي':'تقسيط قسط'}</span></td><td class="font-bold text-orange">${Number(s.salePrice||0).toLocaleString('ar-EG')} ج.م</td><td class="actions-col"><div class="action-buttons"><button class="btn btn-secondary btn-icon-only btn-edit-row allow-acc-edit" onclick="App.Sales.openEditSaleModal(${s.id})" title="تعديل الفاتورة" data-permission="edit"><i class="fa-solid fa-edit text-orange"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewMiniInvoice(${s.id})" title="طباعة الفاتورة المصغرة"><i class="fa-solid fa-receipt text-cyan"></i></button><button class="btn btn-secondary btn-icon-only" onclick="App.Sales.viewInvoice(${s.id})" title="عرض الفاتورة التفصيلية والطباعة"><i class="fa-solid fa-file-invoice text-orange"></i></button><button class="btn btn-danger btn-icon-only btn-delete-row allow-acc-delete" onclick="App.Sales.deleteInvoice(${s.id})" title="مرتجع الفاتورة وإلغاء العقد" data-permission="write"><i class="fa-solid fa-rotate-left"></i></button><button class="btn btn-danger btn-icon-only allow-acc-delete" onclick="App.Sales.cancelInvoiceCompletely(${s.id})" title="إلغاء شامل للفاتورة وجميع حركاتها" data-permission="admin"><i class="fa-solid fa-file-circle-xmark"></i></button></div></td>`;
@@ -1376,7 +1372,7 @@ App.Sales = {
                     const productId = Number(s.productId || unit?.productId || 0);
                     const product = productId ? productsById.get(productId) : null;
                     const identifiers = [
-                        unit?.chassis, unit?.motor, unit?.serialNumber, unit?.imei1, unit?.imei2,
+                        unit?.serialNumber, unit?.imei1, unit?.imei2,
                         s.serialNumber, s.imei1, s.imei2, s.productCode
                     ].map(value=>String(value||'').toLowerCase());
                     const productName=String(product?.modelName||product?.brand||product?.productName||s.productName||'').toLowerCase();
@@ -1957,7 +1953,7 @@ App.Sales = {
                 }
                 App.logActivity(
                     'مرتجع فاتورة وإلغاء عقد',
-                    isMotorcycleActivity ? `تم إلغاء الفاتورة (${sale.invoiceNo})، وتسجيل مرتجع خزينة بقيمة ${refundAmount.toLocaleString('ar-EG')} ج.م، وإعادة الدراجة ${unitForReturn?.chassis || unitForReturn?.chassisNumber || ''} إلى المخزون. تم الاحتفاظ بحركات القبض التاريخية وملفات العميل والضامنين.` : `تم إلغاء الفاتورة (${sale.invoiceNo})، وتسجيل مرتجع خزينة بقيمة ${refundAmount.toLocaleString('ar-EG')} ج.م، وإعادة الوحدة ${unitForReturn?.serialNumber || unitForReturn?.imei1 || unitForReturn?.id || ''} إلى المخزون. تم الاحتفاظ بحركات القبض التاريخية وملفات العميل والضامنين.`
+                    `تم إلغاء الفاتورة (${sale.invoiceNo})، وتسجيل مرتجع خزينة بقيمة ${refundAmount.toLocaleString('ar-EG')} ج.م، وإعادة الوحدة ${[unitForReturn?.serialNumber,unitForReturn?.imei1,unitForReturn?.imei2].filter(Boolean).join(' / ') || unitForReturn?.id || ''} إلى المخزون. تم الاحتفاظ بحركات القبض التاريخية وملفات العميل والضامنين.`
                 );
                 // User-managed backups: no forced full backup during invoice cancellation.
                 await App.Accounting?.updateSafeMetrics?.();
@@ -1966,7 +1962,7 @@ App.Sales = {
                     `المبلغ المرتجع للخزينة: ${refundAmount.toLocaleString('ar-EG')} ج.م\n` +
                     `حركات الخزينة الأصلية المحفوظة: ${returnResult.preservedTransactions}\n` +
                     `الأقساط الملغاة: ${returnResult.deletedInstallments}\n` +
-                    `${isMotorcycleActivity ? 'الدراجة' : 'الوحدة'}: ${returnResult.restoredUnitId ? 'عادت للمخزون وأصبحت متاحة' : 'لا توجد وحدة مرتبطة'}\n` +
+                    `الوحدة: ${returnResult.restoredUnitId ? 'عادت للمخزون وأصبحت متاحة' : 'لا توجد وحدة مرتبطة'}\n` +
                     'تم الاحتفاظ بملفات العميل والضامنين وسجل التدقيق.'
                 );
                 // Keep the operator on the page where the return was initiated.
