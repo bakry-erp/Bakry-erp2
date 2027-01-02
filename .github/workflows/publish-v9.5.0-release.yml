@@ -23,9 +23,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      TARGET_SHA: "3f81568e1d3061546b981382bfc49d7098ef1c56109530b623d0350daa213204"
-      RELEASE_TAG: "V9.5.0-R6.8-HF68"
-      RELEASE_TITLE: "Bakry ERP 2 — V9.5.0 R6.8 (HF68)"
+      TARGET_SHA: ${{ github.sha }}
+      RELEASE_TAG: "V9.5.0-R6.8-HF69"
+      RELEASE_TITLE: "Bakry ERP 2 — V9.5.0 R6.8 (HF69)"
     steps:
       - name: Verify release source and wait for exact CI runs
         shell: bash
@@ -83,10 +83,10 @@ jobs:
           assert manifest.get("displayVersion") == "V9.5.0"
           assert manifest.get("invoiceVersion") == "V9.5.0"
           assert manifest.get("release") == "R6.8"
-          assert manifest.get("hotfixRevision") == 68
+          assert manifest.get("hotfixRevision") == 69
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
-          assert "hotfixRevision: 68" in release
+          assert "hotfixRevision: 69" in release
           print("Release identity and source schema verified.")
           PY
 
@@ -141,16 +141,16 @@ jobs:
           python3 tools/build_frontend_bundle.py
           git init --object-format=sha256
           git add --force -A
-          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.5.0-R6.8-Full-Project.zip"
+          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip"
           cd "$assets"
-          sha256sum BakryERP-V9.5.0-R6.8-Full-Project.zip > BakryERP-V9.5.0-R6.8-Full-Project.zip.sha256
+          sha256sum BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip > BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip.sha256
           sha256sum *.exe *.exe.sha256 *.zip > SHA256SUMS.txt
 
       - name: Prepare Arabic release notes
         shell: bash
         run: |
           cat > "$RUNNER_TEMP/bakry-release/assets/RELEASE_NOTES_AR.md" <<'EOF'
-          # Bakry ERP 2 — V9.5.0 R6.8 HF68
+          # Bakry ERP 2 — V9.5.0 R6.8 HF69
 
           إصدار ERP متعدد الأنشطة التجارية يعمل محليًا باستخدام SQLite، مع فصل قواعد البيانات بحسب النشاط وطريقة البيع.
 
