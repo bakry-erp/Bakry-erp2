@@ -1,4 +1,4 @@
-/* Central release identity — V9.6.0 R7.0 / HF71 (multi-activity ERP). */
+/* Central release identity — V9.6.0 R7.0 / HF71 (offline retail ERP). */
 (() => {
   'use strict';
   const RELEASE_VERSION = 'V9.6.0';

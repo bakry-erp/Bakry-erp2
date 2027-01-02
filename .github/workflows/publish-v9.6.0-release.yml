@@ -127,10 +127,10 @@ NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep
           assert manifest.get("displayVersion") == "V9.6.0"
           assert manifest.get("invoiceVersion") == "V9.6.0"
           assert manifest.get("release") == "R7.0"
-          assert manifest.get("hotfixRevision") == 70
+          assert manifest.get("hotfixRevision") == 71
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
-          assert "hotfixRevision: 70" in release
+          assert "hotfixRevision: 71" in release
           print("Release identity and source schema verified.")
           PY
 
@@ -195,7 +195,7 @@ NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep
           cat > "$RUNNER_TEMP/bakry-release/assets/RELEASE_NOTES_AR.md" <<'EOF'
           # Bakry ERP 2 — V9.6.0 R7.0 HF71
 
-          إصدار ERP متعدد الأنشطة التجارية يعمل محليًا باستخدام SQLite، مع فصل قواعد البيانات بحسب النشاط وطريقة البيع.
+          إصدار محلي متخصص في تجارة الهواتف المحمولة والإكسسوارات والأجهزة الكهربائية والمنزلية والسماعات، مع SQLite مستقلة عن برنامج البكري الأصلي ومن دون اختيار نشاط أو طريقة بيع.
 
           ## الملفات المرفقة
           - مثبت Windows 10/11 x64 وx86.
@@ -205,10 +205,10 @@ NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep
           - ملفات SHA-256 للتحقق من سلامة التنزيلات.
 
           ## أهم وظائف الإصدار
-          - ملفات نشاط مستقلة للهواتف والإكسسوارات والأدوات المنزلية والملابس والمنتجات العامة، مع ملف اختياري منفصل للدراجات النارية.
-          - مكتبة موديلات للهواتف، مع Serial وIMEI 1 وIMEI 2 لكل جهاز فعلي.
-          - فصل بيع الكاشير عن العقود والأقساط والتحصيل.
-          - قاعدة SQLite مستقلة لكل تركيبة نشاط وطريقة بيع، وتبديل آمن بعد نسخة احتياطية خارجية متحققة.
+          - هوية واحدة للمعرض، وأقسام منتجات ثابتة للهواتف والإكسسوارات والأجهزة المنزلية والكهربائية والسماعات.
+          - مكتبة منتجات ومواصفات قابلة للتعديل اليدوي؛ هواتف Serial/IMEI لكل جهاز فعلي وبقية الأصناف بأرصدة كمية.
+          - إدارة بيع نقدي وعقود تقسيط داخل تدفق المبيعات نفسه، مع ربط مباشر بالمنتجات والمخزون.
+          - قاعدة SQLite محلية مستقلة تمامًا عن قاعدة برنامج Bakry ERP الأصلي، مع الحفاظ على سجل المبيعات والتحصيلات والعقود التاريخية.
           - الحفاظ على التشغيل المحلي Offline ومتطلبات Windows 7 وWindows 10/11.
           EOF
 
