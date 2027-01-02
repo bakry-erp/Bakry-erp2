@@ -1,4 +1,4 @@
-name: Publish Bakry ERP 2 V9.6.0 R7.0
+name: Publish QistERP V9.6.1 R7.1
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: bakry-v960-release
+  group: qisterp-v961-release
   cancel-in-progress: true
 
 jobs:
@@ -25,8 +25,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       TARGET_SHA: ${{ github.sha }}
-      RELEASE_TAG: "V9.6.0-R7.0-HF71"
-      RELEASE_TITLE: "Bakry ERP 2 — V9.6.0 R7.0 (HF71)"
+      RELEASE_TAG: "V9.6.1-R7.1-HF72"
+      RELEASE_TITLE: "QistERP — V9.6.1 R7.1 (HF72)"
     steps:
       - name: Verify release source and wait for exact CI runs
         shell: bash
@@ -92,18 +92,18 @@ jobs:
 
           OFFLINE_RUN="$(wait_for_success "Bakry ERP Offline Validation" "$TARGET_SHA")"
 
-          WIN10_TARGET_ROW="$(gh run list --repo "$REPO" --workflow "Build Bakry ERP Windows EXE" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
-          WIN7_TARGET_ROW="$(gh run list --repo "$REPO" --workflow "Build Bakry ERP Windows 7 EXE" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
+          WIN10_TARGET_ROW="$(gh run list --repo "$REPO" --workflow "Build QistERP Windows EXE" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
+          WIN7_TARGET_ROW="$(gh run list --repo "$REPO" --workflow "Build QistERP Windows 7 EXE" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
 
           if [[ -n "$WIN10_TARGET_ROW" && -n "$WIN7_TARGET_ROW" ]]; then
-            WIN10_RUN="$(wait_for_success "Build Bakry ERP Windows EXE" "$TARGET_SHA")"
-            WIN7_RUN="$(wait_for_success "Build Bakry ERP Windows 7 EXE" "$TARGET_SHA")"
+            WIN10_RUN="$(wait_for_success "Build QistERP Windows EXE" "$TARGET_SHA")"
+            WIN7_RUN="$(wait_for_success "Build QistERP Windows 7 EXE" "$TARGET_SHA")"
           elif [[ -z "$WIN10_TARGET_ROW" && -z "$WIN7_TARGET_ROW" ]]; then
             # Build workflows are path-filtered. If this commit changed only
             # the release publisher, reuse the latest successful Windows builds
             # only after proving that no application/build input changed.
-            WIN10_PRIOR="$(latest_successful_run "Build Bakry ERP Windows EXE")"
-            WIN7_PRIOR="$(latest_successful_run "Build Bakry ERP Windows 7 EXE")"
+            WIN10_PRIOR="$(latest_successful_run "Build QistERP Windows EXE")"
+            WIN7_PRIOR="$(latest_successful_run "Build QistERP Windows 7 EXE")"
             WIN10_SHA="$(jq -r '.headSha' <<<"$WIN10_PRIOR")"
             WIN7_SHA="$(jq -r '.headSha' <<<"$WIN7_PRIOR")"
             if [[ "$WIN10_SHA" != "$WIN7_SHA" ]]; then
@@ -112,7 +112,7 @@ jobs:
             fi
             BUILD_SHA="$WIN10_SHA"
             COMPARE_JSON="$(gh api "repos/$REPO/compare/$BUILD_SHA...$TARGET_SHA")"
-            NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep -vFx '.github/workflows/publish-v9.6.0-release.yml' | grep -vFx '.github/workflows/publish-v9.5.1-release.yml' || true)"
+            NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep -vFx '.github/workflows/publish-v9.6.1-release.yml' | grep -vFx '.github/workflows/publish-v9.5.1-release.yml' || true)"
             if [[ -n "$NON_RELEASE_FILES" ]]; then
               echo "Application/build inputs changed after the verified Windows build; refusing to reuse older binaries." >&2
               printf '%s\n' "$NON_RELEASE_FILES" >&2
@@ -142,17 +142,17 @@ jobs:
           root = Path(os.environ["RUNNER_TEMP"]) / "bakry-release" / "source"
           manifest = json.loads((root / "release.json").read_text(encoding="utf-8"))
           release = (root / "js/core/app-release.js").read_text(encoding="utf-8")
-          assert manifest.get("version") == "9.6.0"
-          assert manifest.get("displayVersion") == "V9.6.0"
-          assert manifest.get("invoiceVersion") == "V9.6.0"
-          assert manifest.get("release") == "R7.0"
-          assert manifest.get("hotfixRevision") == 71
-          assert manifest.get("workerBuild") == "9.6.0-r71"
-          assert manifest.get("cacheName") == "bakry-erp2-local-v960-r71-hf71"
-          assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r71-hf71"
+          assert manifest.get("version") == "9.6.1"
+          assert manifest.get("displayVersion") == "V9.6.1"
+          assert manifest.get("invoiceVersion") == "V9.6.1"
+          assert manifest.get("release") == "R7.1"
+          assert manifest.get("hotfixRevision") == 72
+          assert manifest.get("workerBuild") == "9.6.1-r72"
+          assert manifest.get("cacheName") == "bakry-erp2-local-v961-r72-hf72"
+          assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r72-hf72"
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
-          assert "hotfixRevision: 71" in release
+          assert "hotfixRevision: 72" in release
           print("Release identity and source schema verified.")
           PY
 
@@ -174,27 +174,27 @@ jobs:
             fi
             cp "${found[@]}" "$root/"
           }
-          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x64-V9.6.0-R7.0"
-          fetch_artifact "$WIN10_RUN" "BakryERP-Windows-x86-V9.6.0-R7.0"
-          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x64-V9.6.0-R7.0"
-          fetch_artifact "$WIN7_RUN" "BakryERP-Windows7-x86-V9.6.0-R7.0"
+          fetch_artifact "$WIN10_RUN" "QistERP-Windows-x64-V9.6.1-R7.1"
+          fetch_artifact "$WIN10_RUN" "QistERP-Windows-x86-V9.6.1-R7.1"
+          fetch_artifact "$WIN7_RUN" "QistERP-Windows7-x64-V9.6.1-R7.1"
+          fetch_artifact "$WIN7_RUN" "QistERP-Windows7-x86-V9.6.1-R7.1"
 
           cd "$root"
           expected=(
-            "BakryERP-Setup-x64-V9.6.0-R7.0.exe"
-            "BakryERP-Setup-x86-V9.6.0-R7.0.exe"
-            "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe"
-            "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe"
-            "BakryERP-Windows-x64-V9.6.0-R7.0.zip"
-            "BakryERP-Windows-x86-V9.6.0-R7.0.zip"
-            "BakryERP-Windows7-x64-V9.6.0-R7.0.zip"
-            "BakryERP-Windows7-x86-V9.6.0-R7.0.zip"
+            "QistERP-Setup-x64-V9.6.1-R7.1.exe"
+            "QistERP-Setup-x86-V9.6.1-R7.1.exe"
+            "QistERP-Setup-Windows7-x64-V9.6.1-R7.1.exe"
+            "QistERP-Setup-Windows7-x86-V9.6.1-R7.1.exe"
+            "QistERP-Windows-x64-V9.6.1-R7.1.zip"
+            "QistERP-Windows-x86-V9.6.1-R7.1.zip"
+            "QistERP-Windows7-x64-V9.6.1-R7.1.zip"
+            "QistERP-Windows7-x86-V9.6.1-R7.1.zip"
           )
           for file in "${expected[@]}"; do
             test -s "$file" || { echo "Missing release asset: $file" >&2; exit 1; }
           done
           for hash_file in *.sha256; do sha256sum -c "$hash_file"; done
-          for package in BakryERP-Windows-*.zip BakryERP-Windows7-*.zip; do unzip -tq "$package"; done
+          for package in QistERP-Windows-*.zip QistERP-Windows7-*.zip; do unzip -tq "$package"; done
 
       - name: Build the verified full-project ZIP
         shell: bash
@@ -206,16 +206,16 @@ jobs:
           python3 tools/build_frontend_bundle.py
           git init --object-format=sha256
           git add --force -A
-          python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip"
+          python3 tools/build_project_archive.py --output "$assets/QistERP-V9.6.1-R7.1-HF72-Full-Project.zip"
           cd "$assets"
-          sha256sum BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip > BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip.sha256
+          sha256sum QistERP-V9.6.1-R7.1-HF72-Full-Project.zip > QistERP-V9.6.1-R7.1-HF72-Full-Project.zip.sha256
           sha256sum *.exe *.zip *.sha256 > SHA256SUMS.txt
 
       - name: Prepare Arabic release notes
         shell: bash
         run: |
           cat > "$RUNNER_TEMP/bakry-release/assets/RELEASE_NOTES_AR.md" <<'EOF'
-          # Bakry ERP 2 — V9.6.0 R7.0 HF71
+          # QistERP — V9.6.1 R7.1 HF72
 
           إصدار محلي متخصص في تجارة الهواتف المحمولة والإكسسوارات والأجهزة الكهربائية والمنزلية والسماعات، مع SQLite مستقلة عن برنامج البكري الأصلي ومن دون اختيار نشاط أو طريقة بيع.
 
@@ -262,24 +262,24 @@ jobs:
           fi
           ASSETS="$(jq -r '.assets[].name' <<<"$RELEASE_JSON")"
           REQUIRED_ASSETS=(
-            "BakryERP-Setup-x64-V9.6.0-R7.0.exe"
-            "BakryERP-Setup-x64-V9.6.0-R7.0.exe.sha256"
-            "BakryERP-Windows-x64-V9.6.0-R7.0.zip"
-            "BakryERP-Windows-x64-V9.6.0-R7.0.zip.sha256"
-            "BakryERP-Setup-x86-V9.6.0-R7.0.exe"
-            "BakryERP-Setup-x86-V9.6.0-R7.0.exe.sha256"
-            "BakryERP-Windows-x86-V9.6.0-R7.0.zip"
-            "BakryERP-Windows-x86-V9.6.0-R7.0.zip.sha256"
-            "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe"
-            "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0.exe.sha256"
-            "BakryERP-Windows7-x64-V9.6.0-R7.0.zip"
-            "BakryERP-Windows7-x64-V9.6.0-R7.0.zip.sha256"
-            "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe"
-            "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe.sha256"
-            "BakryERP-Windows7-x86-V9.6.0-R7.0.zip"
-            "BakryERP-Windows7-x86-V9.6.0-R7.0.zip.sha256"
-            "BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip"
-            "BakryERP-V9.6.0-R7.0-HF71-Full-Project.zip.sha256"
+            "QistERP-Setup-x64-V9.6.1-R7.1.exe"
+            "QistERP-Setup-x64-V9.6.1-R7.1.exe.sha256"
+            "QistERP-Windows-x64-V9.6.1-R7.1.zip"
+            "QistERP-Windows-x64-V9.6.1-R7.1.zip.sha256"
+            "QistERP-Setup-x86-V9.6.1-R7.1.exe"
+            "QistERP-Setup-x86-V9.6.1-R7.1.exe.sha256"
+            "QistERP-Windows-x86-V9.6.1-R7.1.zip"
+            "QistERP-Windows-x86-V9.6.1-R7.1.zip.sha256"
+            "QistERP-Setup-Windows7-x64-V9.6.1-R7.1.exe"
+            "QistERP-Setup-Windows7-x64-V9.6.1-R7.1.exe.sha256"
+            "QistERP-Windows7-x64-V9.6.1-R7.1.zip"
+            "QistERP-Windows7-x64-V9.6.1-R7.1.zip.sha256"
+            "QistERP-Setup-Windows7-x86-V9.6.1-R7.1.exe"
+            "QistERP-Setup-Windows7-x86-V9.6.1-R7.1.exe.sha256"
+            "QistERP-Windows7-x86-V9.6.1-R7.1.zip"
+            "QistERP-Windows7-x86-V9.6.1-R7.1.zip.sha256"
+            "QistERP-V9.6.1-R7.1-HF72-Full-Project.zip"
+            "QistERP-V9.6.1-R7.1-HF72-Full-Project.zip.sha256"
             "SHA256SUMS.txt"
             "RELEASE_NOTES_AR.md"
           )
@@ -294,4 +294,4 @@ jobs:
             echo "Expected exactly 20 release assets; found $ASSET_COUNT." >&2
             exit 1
           fi
-          echo "Verified all 20 published V9.6.0 R7.0 HF71 release assets."
+          echo "Verified all 20 published QistERP V9.6.1 R7.1 HF72 release assets."
