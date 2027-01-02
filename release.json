@@ -611,7 +611,7 @@
       },
       {
         "url": "./js/modules/inventory-audit.js?v=9.6.0-r70-hf71",
-        "sha256": "93e2cd113024702924124c404d7c64d114c96d9f0d9f57a22bfe1137c9abe851",
+        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
         "required": true
       },
       {
@@ -621,7 +621,7 @@
       },
       {
         "url": "./js/modules/settings.js?v=9.6.0-r70-hf71",
-        "sha256": "9678493acc2cd0e8d8954bdc4e8a0d1614c0acb3e8188c0466c9cbf0f8ca405c",
+        "sha256": "68f5f57888b461f9dd3adf693e76b630ecb5f485787661fdce5af830570e983d",
         "required": true
       },
       {
@@ -1046,7 +1046,7 @@
       },
       {
         "url": "./js/modules/inventory-audit.js",
-        "sha256": "93e2cd113024702924124c404d7c64d114c96d9f0d9f57a22bfe1137c9abe851",
+        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
         "required": true
       },
       {
@@ -1066,7 +1066,7 @@
       },
       {
         "url": "./js/modules/settings.js",
-        "sha256": "9678493acc2cd0e8d8954bdc4e8a0d1614c0acb3e8188c0466c9cbf0f8ca405c",
+        "sha256": "68f5f57888b461f9dd3adf693e76b630ecb5f485787661fdce5af830570e983d",
         "required": true
       },
       {
