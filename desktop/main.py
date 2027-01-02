@@ -1,4 +1,4 @@
-"""Bakry ERP Desktop launcher: Python + FastAPI/Uvicorn + native SQLite."""
+"""QistERP Desktop launcher: Python + FastAPI/Uvicorn + native SQLite."""
 from __future__ import annotations
 
 import copy
@@ -100,7 +100,7 @@ def acquire_single_instance():
     ERROR_ALREADY_EXISTS = 183
     if kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
         kernel32.CloseHandle(mutex)
-        raise RuntimeError("برنامج Bakry ERP يعمل بالفعل. استخدم النافذة المفتوحة.")
+        raise RuntimeError("برنامج QistERP يعمل بالفعل. استخدم النافذة المفتوحة.")
     return mutex
 
 
@@ -127,7 +127,7 @@ def launch_client(url: str, data_dir: Path, native_api: DesktopNativeBridge) -> 
         return False
     run_native_window(
         url,
-        title="Bakry ERP - نظام إدارة معرض البكري",
+        title="QistERP - نظام إدارة معرض جديد",
         storage_path=data_dir / "webview-data",
         data_dir=data_dir,
         native_api=native_api,
@@ -167,12 +167,12 @@ def main() -> int:
                 if not thread.is_alive():
                     failed.append(label)
             detail = "؛ توقف: " + "، ".join(failed) if failed else ""
-            raise RuntimeError("لم يبدأ خادم Bakry ERP المحلي خلال المهلة المحددة." + detail + " راجع سجل التشغيل داخل AppData\\Local\\BakryERP2\\logs.")
+            raise RuntimeError("لم يبدأ خادم QistERP المحلي خلال المهلة المحددة." + detail + " راجع سجل التشغيل داخل AppData\\Local\\BakryERP2\\logs.")
         url = f"http://{UI_HOST}:{UI_PORT}/desktop-tabs.html"
-        log.info("Bakry ERP Desktop started at %s; data: %s", url, data)
+        log.info("QistERP Desktop started at %s; data: %s", url, data)
         window_opened = launch_client(url, data, native_api)
         if window_opened:
-            log.info("Bakry ERP native window closed; stopping local services.")
+            log.info("QistERP native window closed; stopping local services.")
             for server in servers:
                 server.should_exit = True
         else:
@@ -184,11 +184,11 @@ def main() -> int:
         log.info("Shutdown requested")
         return 0
     except Exception as exc:
-        log.exception("Bakry ERP Desktop startup failed")
+        log.exception("QistERP Desktop startup failed")
         try:
             if os.name == "nt":
                 import ctypes
-                ctypes.windll.user32.MessageBoxW(None, str(exc), "Bakry ERP - خطأ تشغيل", 0x10)
+                ctypes.windll.user32.MessageBoxW(None, str(exc), "QistERP - خطأ تشغيل", 0x10)
         except Exception: pass
         return 1
     finally:

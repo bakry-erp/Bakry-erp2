@@ -25,7 +25,12 @@
       return Array.isArray(parsed) ? [...new Set(parsed.map(cleanName).filter(name => name && !LEGACY.has(name)))] : [];
     } catch (_) { return []; }
   };
-  const activeRows = rows => rows.filter(row => row?.configType === 'operating_branch' && row.name && row.active !== false && !LEGACY.has(cleanName(row.name)));
+  const branchDisplayName = row => cleanName(row?.branchName || row?.name || row?.branch_name);
+  const synchronizeBranchAliases = row => {
+    const name = branchDisplayName(row);
+    return name ? { ...row, branchName: name, name, branch_name: name } : { ...row };
+  };
+  const activeRows = rows => rows.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row) && row.active !== false && !LEGACY.has(branchDisplayName(row)));
 
   async function ensureStableUuids(rows) {
     const normalized = [];
@@ -34,8 +39,14 @@
       const stable = UUID_RE.test(String(row.branchUuid || '')) ? String(row.branchUuid) :
         UUID_RE.test(String(row._cloudUuid || '')) ? String(row._cloudUuid) : uuid();
       const cloudUuid = UUID_RE.test(String(row._cloudUuid || '')) ? String(row._cloudUuid) : stable;
-      const next = { ...row, branchUuid: stable, _cloudUuid: cloudUuid, _cloudRevision: Number(row._cloudRevision) || 0 };
-      if (next.branchUuid !== row.branchUuid || next._cloudUuid !== row._cloudUuid) await MotoDB.update(BRANCH_STORE, next);
+      const next = {
+        ...synchronizeBranchAliases(row),
+        branchUuid: stable, _cloudUuid: cloudUuid, _cloudRevision: Number(row._cloudRevision) || 0
+      };
+      if (next.branchUuid !== row.branchUuid || next._cloudUuid !== row._cloudUuid ||
+          next.branchName !== row.branchName || next.name !== row.name || next.branch_name !== row.branch_name) {
+        await MotoDB.update(BRANCH_STORE, next);
+      }
       normalized.push(next);
     }
     return normalized;
@@ -92,7 +103,7 @@
     loading = (async () => {
       // Do not turn a SQLite read error into an empty branch list.
       const dbRows = await MotoDB.getAll(BRANCH_STORE);
-      let configRows = dbRows.filter(row => row?.configType === 'operating_branch' && cleanName(row.name));
+      let configRows = dbRows.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row));
       let fallbackNames = [];
       const partitionTenantId = await MotoDB.getMeta('tenant_partition_id').catch(() => null);
       const isTenantPartition = UUID_RE.test(String(partitionTenantId || ''));
@@ -106,7 +117,7 @@
             await MotoDB.add(BRANCH_STORE, { configType: 'operating_branch', name, branchUuid, active: true, previousNames: [], _cloudUuid: branchUuid });
           }
           const refreshed = await MotoDB.getAll(BRANCH_STORE);
-          configRows = refreshed.filter(row => row?.configType === 'operating_branch' && cleanName(row.name));
+          configRows = refreshed.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row));
         } else if (legacyNames.length) {
           // The standalone local workspace may keep its legacy view until an
           // admin migrates it. Cloud tenant partitions never use this fallback.
@@ -147,7 +158,7 @@
 
   async function refreshCache() {
     const rows = await MotoDB.getAll(BRANCH_STORE);
-    cache = await ensureStableUuids(rows.filter(row => row?.configType === 'operating_branch' && cleanName(row.name)));
+    cache = await ensureStableUuids(rows.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row)));
     return cache;
   }
 
@@ -178,10 +189,11 @@
     if (!branchName) throw new Error('يرجى إدخال اسم الفرع الجديد.');
     if (LEGACY.has(branchName)) throw new Error('هذا الاسم من أسماء الفروع التجريبية القديمة؛ اختر اسم فرع مخصصًا.')
     await refreshCache();
-    const duplicate = cache.find(row => cleanName(row.name).toLocaleLowerCase() === branchName.toLocaleLowerCase());
+    const duplicate = cache.find(row => cleanName(row.branchName || row.name || row.branch_name).toLocaleLowerCase() === branchName.toLocaleLowerCase());
     if (duplicate) {
       if (duplicate.active === false) {
-        await MotoDB.update(BRANCH_STORE, { ...duplicate, active: true });
+        const duplicateName=cleanName(duplicate.branchName||duplicate.name||duplicate.branch_name||branchName);
+        await MotoDB.update(BRANCH_STORE, { ...duplicate, branchName:duplicateName, name:duplicateName, branch_name:duplicateName, active: true });
         await refreshCache();
         await repairDirectoryReferences(cache);
         return { row: cache.find(row => row.branchUuid === duplicate.branchUuid), reactivated: true };
@@ -190,7 +202,7 @@
     }
     const branchUuid = uuid();
     const id = await MotoDB.add(BRANCH_STORE, {
-      configType: 'operating_branch', name: branchName, branchUuid,
+      configType: 'operating_branch', branchName, name: branchName, branch_name: branchName, branchUuid,
       active: true, previousNames: [], _cloudUuid: branchUuid
     });
     await refreshCache();
@@ -215,15 +227,15 @@
     await refreshCache();
     const row = cache.find(item => item.branchUuid === String(branchUuid) && item.active !== false);
     if (!row) throw new Error('الفرع المطلوب تعديله غير موجود أو غير نشط.');
-    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.name).toLocaleLowerCase() === name.toLocaleLowerCase());
+    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.branchName||item.name||item.branch_name).toLocaleLowerCase() === name.toLocaleLowerCase());
     if (duplicate) throw new Error('اسم الفرع موجود بالفعل. يرجى اختيار اسم آخر.');
-    const oldName = cleanName(row.name);
+    const oldName = cleanName(row.branchName || row.name || row.branch_name);
     if (oldName === name) return row;
     // Mark repair before touching related records so an interrupted rename is resumed.
     await MotoDB.putMeta('branch_identity_repair_pending', 'yes');
     await updateReferences(row.branchUuid, oldName, name);
     const previousNames = [...new Set([...(row.previousNames || []).map(cleanName), oldName].filter(Boolean))].slice(-20);
-    await MotoDB.update(BRANCH_STORE, { ...row, name, previousNames, active: true });
+    await MotoDB.update(BRANCH_STORE, { ...row, branchName: name, name, branch_name: name, previousNames, active: true });
     await MotoDB.putMeta('branch_identity_migration_v1', 'done');
     await MotoDB.putMeta('branch_identity_repair_pending', 'no');
     const selectedLocalBranch = await (window.BakryLocalPreferences?.getDefaultBranch() || Promise.resolve(tenantStorage.get('motomax_local_branch') || '')).catch(() => '');
@@ -239,9 +251,10 @@
     await refreshCache();
     const row = cache.find(item => item.branchUuid === String(branchUuid));
     if (!row) throw new Error('الفرع المطلوب استعادته غير موجود.');
-    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.name).toLocaleLowerCase() === cleanName(row.name).toLocaleLowerCase());
+    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.branchName || item.name || item.branch_name).toLocaleLowerCase() === cleanName(row.branchName || row.name || row.branch_name).toLocaleLowerCase());
     if (duplicate) throw new Error('يوجد فرع نشط بالاسم نفسه بالفعل.');
-    await MotoDB.update(BRANCH_STORE, { ...row, active: true });
+    const currentName = cleanName(row.branchName || row.name || row.branch_name);
+    await MotoDB.update(BRANCH_STORE, { ...row, branchName: currentName, name: currentName, branch_name: currentName, active: true });
     await refreshCache();
     await repairDirectoryReferences(cache);
     return cache.find(item => item.branchUuid === row.branchUuid);

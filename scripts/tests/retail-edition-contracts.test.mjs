@@ -7,8 +7,8 @@ const read=path=>fs.readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 test('central retail release source parses and identifies the current build',()=>{
  const source=read('js/core/app-release.js');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'js/core/app-release.js'}));
- assert.match(source,/RELEASE_VERSION = 'V9\.6\.0'/);
- assert.match(source,/hotfixRevision: 71/);
+ assert.match(source,/RELEASE_VERSION = 'V9\.6\.1'/);
+ assert.match(source,/hotfixRevision: 72/);
 });
 
 test('active UI is limited to the four requested retail families',()=>{
@@ -25,7 +25,7 @@ test('active UI is limited to the four requested retail families',()=>{
 test('offline retail catalog supports manufacturer/model lookup and editable specifications',()=>{
  const catalog=read('js/data/retail-product-catalog.js'),profile=read('js/core/business-profile.js'),products=read('js/modules/products.js');
  assert.match(catalog,/listByManufacturer/);assert.match(catalog,/manufacturers\(category\)/);assert.match(catalog,/applyToForm/);
- assert.match(profile,/retail-product-specifications/);assert.match(profile,/اختيارية وقابلة للإدخال اليدوي/);
+ assert.match(profile,/retail-category-fields/);assert.match(profile,/categoryFieldsSchema/);assert.doesNotMatch(profile,/retail-product-specifications|المواصفات الفنية/);assert.match(profile,/بيانات خاصة بالقسم/);
  assert.match(products,/specifications/);assert.match(products,/openModelCard/);assert.match(products,/BakryRetailProductCatalog/);
 });
 

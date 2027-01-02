@@ -61,6 +61,16 @@ def test_windows_installer_architecture_uses_native_os_architecture(monkeypatch)
         patch.setenv("PROCESSOR_ARCHITECTURE", "x86")
         assert DesktopNativeBridge._windows_target_key() == "windows7_x86"
 
+    with monkeypatch.context() as patch:
+        patch.setattr(bridge_module.os, "name", "nt")
+        patch.setattr(bridge_module.platform, "release", lambda: "10")
+        patch.setattr(bridge_module.platform, "version", lambda: "10.0.19045")
+        patch.setattr(bridge_module.platform, "machine", lambda: "x86")
+        patch.delenv("PROCESSOR_ARCHITEW6432", raising=False)
+        patch.setenv("PROCESSOR_ARCHITECTURE", "x86")
+        assert DesktopNativeBridge._windows_target_key() == "windows10_x86"
+
+
 
 def test_backup_directory_is_persisted_across_bridge_restarts_and_never_forgotten_when_unavailable(tmp_path, monkeypatch):
     import sys
@@ -151,7 +161,7 @@ def test_native_bridge_rpc_dispatch_is_allowlisted_and_reports_host_readiness(tm
         "platform": bridge.get_native_status()["platform"],
         "python": bridge.get_native_status()["python"],
         "transport": "authenticated-loopback-fastapi",
-        "service": "Bakry ERP Windows Native Bridge",
+        "service": "QistERP Windows Native Bridge",
     }
 
     class Window:
@@ -301,3 +311,26 @@ def test_large_export_incomplete_session_cannot_publish_and_can_be_cancelled(tmp
     assert not target.exists()
     assert bridge.cancel_save_file(session_id)["cancelled"] is True
     assert not list(tmp_path.glob("*.bakry-stream-*"))
+
+
+def test_qisterp_window_title_is_validated_and_updates_the_embedded_window(tmp_path: Path):
+    class FakeWindow:
+        def __init__(self):
+            self.title = ""
+
+        def set_title(self, value):
+            self.title = value
+
+    bridge = DesktopNativeBridge(tmp_path / "user-data")
+    window = FakeWindow()
+    bridge.attach_window(window)
+
+    result = bridge.set_window_title("QistERP - نظام إدارة معرض العشري")
+
+    assert result == {"updated": True, "title": "QistERP - نظام إدارة معرض العشري"}
+    assert window.title == result["title"]
+
+    with pytest.raises(ValueError):
+        bridge.set_window_title("QistERP - نظام إدارة معرض العشري\nغير صالح")
+    with pytest.raises(ValueError):
+        bridge.set_window_title("Bakry ERP - معرض البكري")

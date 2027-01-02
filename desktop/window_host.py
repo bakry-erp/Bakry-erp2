@@ -1,4 +1,4 @@
-"""Native Windows window host for Bakry ERP.
+"""Native Windows window host for QistERP.
 
 The application UI remains the existing HTML/CSS/JavaScript application.  This
 module displays it inside an embedded WebView2 window; it never starts Chrome,
@@ -68,27 +68,27 @@ def _windows_prerequisites_missing() -> list[str]:
 def run_native_window(
     url: str,
     *,
-    title: str = "Bakry ERP",
+    title: str = "QistERP - نظام إدارة معرض جديد",
     storage_path: Path | None = None,
     data_dir: Path | None = None,
     native_api=None,
 ) -> None:
     """Open the current ERP UI in a native desktop window and block until closed."""
     if not isinstance(url, str) or not url.startswith("http://127.0.0.1:"):
-        raise ValueError("رفض فتح نافذة Bakry ERP على عنوان غير محلي.")
+        raise ValueError("رفض فتح نافذة QistERP على عنوان غير محلي.")
 
     engine = _select_engine()
     missing = _windows_prerequisites_missing()
     if missing:
         raise RuntimeError(
-            "مكونات تشغيل نافذة Bakry ERP غير مكتملة: " + "، ".join(missing) +
+            "مكونات تشغيل نافذة QistERP غير مكتملة: " + "، ".join(missing) +
             ". شغّل Setup.exe المرفق لتثبيتها دون اتصال بالإنترنت."
         )
     try:
         import webview
     except ImportError as exc:
         raise RuntimeError(
-            "مكوّن نافذة البرنامج غير موجود داخل الحزمة. أعد تثبيت Bakry ERP."
+            "مكوّن نافذة البرنامج غير موجود داخل الحزمة. أعد تثبيت QistERP."
         ) from exc
 
     if native_api is None:
@@ -123,7 +123,7 @@ def run_native_window(
     except Exception as exc:
         log.exception("Embedded WebView2 window could not be started")
         raise RuntimeError(
-            "تعذر تشغيل نافذة Bakry ERP المستقلة. تأكد من وجود Microsoft Edge "
+            "تعذر تشغيل نافذة QistERP المستقلة. تأكد من وجود Microsoft Edge "
             "WebView2 Runtime و .NET Framework 4.6.2 أو أحدث، ثم أعد تشغيل البرنامج. "
             "لم يتم فتح Chrome أو Edge كمتصفح بديل."
         ) from exc

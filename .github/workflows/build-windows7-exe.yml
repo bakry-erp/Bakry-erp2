@@ -1,4 +1,4 @@
-name: Build Bakry ERP Windows 7 EXE
+name: Build QistERP Windows 7 EXE
 
 on:
   push:
@@ -121,7 +121,7 @@ jobs:
             "desktop/BakryERP-Windows7.spec",
             "desktop/requirements-windows7.txt",
             "database/sqlite/schema-migrations.json",
-            "icons/bakry-erp.ico"
+            "icons/qisterp.ico"
           )
           foreach ($item in $required) {
             if (-not (Test-Path -LiteralPath $item -PathType Leaf)) {
@@ -174,7 +174,7 @@ jobs:
         env:
           BAKRY_DESKTOP_SMOKE_TEST: "1"
         run: |
-          $exe = "dist/BakryERP-Windows7/BakryERP.exe"
+          $exe = "dist/QistERP-Windows7/QistERP.exe"
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
             throw "Cannot smoke-test missing executable: $exe"
           }
@@ -185,7 +185,7 @@ jobs:
             $deadline = (Get-Date).AddSeconds(45)
             while ((Get-Date) -lt $deadline) {
               if ($process.HasExited) {
-                throw "BakryERP.exe exited during startup smoke test (exit code $($process.ExitCode))."
+                throw "QistERP.exe exited during startup smoke test (exit code $($process.ExitCode))."
               }
               if (-not $apiReady) {
                 try {
@@ -205,7 +205,7 @@ jobs:
             if (-not ($apiReady -and $uiReady)) {
               $log = Join-Path $env:LOCALAPPDATA "BakryERP2\logs\bakry-desktop.log"
               $tail = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Out-String } else { "No desktop log was created." }
-              throw "BakryERP.exe did not start both local services within 45 seconds.`n$tail"
+              throw "QistERP.exe did not start both local services within 45 seconds.`n$tail"
             }
             Write-Host "PASS: frozen EXE started; API and UI health endpoints both returned HTTP 200."
           } finally {
@@ -441,12 +441,12 @@ jobs:
           )
           $compiler = $compilerCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
           if (-not $compiler) { throw "Inno Setup compiler not found. Checked: $($compilerCandidates -join '; ')" }
-          $distDir = "dist/BakryERP-Windows7"
+          $distDir = "dist/QistERP-Windows7"
           if (-not (Test-Path -LiteralPath $distDir -PathType Container)) { throw "Windows 7 PyInstaller output directory is missing: $distDir" }
-          if (-not (Test-Path -LiteralPath "$distDir/BakryERP.exe" -PathType Leaf)) { throw "Windows 7 executable is missing from $distDir" }
+          if (-not (Test-Path -LiteralPath "$distDir/QistERP.exe" -PathType Leaf)) { throw "Windows 7 executable is missing from $distDir" }
           & $compiler /DTargetArch=${{ matrix.arch }} /DTargetOS=win7 "setup/BakryERP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
-          $setup = "setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.exe"
+          $setup = "setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.exe"
           if (-not (Test-Path -LiteralPath $setup) -or (Get-Item $setup).Length -lt 1000000) { throw "The Windows 7 offline Setup.exe was not produced correctly." }
           $installerName = Split-Path -Leaf $setup
           $installerHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -455,7 +455,7 @@ jobs:
       - name: Verify and package Windows 7 application
         shell: pwsh
         run: |
-          $exe = "dist/BakryERP-Windows7/BakryERP.exe"
+          $exe = "dist/QistERP-Windows7/QistERP.exe"
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
             throw "Windows 7 executable was not produced: $exe"
           }
@@ -463,11 +463,11 @@ jobs:
           if ($file.Length -lt 100000) {
             throw "Windows 7 executable is unexpectedly small ($($file.Length) bytes)."
           }
-          $zip = "BakryERP-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.zip"
-          Compress-Archive -Path "dist/BakryERP-Windows7" -DestinationPath $zip -Force
+          $zip = "QistERP-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.zip"
+          Compress-Archive -Path "dist/QistERP-Windows7" -DestinationPath $zip -Force
           $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$zipHash  $zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
-          Get-FileHash "setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.exe" -Algorithm SHA256 | Format-List
+          Get-FileHash "setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.exe" -Algorithm SHA256 | Format-List
 
       - name: Upload Windows 7 package
         # Release builds upload the installer directly to GitHub Releases.
@@ -475,12 +475,12 @@ jobs:
         if: github.event_name == 'push' || (vars.BAKRY_KEEP_DEBUG_ARTIFACTS == 'true' && inputs.keep_artifact == true && inputs.release_tag == '')
         uses: actions/upload-artifact@v4
         with:
-          name: BakryERP-Windows7-${{ matrix.arch }}-V9.6.0-R7.0
+          name: QistERP-Windows7-${{ matrix.arch }}-V9.6.1-R7.1
           path: |
-            BakryERP-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.zip
-            BakryERP-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.zip.sha256
-            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.exe
-            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.exe.sha256
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.zip
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.zip.sha256
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.exe
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.exe.sha256
           if-no-files-found: error
           retention-days: 1
 
@@ -488,15 +488,15 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.6.0-R7.0-HF71' }}
-          name: "Bakry ERP 2 V9.6.0 R7.0 HF71"
-          body_path: RELEASE_NOTES_V9.6.0_R7.0_HF71.md
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.6.1-R7.1-HF72' }}
+          name: "QistERP V9.6.1 R7.1 HF72"
+          body_path: RELEASE_NOTES_V9.6.1_R7.1_HF72.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
           files: |
-            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.exe
-            setup/output/BakryERP-Setup-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.exe.sha256
-            BakryERP-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.zip
-            BakryERP-Windows7-${{ matrix.arch }}-V9.6.0-R7.0.zip.sha256
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.exe
+            setup/output/QistERP-Setup-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.exe.sha256
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.zip
+            QistERP-Windows7-${{ matrix.arch }}-V9.6.1-R7.1.zip.sha256
           overwrite_files: true

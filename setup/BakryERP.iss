@@ -1,7 +1,7 @@
-#define AppName "Bakry ERP 2"
-#define AppVersion "9.6.0.71"
-#define AppPublisher "Bakry ERP"
-#define AppExeName "BakryERP.exe"
+#define AppName "QistERP"
+#define AppVersion "9.6.1.72"
+#define AppPublisher "QistERP"
+#define AppExeName "QistERP.exe"
 #ifndef TargetArch
   #define TargetArch "x64"
 #endif
@@ -12,22 +12,22 @@
 ; PyInstaller's COLLECT directory differs between modern Windows and Win7.
 ; Keep the installer source aligned with the output directory of each spec.
 #if TargetOS == "win7"
-  #define AppDistDir "..\\dist\\BakryERP-Windows7"
+  #define AppDistDir "..\\dist\\QistERP-Windows7"
 #else
-  #define AppDistDir "..\\dist\\BakryERP"
+  #define AppDistDir "..\\dist\\QistERP"
 #endif
 
 #if TargetOS == "win7"
   #if TargetArch == "x86"
-    #define SetupBaseName "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0"
+    #define SetupBaseName "QistERP-Setup-Windows7-x86-V9.6.1-R7.1"
   #else
-    #define SetupBaseName "BakryERP-Setup-Windows7-x64-V9.6.0-R7.0"
+    #define SetupBaseName "QistERP-Setup-Windows7-x64-V9.6.1-R7.1"
   #endif
 #else
   #if TargetArch == "x86"
-    #define SetupBaseName "BakryERP-Setup-x86-V9.6.0-R7.0"
+    #define SetupBaseName "QistERP-Setup-x86-V9.6.1-R7.1"
   #else
-    #define SetupBaseName "BakryERP-Setup-x64-V9.6.0-R7.0"
+    #define SetupBaseName "QistERP-Setup-x64-V9.6.1-R7.1"
   #endif
 #endif
 
@@ -37,11 +37,11 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\Bakry ERP 2
-DefaultGroupName=Bakry ERP 2
+DefaultGroupName=QistERP
 DisableProgramGroupPage=yes
 OutputDir=output
 OutputBaseFilename={#SetupBaseName}
-SetupIconFile=..\icons\bakry-erp.ico
+SetupIconFile=..\icons\qisterp.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 ; A 32-bit application installer remains compatible with both x86 and x64 Windows.
 ; Restrict only the x64 package and install it in native 64-bit mode.
@@ -81,8 +81,8 @@ Source: "..\runtime\NDP48-x86-x64-AllOS-ENU.exe"; DestDir: "{tmp}"; Flags: delet
 Source: "..\runtime\MicrosoftEdgeWebView2RuntimeInstaller.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
-Name: "{group}\Bakry ERP 2"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
-Name: "{autodesktop}\Bakry ERP 2"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\QistERP"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
+Name: "{autodesktop}\QistERP"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
 Filename: "{tmp}\NDP48-x86-x64-AllOS-ENU.exe"; Parameters: "/q /norestart"; StatusMsg: "Preparing Microsoft .NET Framework 4.8..."; Flags: waituntilterminated runhidden; Check: not IsNet48Installed; AfterInstall: VerifyNet48Installed
@@ -91,7 +91,7 @@ Filename: "{tmp}\MicrosoftEdgeWebView2RuntimeInstaller.exe"; Parameters: "--msed
 #else
 Filename: "{tmp}\MicrosoftEdgeWebView2RuntimeInstaller.exe"; Parameters: "/silent /install"; StatusMsg: "Installing Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated runhidden; Check: not IsWebView2RuntimeInstalled; AfterInstall: VerifyWebView2Installed
 #endif
-Filename: "{app}\{#AppExeName}"; Description: "Launch Bakry ERP 2"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "Launch QistERP"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function IsNet48Installed: Boolean;

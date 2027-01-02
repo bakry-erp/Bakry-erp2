@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 import httpx
 
 log = logging.getLogger("bakry.desktop.native-bridge")
-GITHUB_RELEASES_API = "https://api.github.com/repos/bakry-erp/Bakry-erp/releases/latest"
+GITHUB_RELEASES_API = "https://api.github.com/repos/bakry-erp/Bakry-erp2/releases/latest"
 MAX_SAVE_BYTES = 120 * 1024 * 1024
 MAX_CASE_IMAGE_BYTES = 35 * 1024 * 1024
 MAX_CASE_PDF_BYTES = 250 * 1024 * 1024
@@ -28,7 +28,7 @@ _ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", "
 _ALLOWED_DOWNLOAD_HOSTS = {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 
 
-def _safe_basename(value: Any, fallback: str = "BakryERP-export") -> str:
+def _safe_basename(value: Any, fallback: str = "QistERP-export") -> str:
     name = Path(str(value or fallback)).name
     name = re.sub(r"[<>:\"/\\|?*\x00-\x1f]", "_", name).strip(" .")
     return (name or fallback)[:180]
@@ -69,7 +69,7 @@ class DesktopNativeBridge:
             "platform": platform.platform(),
             "python": platform.python_version(),
             "transport": "authenticated-loopback-fastapi",
-            "service": "Bakry ERP Windows Native Bridge",
+            "service": "QistERP Windows Native Bridge",
         }
 
     def invoke_native(self, method: str, args: list | tuple | None = None) -> Any:
@@ -79,7 +79,7 @@ class DesktopNativeBridge:
         host, while retaining the same Python native implementation.
         """
         allowed = {
-            "save_file", "begin_save_file", "write_save_file_chunk", "finalize_save_file", "cancel_save_file", "toggle_fullscreen", "close_app",
+            "save_file", "begin_save_file", "write_save_file_chunk", "finalize_save_file", "cancel_save_file", "toggle_fullscreen", "close_app", "set_window_title",
             "get_latest_installer_info", "download_latest_installer",
             "get_download_progress", "launch_downloaded_installer",
             "import_case_image", "scan_case_image", "read_case_image",
@@ -99,7 +99,7 @@ class DesktopNativeBridge:
         if not isinstance(args, (list, tuple)) or len(args) > 4:
             raise ValueError("معاملات طلب خدمة Windows غير صالحة.")
         if name != "get_native_status" and self.window is None:
-            raise RuntimeError("خدمة Windows لم تكتمل تهيئتها؛ أعد تشغيل Bakry ERP.")
+            raise RuntimeError("خدمة Windows لم تكتمل تهيئتها؛ أعد تشغيل QistERP.")
         handler = getattr(self, name, None)
         if not callable(handler):
             raise RuntimeError("وظيفة Windows المطلوبة غير موجودة في هذه النسخة.")
@@ -1158,7 +1158,7 @@ class DesktopNativeBridge:
         if win7:
             return "windows7_x86" if is_x86 else "windows7_x64"
         if is_x86:
-            raise RuntimeError("نسخة Windows الحديثة 32-bit غير مدعومة بهذا المثبت؛ لم يتم تنزيل أي ملف.")
+            return "windows10_x86"
         return "windows10_x64"
 
     @staticmethod
@@ -1179,7 +1179,7 @@ class DesktopNativeBridge:
 
     def get_latest_installer_info(self) -> dict:
         """Return the latest published compatible Windows installer and trusted SHA-256."""
-        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "BakryERP-Desktop-Updater"}
+        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "QistERP-Desktop-Updater"}
         with httpx.Client(timeout=25, follow_redirects=True, headers=headers) as client:
             response = client.get(GITHUB_RELEASES_API)
             response.raise_for_status()
@@ -1187,7 +1187,12 @@ class DesktopNativeBridge:
             assets = release.get("assets") or []
             target_key = self._windows_target_key()
             # Use explicit assetName when supplied by the release manifest; the latest release is authoritative.
-            prefix = {"windows10_x64":"BakryERP-Setup-x64-", "windows7_x64":"BakryERP-Setup-Windows7-x64-", "windows7_x86":"BakryERP-Setup-Windows7-x86-"}[target_key]
+            prefix = {
+                "windows10_x64": "QistERP-Setup-x64-",
+                "windows10_x86": "QistERP-Setup-x86-",
+                "windows7_x64": "QistERP-Setup-Windows7-x64-",
+                "windows7_x86": "QistERP-Setup-Windows7-x86-",
+            }[target_key]
             installer = next((a for a in assets if str(a.get("name", "")).startswith(prefix) and str(a.get("name", "")).lower().endswith(".exe")), None)
             if not installer:
                 raise RuntimeError("آخر إصدار منشور لا يحتوي مثبت Windows متوافقًا مع هذا الجهاز. لم يتم تنزيل أي ملف.")
@@ -1248,7 +1253,7 @@ class DesktopNativeBridge:
         with self._lock:
             self._download_state = {"active": True, "percent": 0, "received": 0, "total": total, "message": "بدء تنزيل مثبت Windows…", "error": None, "path": None}
         try:
-            with httpx.stream("GET", info["downloadUrl"], timeout=60, follow_redirects=True, headers={"User-Agent":"BakryERP-Desktop-Updater"}) as response:
+            with httpx.stream("GET", info["downloadUrl"], timeout=60, follow_redirects=True, headers={"User-Agent":"QistERP-Desktop-Updater"}) as response:
                 response.raise_for_status()
                 final_host = urlparse(str(response.url)).hostname
                 if final_host not in _ALLOWED_DOWNLOAD_HOSTS:
@@ -1300,6 +1305,22 @@ class DesktopNativeBridge:
         if self.window is not None:
             threading.Timer(1.0, self.window.destroy).start()
         return {"started": True, "path": str(path)}
+
+    def set_window_title(self, title: str) -> dict:
+        """Update the visible Windows title without changing internal app or data identifiers."""
+        if self.window is None:
+            raise RuntimeError("نافذة QistERP غير جاهزة لتحديث العنوان.")
+        value = str(title or "").strip()
+        if len(value) > 180 or any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise ValueError("عنوان نافذة QistERP غير صالح.")
+        if not value.startswith("QistERP - نظام إدارة معرض "):
+            raise ValueError("عنوان النافذة يجب أن يبدأ بهوية QistERP واسم المعرض.")
+        setter = getattr(self.window, "set_title", None)
+        if callable(setter):
+            setter(value)
+        else:
+            self.window.title = value
+        return {"updated": True, "title": value}
 
     def toggle_fullscreen(self) -> dict:
         if self.window is None: return {"ok": False}

@@ -146,6 +146,15 @@ App.Settings = {
             const sidebarBrand = document.getElementById('sidebar-brand-name');
             const sidebarText = sidebarBrand?.querySelector('span') || sidebarBrand;
             buildBrandMarkup(sidebarText);
+            const showroomSubtitle = document.getElementById('qisterp-showroom-subtitle');
+            if (showroomSubtitle) showroomSubtitle.textContent = 'نظام إدارة معرض ' + name;
+            document.querySelectorAll('[data-showroom-label]').forEach(node => { node.textContent = name; });
+            document.querySelectorAll('[data-showroom-prefix]').forEach(node => {
+                node.textContent = String(node.dataset.showroomPrefix || '') + name + String(node.dataset.showroomSuffix || '');
+            });
+            document.querySelectorAll('[data-showroom-aria-prefix]').forEach(node => {
+                node.setAttribute('aria-label', String(node.dataset.showroomAriaPrefix || '') + name + String(node.dataset.showroomAriaSuffix || ''));
+            });
             if (sidebarBrand) {
                 sidebarBrand.dataset.customName = '1';
                 const sidebarIcon = sidebarBrand.querySelector('i');
@@ -164,7 +173,12 @@ App.Settings = {
             document.querySelectorAll('#sidebar-logo-img, #header-brand-logo').forEach(el => el.remove());
             const headerNameEl = document.getElementById('header-brand-name');
             if (headerNameEl) headerNameEl.remove();
-            document.title = name + ' - نظام إدارة المعرض';
+            const applicationTitle = 'QistERP - نظام إدارة معرض ' + name;
+            document.title = applicationTitle;
+            if (window.__BAKRY_LOCAL_DESKTOP__ === true && typeof window.BakryDesktopBridge?.callNative === 'function') {
+                window.BakryDesktopBridge.callNative('set_window_title', applicationTitle)
+                    .catch(error => console.warn('QistERP native window title update failed:', error));
+            }
         },
 
         saveBranding: async function(e) {
@@ -367,6 +381,7 @@ App.Settings = {
                 BRANCHES = [...branchState.names];
                 this.populateBranchDropdowns();
                 this.renderBranchesList();
+                this.applyBrandingToUI();
                 this._branchConfigurationLoaded = true;
                 return true;
             })().finally(() => {
@@ -638,7 +653,7 @@ App.Settings = {
         chooseBackupDirectory: async function() {
             try {
                 if (!window.BakryBackupDirectory?.choose) throw new Error('وحدة إدارة مجلد النسخ الاحتياطية غير محمّلة.');
-                const appFolderName = `${String(BRANDING.name || 'معرض جديد').trim() || 'معرض جديد'} - Bakry ERP`;
+                const appFolderName = `${String(BRANDING.name || 'معرض جديد').trim() || 'معرض جديد'} - QistERP`;
                 const status = await window.BakryBackupDirectory.choose(appFolderName);
                 await this.refreshBackupDirectoryStatus();
                 this._showStorageStatus(window.BakryDesktopRuntime?.isDesktop ? `تم حفظ مجلد النسخ نهائيًا في إعدادات Windows: ${status.path || status.name}. سيُستعاد تلقائيًا بعد إغلاق البرنامج وفتحه.` : `تم حفظ مرجع مجلد النسخ (${status.name}) على هذا الجهاز.`, 'success');
@@ -1677,7 +1692,7 @@ App.Settings = {
             const rowsInstallments = sheetInstallments ? salesRows(sheetInstallments) : [];
             const rowsTransactions = sheetTransactions ? salesRows(sheetTransactions) : [];
             if (![sheetCustomers, sheetSuppliers, sheetProducts, sheetStock, sheetSales, sheetInstallments, sheetTransactions].some(Boolean)) {
-                throw new Error('لم يتم العثور على أوراق معروفة للاستيراد. استخدم ملف تصدير Bakry ERP أو نموذج Excel المعتمد.');
+                throw new Error('لم يتم العثور على أوراق معروفة للاستيراد. استخدم ملف تصدير QistERP أو نموذج Excel المعتمد.');
             }
             const total = rowsCustomers.length + rowsSuppliers.length + rowsProducts.length + rowsStock.length + rowsSales.length + rowsInstallments.length + rowsTransactions.length;
             let processed = 0;
