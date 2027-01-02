@@ -158,7 +158,20 @@
     return Object.freeze(facade);
   }
 
-  for (const definition of PAGE_DEFINITIONS) registerPage(definition);
+  // Traffic is a motorcycle-only page. The business catalogue intentionally
+  // omits its module for every other activity, so the page binding must follow
+  // the same persisted activity profile before attempting registry.get().
+  const ACTIVE_PAGE_DEFINITIONS = PAGE_DEFINITIONS.filter(definition =>
+    definition.key !== 'traffic' || window.BakryBusinessProfile?.isMotorcycle === true
+  );
+
+  for (const definition of ACTIVE_PAGE_DEFINITIONS) {
+    const missingModules = definition.modules.filter(moduleId => !registry.has(moduleId));
+    if (missingModules.length) {
+      throw new Error(`لا يمكن تسجيل صفحة SQLite "${definition.title}"؛ الأنظمة غير المسجلة: ${missingModules.join('، ')}.`);
+    }
+    registerPage(definition);
+  }
 
   function unregisterPage(key) {
     const id = String(key || '');
