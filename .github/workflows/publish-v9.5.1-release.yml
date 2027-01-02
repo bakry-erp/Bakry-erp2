@@ -12,8 +12,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: bakry-v950-release
-  cancel-in-progress: false
+  group: bakry-v951-release
+  cancel-in-progress: true
 
 jobs:
   publish:
