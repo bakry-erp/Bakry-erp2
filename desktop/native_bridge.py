@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 import httpx
 
 log = logging.getLogger("bakry.desktop.native-bridge")
-GITHUB_RELEASES_API = "https://api.github.com/repos/bakry-erp/Bakry-erp/releases/latest"
+GITHUB_RELEASES_API = "https://api.github.com/repos/bakry-erp/Bakry-erp2/releases/latest"
 MAX_SAVE_BYTES = 120 * 1024 * 1024
 MAX_CASE_IMAGE_BYTES = 35 * 1024 * 1024
 MAX_CASE_PDF_BYTES = 250 * 1024 * 1024
@@ -1158,7 +1158,7 @@ class DesktopNativeBridge:
         if win7:
             return "windows7_x86" if is_x86 else "windows7_x64"
         if is_x86:
-            raise RuntimeError("نسخة Windows الحديثة 32-bit غير مدعومة بهذا المثبت؛ لم يتم تنزيل أي ملف.")
+            return "windows10_x86"
         return "windows10_x64"
 
     @staticmethod
@@ -1179,7 +1179,7 @@ class DesktopNativeBridge:
 
     def get_latest_installer_info(self) -> dict:
         """Return the latest published compatible Windows installer and trusted SHA-256."""
-        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "BakryERP-Desktop-Updater"}
+        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "QistERP-Desktop-Updater"}
         with httpx.Client(timeout=25, follow_redirects=True, headers=headers) as client:
             response = client.get(GITHUB_RELEASES_API)
             response.raise_for_status()
@@ -1187,7 +1187,12 @@ class DesktopNativeBridge:
             assets = release.get("assets") or []
             target_key = self._windows_target_key()
             # Use explicit assetName when supplied by the release manifest; the latest release is authoritative.
-            prefix = {"windows10_x64":"BakryERP-Setup-x64-", "windows7_x64":"BakryERP-Setup-Windows7-x64-", "windows7_x86":"BakryERP-Setup-Windows7-x86-"}[target_key]
+            prefix = {
+                "windows10_x64": "QistERP-Setup-x64-",
+                "windows10_x86": "QistERP-Setup-x86-",
+                "windows7_x64": "QistERP-Setup-Windows7-x64-",
+                "windows7_x86": "QistERP-Setup-Windows7-x86-",
+            }[target_key]
             installer = next((a for a in assets if str(a.get("name", "")).startswith(prefix) and str(a.get("name", "")).lower().endswith(".exe")), None)
             if not installer:
                 raise RuntimeError("آخر إصدار منشور لا يحتوي مثبت Windows متوافقًا مع هذا الجهاز. لم يتم تنزيل أي ملف.")
@@ -1248,7 +1253,7 @@ class DesktopNativeBridge:
         with self._lock:
             self._download_state = {"active": True, "percent": 0, "received": 0, "total": total, "message": "بدء تنزيل مثبت Windows…", "error": None, "path": None}
         try:
-            with httpx.stream("GET", info["downloadUrl"], timeout=60, follow_redirects=True, headers={"User-Agent":"BakryERP-Desktop-Updater"}) as response:
+            with httpx.stream("GET", info["downloadUrl"], timeout=60, follow_redirects=True, headers={"User-Agent":"QistERP-Desktop-Updater"}) as response:
                 response.raise_for_status()
                 final_host = urlparse(str(response.url)).hostname
                 if final_host not in _ALLOWED_DOWNLOAD_HOSTS:

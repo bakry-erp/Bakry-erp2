@@ -61,6 +61,16 @@ def test_windows_installer_architecture_uses_native_os_architecture(monkeypatch)
         patch.setenv("PROCESSOR_ARCHITECTURE", "x86")
         assert DesktopNativeBridge._windows_target_key() == "windows7_x86"
 
+    with monkeypatch.context() as patch:
+        patch.setattr(bridge_module.os, "name", "nt")
+        patch.setattr(bridge_module.platform, "release", lambda: "10")
+        patch.setattr(bridge_module.platform, "version", lambda: "10.0.19045")
+        patch.setattr(bridge_module.platform, "machine", lambda: "x86")
+        patch.delenv("PROCESSOR_ARCHITEW6432", raising=False)
+        patch.setenv("PROCESSOR_ARCHITECTURE", "x86")
+        assert DesktopNativeBridge._windows_target_key() == "windows10_x86"
+
+
 
 def test_backup_directory_is_persisted_across_bridge_restarts_and_never_forgotten_when_unavailable(tmp_path, monkeypatch):
     import sys
