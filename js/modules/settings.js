@@ -2364,7 +2364,7 @@ App.Settings = {
             this._storageSettings = data;
             const setValue = (id, value) => { const el = document.getElementById(id); if (el && value !== undefined && value !== null) el.value = value; };
             setValue('settings-db-engine', 'sqlite');
-            setValue('settings-db-sqlite-file', window.MotoDB?.dbName || window.BakryBusinessProfile?.databaseName || 'bakry_erp_activity_general_cashier.sqlite');
+            setValue('settings-db-sqlite-file', 'قاعدة بيانات ERP2 المحلية المستقلة');
             ['settings-db-host','settings-db-name','settings-db-user','settings-db-password'].forEach(id => setValue(id, ''));
             setValue('settings-db-port', 0);
             document.querySelectorAll('#settings-db-engine option').forEach(option => { option.disabled = option.value !== 'sqlite'; });
@@ -2617,7 +2617,7 @@ App.Settings = {
             if (sqliteField) sqliteField.classList.remove('hidden');
             if (serverFields) serverFields.classList.add('hidden');
             const file = document.getElementById('settings-db-sqlite-file');
-            if (file) { file.value = window.MotoDB?.dbName || window.BakryBusinessProfile?.databaseName || 'bakry_erp_activity_general_cashier.sqlite'; file.readOnly = true; }
+            if (file) { file.value = 'قاعدة بيانات ERP2 المحلية المستقلة'; file.readOnly = true; }
             const note = document.getElementById('db-engine-runtime-note');
             if (note) note.textContent = 'SQLite هي محرك بيانات المعرض الوحيد. جارٍ التحقق من اتصال العامل وفتح قاعدة الأعمال...';
             this._refreshDbEngineRuntimeNote?.().catch(() => {});
