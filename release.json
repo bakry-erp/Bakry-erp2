@@ -758,7 +758,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.6.5-r76-hf76",
-        "sha256": "5e37b4bdf9488d3013db99aa830b9c85033579443e31f195fd4f55c91ab3d73a",
+        "sha256": "b0d93b0c66b2cd9665a14f7a6286bb48b0282442b7f4c319ac35f784f3a5c7a7",
         "required": true
       },
       {
