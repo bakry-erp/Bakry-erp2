@@ -288,12 +288,12 @@ jobs:
           retention-days: 1
 
       - name: Publish verified Windows installer to GitHub Release
-        if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.1-R6.8-HF69' }}
-          name: "Bakry ERP 2 V9.5.1 R6.8 HF69"
-          body_path: RELEASE_NOTES_V9.5.1_R6.8_HF69.md
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.1-R6.8-HF70' }}
+          name: "Bakry ERP 2 V9.5.1 R6.8 HF70"
+          body_path: RELEASE_NOTES_V9.5.1_R6.8_HF70.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
