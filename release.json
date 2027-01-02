@@ -586,7 +586,7 @@
       },
       {
         "url": "./js/modules/sales.js?v=9.6.0-r71-hf71",
-        "sha256": "22fe9d3a9f53a8c3f932cc13f4adcad13e9ef880d6c3b55e95af9e240b08fae4",
+        "sha256": "6586a03c6f91a30ca83fdf80766164ee43152db2bfc520fa0973dc3ce100e267",
         "required": true
       },
       {
@@ -601,7 +601,7 @@
       },
       {
         "url": "./js/modules/defaults.js?v=9.6.0-r71-hf71",
-        "sha256": "a8c41c6a955bc7ca8fa65da70a3e4e39d708a4451391df78d0cb4f1ca07d959e",
+        "sha256": "43518d63980c35b9f9fa5335e7bc86cd2ca985fa3174379519090f37e4a602ce",
         "required": true
       },
       {
@@ -1031,7 +1031,7 @@
       },
       {
         "url": "./js/modules/defaults.js",
-        "sha256": "a8c41c6a955bc7ca8fa65da70a3e4e39d708a4451391df78d0cb4f1ca07d959e",
+        "sha256": "43518d63980c35b9f9fa5335e7bc86cd2ca985fa3174379519090f37e4a602ce",
         "required": true
       },
       {
@@ -1591,7 +1591,7 @@
       },
       {
         "url": "./js/platform/desktop-native-bridge.js?v=9.6.0-r71-hf71",
-        "sha256": "13cdd04013719f6cfe13ff65b42c1d0c356c4436ede8a237a5d34649a4275aad",
+        "sha256": "b13335151875e2556c32c655dca03c26074b0cd83d25782668c0e9cdb075878e",
         "required": true
       },
       {
@@ -1661,7 +1661,7 @@
       },
       {
         "url": "./js/modules/hf9-features.js?v=9.6.0-r71-hf71",
-        "sha256": "d2d5d3cab17ef13b81e8f79514314c86b4beefce3762878a5a6489e0a654ccf3",
+        "sha256": "d0fbcb18ba5331ead2069fceb5f2edc721e0fa6e6a563a13653b0aea3b10471e",
         "required": true
       },
       {
