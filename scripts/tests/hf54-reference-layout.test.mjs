@@ -55,7 +55,7 @@ test('HF54 applies the Customers reference page canvas to all 13 remaining affec
   assert.equal(manifest.version, '9.6.4');
   assert.equal(manifest.displayVersion, 'V9.6.4');
   assert.equal(manifest.release, 'R7.4');
-  assert.equal(manifest.hotfixRevision, 74);
+  assert.equal(manifest.hotfixRevision, 75);
   assert.equal(manifest.schemaVersion, 9);
   assert.equal(manifest.workerProtocol, 13);
   assert.equal(manifest.cacheName, 'bakry-erp2-local-v964-r75-hf75');

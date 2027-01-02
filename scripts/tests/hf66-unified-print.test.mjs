@@ -54,7 +54,7 @@ test('HF66 release manifest pins the unified print stylesheet and consistent res
   assert.equal(manifest.displayVersion, 'V9.6.4');
   assert.equal(manifest.invoiceVersion, 'V9.6.4');
   assert.equal(manifest.release, 'R7.4');
-  assert.equal(manifest.hotfixRevision, 74);
+  assert.equal(manifest.hotfixRevision, 75);
   assert.equal(manifest.workerBuild, '9.6.4-r75');
   assert.equal(manifest.cacheName, 'bakry-erp2-local-v964-r75-hf75');
 });

@@ -237,7 +237,7 @@ test('manual update signal advances internal hotfix without changing public rele
   assert.equal(manifest.version, '9.6.4');
   assert.equal(manifest.displayVersion, 'V9.6.4');
   assert.equal(manifest.release, 'R7.4');
-  assert.equal(manifest.hotfixRevision, 74);
+  assert.equal(manifest.hotfixRevision, 75);
   assert.equal(manifest.cacheName, 'bakry-erp2-local-v964-r75-hf75');
   assert.equal(manifest.assets.resourceSetVersion, '9.6.4-r75-hf75');
   assert.ok(manifest.assets.resources.every(entry => {
