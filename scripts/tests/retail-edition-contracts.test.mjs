@@ -7,7 +7,7 @@ const read=path=>fs.readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 test('central retail release source parses and identifies the current build',()=>{
  const source=read('js/core/app-release.js');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'js/core/app-release.js'}));
- assert.match(source,/RELEASE_VERSION = 'V9\\.6\\.1'/);
+ assert.match(source,/RELEASE_VERSION = 'V9\.6\.1'/);
  assert.match(source,/hotfixRevision: 72/);
 });
 
