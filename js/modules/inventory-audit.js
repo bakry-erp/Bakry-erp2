@@ -244,13 +244,7 @@ App.InventoryAudit = {
         if (hasInventoryPeriod ? Boolean(history?.closing) : unit.status === 'متاح') availableCount += 1;
         else if (hasInventoryPeriod ? Boolean(history?.soldDuring) : unit.status === 'مباع') soldCount += 1;
       }
-      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
-      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
-      const identity = motorcycleActivity
-        ? {'سنة الصنع':product.year || '', 'السعة':product.cc || ''}
-        : mobileActivity && String(product.businessCategory || '') === 'mobiles'
-          ? {'الشركة المصنعة':product.manufacturer || '', 'الموديل':product.modelName || product.brand || '', 'السعة التخزينية':product.storage || '', 'RAM':product.ram || '', 'حجم الشاشة':product.screenSize || '', 'نظام التشغيل':product.os || ''}
-          : {};
+      const identity = {'الشركة المصنعة':product.manufacturer || '', 'الموديل':product.modelName || product.brand || '', 'السعة التخزينية':product.storage || '', 'RAM':product.ram || '', 'حجم الشاشة':product.screenSize || '', 'نظام التشغيل':product.os || '', 'المواصفات الفنية':JSON.stringify(product.specifications || {})};
       return { 'كود الموديل':product.code || '', 'المنتج / الموديل':product.modelName || product.brand || product.productName || '', ...identity, 'المورد':suppliersById.get(Number(product.supplierId))?.name || '', 'سعر الموديل':this._num(product.price), 'إجمالي الوحدات':total, 'المتاح':availableCount, 'المباع':soldCount };
     }, generation);
     let unitRows = [];
@@ -260,17 +254,10 @@ App.InventoryAudit = {
       const linkedSale = salesByUnitId.get(Number(unit.id));
       const history=inventoryHistory.get(Number(unit.id))||{};
       const movement=hasInventoryPeriod ? (history.opening?'رصيد أول المدة':history.receivedDuring&&history.soldDuring?'وارد ومباع خلال الفترة':history.receivedDuring?'وارد خلال الفترة':history.soldDuring?'مباع خلال الفترة':'ضمن الفترة') : 'الرصيد الحالي';
-      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
-      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
-      const identity = motorcycleActivity
-        ? {'رقم الشاسيه':unit.chassis || '', 'رقم الموتور':unit.motor || ''}
-        : mobileActivity && String(unit.businessCategory || product?.businessCategory || '') === 'mobiles'
-          ? {'Serial Number':unit.serialNumber || '', 'IMEI 1':unit.imei1 || '', 'IMEI 2':unit.imei2 || ''}
-          : {'الرقم التسلسلي':unit.serialNumber || unit.code || '', 'معرّف إضافي':unit.referenceNumber || ''};
+      const identity = {'Serial Number':unit.serialNumber || '', 'IMEI 1':unit.imei1 || '', 'IMEI 2':unit.imei2 || ''};
       return {
         'كود الوحدة': unit.id,
         'المنتج / الموديل': product?.modelName || product?.brand || product?.productName || '',
-        ...(motorcycleActivity ? {'سنة الصنع':product?.year || '', 'السعة':product?.cc || ''} : {}),
         ...identity,
         'اللون': unit.color || '', 'الفرع الحالي المسجل': unit.branch || '',
         'المورد': supplier?.name || '', 'التكلفة المسجلة': this._num(unit.cost),
@@ -285,13 +272,7 @@ App.InventoryAudit = {
       const unit = unitsById.get(Number(sale.unitId));
       const product = unit ? productsById.get(Number(unit.productId)) : null;
       const customer = customersById.get(Number(sale.customerId));
-      const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
-      const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
-      const identity = motorcycleActivity
-        ? {'الشاسيه':unit?.chassis || '', 'الموتور':unit?.motor || ''}
-        : mobileActivity && String(sale.businessCategory || unit?.businessCategory || product?.businessCategory || '') === 'mobiles'
-          ? {'Serial Number':unit?.serialNumber || sale.serialNumber || '', 'IMEI 1':unit?.imei1 || sale.imei1 || '', 'IMEI 2':unit?.imei2 || sale.imei2 || ''}
-          : {'الرقم التسلسلي':unit?.serialNumber || '', 'معرّف إضافي':unit?.referenceNumber || ''};
+      const identity = {'Serial Number':unit?.serialNumber || sale.serialNumber || '', 'IMEI 1':unit?.imei1 || sale.imei1 || '', 'IMEI 2':unit?.imei2 || sale.imei2 || ''};
       return {
         'رقم الفاتورة':sale.invoiceNo || '', 'التاريخ':sale.saleDate || '',
         'العميل':customer?.name || '', 'نوع البيع':sale.type === 'installment' ? 'تقسيط' : 'نقدي',
@@ -337,8 +318,6 @@ App.InventoryAudit = {
     }
     let transactionRows = [];
     if (wants('transactions')) transactionRows = await this._mapInChunks(transactionsForBranch, tx => ({ 'كود الحركة': tx.code || tx.id, 'التاريخ': tx.date || '', 'النوع': tx.type || '', 'التصنيف': tx.category || '', 'القيمة': this._num(tx.amount), 'طريقة الدفع': tx.paymentMethod || '', 'البيان': tx.description || '', 'المستخدم': tx.user || '' }), generation);
-    let trafficRows = [];
-    if (wants('traffic')) trafficRows = (await this._mapInChunks(salesForBranch, sale => sale.traffic_letter_status || sale.traffic_letter_date || sale.traffic_letter_notes ? ({ 'رقم الفاتورة':sale.invoiceNo || '', 'العميل':customersById.get(Number(sale.customerId))?.name || '', 'حالة خطاب المرور':sale.traffic_letter_status === 'received' ? 'تم الاستلام' : 'قيد الانتظار', 'تاريخ الاستلام':sale.traffic_letter_date || '', 'ملاحظات':sale.traffic_letter_notes || '' }) : null, generation)).filter(Boolean);
     let supplierDueRows = [];
     if (wants('supplierDues')) supplierDueRows = await this._mapInChunks(supplierDuesForBranch, due => ({ 'المورد': suppliersById.get(Number(due.supplierId))?.name || '', 'رقم الفاتورة': due.invoiceNo || '', 'تاريخ الاستحقاق': due.dueDate || '', 'إجمالي الفاتورة': this._num(due.totalAmount), 'المدفوع': this._num(due.paidAmount), 'المتبقي': Math.max(0,this._num(due.totalAmount)-this._num(due.paidAmount)), 'الحالة': due.status || '' }), generation);
     // Guarantor identity data is intentionally excluded from the export; only business linkage is included.
@@ -366,10 +345,9 @@ App.InventoryAudit = {
     }, generation).then(rows => rows.filter(Boolean));
     let activityRows = [];
     if (wants('activity')) activityRows = await this._mapInChunks((data.audit_logs || []).filter(log => inRange(log,['timestamp','date','createdAt'])), log => ({ 'رقم الحركة':log.id || '', 'التاريخ والوقت':log.timestamp || log.date || '', 'المستخدم':log.user || '', 'العملية':log.action || '', 'التفاصيل':log.details || '' }), generation);
-    let guarantorCount = 0, installmentCount = 0, trafficCount = 0, collectionNoteCount = 0;
+    let guarantorCount = 0, installmentCount = 0, collectionNoteCount = 0;
     await this._forEachInChunks(salesForBranch, sale => {
       for (const number of [1,2,3]) if (['name','phone','nid','address','rel'].some(field => sale[`g${number}_${field}`] != null && String(sale[`g${number}_${field}`]).trim() !== '' && String(sale[`g${number}_${field}`]).trim() !== '-')) guarantorCount += 1;
-      if (sale.traffic_letter_status || sale.traffic_letter_date || sale.traffic_letter_notes) trafficCount += 1;
     }, generation);
     await this._forEachInChunks(installments, inst => {
       const sale = salesById.get(Number(inst.saleId));
@@ -388,16 +366,12 @@ App.InventoryAudit = {
       receipts, payments, treasuryNet: receipts-payments, branches: branchesForReport.length,
       otherRecords: (data.notifications||[]).length+(data.defaults||[]).length
     };
-    const motorcycleActivity = window.BakryBusinessProfile?.isMotorcycle === true;
-    const mobileActivity = window.BakryBusinessProfile?.hasActivity?.('mobiles') === true;
-    const unitIdentityColumns = motorcycleActivity ? ['رقم الشاسيه','رقم الموتور']
-      : mobileActivity ? ['Serial Number','IMEI 1','IMEI 2'] : ['الرقم التسلسلي','معرّف إضافي'];
-    const saleIdentityColumns = motorcycleActivity ? ['الشاسيه','الموتور']
-      : mobileActivity ? ['Serial Number','IMEI 1','IMEI 2'] : ['الرقم التسلسلي','معرّف إضافي'];
-    const unitProductColumns = motorcycleActivity ? ['سنة الصنع','السعة'] : [];
-    const productIdentityColumns = mobileActivity ? ['الشركة المصنعة','الموديل','السعة التخزينية','RAM','حجم الشاشة','نظام التشغيل'] : (motorcycleActivity ? ['سنة الصنع','السعة'] : []);
+    const unitIdentityColumns = ['Serial Number','IMEI 1','IMEI 2'];
+    const saleIdentityColumns = ['Serial Number','IMEI 1','IMEI 2'];
+    const unitProductColumns = [];
+    const productIdentityColumns = ['الشركة المصنعة','الموديل','السعة التخزينية','RAM','حجم الشاشة','نظام التشغيل','المواصفات الفنية'];
     const tables = {
-      units: { title:motorcycleActivity?'جرد الوحدات والمركبات':'جرد الوحدات والمخزون', columns:['كود الوحدة','المنتج / الموديل',...unitProductColumns,...unitIdentityColumns,'اللون','الفرع الحالي المسجل','المورد','التكلفة المسجلة','تاريخ دخول المخزون','الحالة بنهاية الفترة','حركة الفترة','رقم الفاتورة','تاريخ البيع'], rows:unitRows },
+      units: { title:'جرد الأجهزة والوحدات المخزنية', columns:['كود الوحدة','المنتج / الموديل',...unitProductColumns,...unitIdentityColumns,'اللون','الفرع الحالي المسجل','المورد','التكلفة المسجلة','تاريخ دخول المخزون','الحالة بنهاية الفترة','حركة الفترة','رقم الفاتورة','تاريخ البيع'], rows:unitRows },
       products: { title:'جرد الموديلات والمنتجات', columns:['كود الموديل','المنتج / الموديل',...productIdentityColumns,'المورد','سعر الموديل','إجمالي الوحدات','المتاح','المباع'], rows:productRows },
       branches: { title:'جرد الفروع', columns:['الفرع','إجمالي الوحدات','متاح','مباع','حالات أخرى','قيمة تكلفة المتاح'], rows:branchStats },
       sales: { title:'سجل المبيعات', columns:['رقم الفاتورة','التاريخ','العميل','نوع البيع','المنتج',...saleIdentityColumns,'الفرع','سعر البيع','المقدم','المتبقي'], rows:saleRows },
@@ -406,13 +380,12 @@ App.InventoryAudit = {
       suppliers: { title:'سجل الموردين', columns:['كود المورد','اسم المورد','النوع','عدد الفواتير الآجلة','إجمالي المستحق'], rows:supplierRows },
       supplierDues: { title:'مستحقات الموردين', columns:['المورد','رقم الفاتورة','تاريخ الاستحقاق','إجمالي الفاتورة','المدفوع','المتبقي','الحالة'], rows:supplierDueRows },
       transactions: { title:'حركات الخزينة والمحاسبة', columns:['كود الحركة','التاريخ','النوع','التصنيف','القيمة','طريقة الدفع','البيان','المستخدم'], rows:transactionRows },
-      ...(motorcycleActivity ? {traffic: { title:'متابعة خطابات المرور', columns:['رقم الفاتورة','العميل','حالة خطاب المرور','تاريخ الاستلام','ملاحظات'], rows:trafficRows }} : {}),
       guarantors: { title:'سجل الضامنين', columns:['اسم الضامن','صلة القرابة','العميل','رقم الفاتورة','الفرع'], rows:guarantorRows },
       collectionNotes: { title:'ملاحظات متابعة التحصيل', columns:['رقم العقد','العميل','التاريخ','المستخدم','الملاحظة'], rows:collectionNoteRows },
       activity: { title:'سجل العمليات الإدارية', columns:['رقم الحركة','التاريخ والوقت','المستخدم','العملية','التفاصيل'], rows:activityRows }
     };
     return { title:'تقرير الجرد الشامل والتفصيلي', showroom:BRANDING?.name || 'معرض البكري', createdAt:this._date(), branchFilter:this.branchFilter, dateFrom:this.dateFrom, dateTo:this.dateTo, summary, tables, builtSections: onlySection ? [onlySection] : Object.keys(tables),
-      recordCounts:{ 'العملاء':customers.length,'الضامنون':guarantorCount,'الموردون':suppliers.length,'الموديلات':products.length,'الوحدات':unitsForBranch.length,'المبيعات':salesForBranch.length,'الأقساط':installmentCount,'حركات الخزينة':transactionsForBranch.length,'مستحقات الموردين':supplierDuesForBranch.length,'الفروع':branchesForReport.length,...(window.BakryBusinessProfile?.isMotorcycle === true ? {'خطابات المرور':trafficCount} : {}),'الإشعارات':(data.notifications||[]).length,'ملاحظات التحصيل':collectionNoteCount,'الإعدادات':(data.defaults||[]).length,'سجل العمليات':(data.audit_logs||[]).length },
+      recordCounts:{ 'العملاء':customers.length,'الضامنون':guarantorCount,'الموردون':suppliers.length,'الموديلات':products.length,'الوحدات':unitsForBranch.length,'المبيعات':salesForBranch.length,'الأقساط':installmentCount,'حركات الخزينة':transactionsForBranch.length,'مستحقات الموردين':supplierDuesForBranch.length,'الفروع':branchesForReport.length,'الإشعارات':(data.notifications||[]).length,'ملاحظات التحصيل':collectionNoteCount,'الإعدادات':(data.defaults||[]).length,'سجل العمليات':(data.audit_logs||[]).length },
       note: hasInventoryPeriod ? 'تقرير قراءة فقط للفترة المحددة. يُحسب رصيد أول ونهاية الفترة من تاريخ دخول الوحدة وتاريخ البيع المسجلين. السجلات التي ينقصها أحد التاريخين تظهر كغير محسومة ولا تدخل في الأرصدة التاريخية. قاعدة البيانات الحالية لا تحتفظ بسجل تاريخي مستقل لتحويلات الفروع؛ لذلك عمود الفرع يعرض الفرع المسجل حاليًا ولا يمثل فرع الوحدة في تاريخ قديم. لا يتم تعديل الأرصدة أو إجراء تسويات.' : 'تقرير قراءة فقط مبني على البيانات المحلية المتاحة وقت الإنشاء ويعرض الرصيد الحالي. لم يتم تعديل أو تسوية أي رصيد أو مخزون.' };
   },
 

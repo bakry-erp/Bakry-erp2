@@ -156,12 +156,8 @@
     return Object.freeze(facade);
   }
 
-  // Traffic is a motorcycle-only page. The business catalogue intentionally
-  // omits its module for every other activity, so the page binding must follow
-  // the same persisted activity profile before attempting registry.get().
-  const ACTIVE_PAGE_DEFINITIONS = PAGE_DEFINITIONS.filter(definition =>
-    definition.key !== 'traffic' || window.BakryBusinessProfile?.isMotorcycle === true
-  );
+  // This retail edition has no traffic or outgoing-register page bindings.
+  const ACTIVE_PAGE_DEFINITIONS = PAGE_DEFINITIONS;
 
   for (const definition of ACTIVE_PAGE_DEFINITIONS) {
     const missingModules = definition.modules.filter(moduleId => !registry.has(moduleId));
