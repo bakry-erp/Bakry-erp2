@@ -224,7 +224,7 @@
     }
 
     return Object.freeze({
-      release: window.BakryAppRelease?.version || 'V9.4.21',
+      release: window.BakryAppRelease?.version || 'V9.5.1',
       stage: 'B4-page-repository-bindings',
       status: graph.valid && storeNames.every(name => Object.hasOwn(counts, name)) ? 'page-bindings-ready'  : 'review-required',
       databaseName: runtime.databaseName,
