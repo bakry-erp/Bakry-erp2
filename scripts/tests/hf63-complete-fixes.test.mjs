@@ -127,7 +127,7 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.match(sw, /MIGRATION_RELEASE = 'V9.6.0'/);
   assert.match(installer, /AppVersion "9\.6\.0\.71"/);
   assert.match(sqliteWorker, /WORKER_BUILD_VERSION = '9.6.0-r71'/);
-  assert.match(sqliteWorker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r70-hf71'/);
+  assert.match(sqliteWorker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r71-hf71'/);
   assert.match(sqliteBridge, /VERSION = '9.6.0-r71'/);
   assert.match(sqliteBridge, /-hf71/);
   assert.match(desktopSqlite, /9.6.0-r71-native/);

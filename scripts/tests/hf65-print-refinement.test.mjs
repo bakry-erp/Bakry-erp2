@@ -82,12 +82,12 @@ test('HF66 release, invoice, cache, worker and Windows installer identities are 
   assert.match(app, /hotfixRevision: 71/);
   assert.match(index, /meta name="bakry-app-version" content="9\.6\.0"/);
   assert.match(sw, /MIGRATION_RELEASE = 'V9\.6\.0'/);
-  assert.match(worker, /WORKER_BUILD_VERSION = '9\.6\.0-r70'/);
-  assert.match(worker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r70-hf71'/);
-  assert.match(bridge, /VERSION = '9\.6\.0-r70'/);
+  assert.match(worker, /WORKER_BUILD_VERSION = '9\.6\.0-r71'/);
+  assert.match(worker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r71-hf71'/);
+  assert.match(bridge, /VERSION = '9\.6\.0-r71'/);
   assert.match(bridge, /-hf71/);
-  assert.match(desktopBridge, /9\.6\.0-r70-native/);
-  assert.match(nativeSqlite, /9\.6\.0-r70-native/);
+  assert.match(desktopBridge, /9\.6\.0-r71-native/);
+  assert.match(nativeSqlite, /9\.6\.0-r71-native/);
   assert.match(installer, /AppVersion "9\.6\.0\.71"/);
   assert.ok(release.desktopDownloadUrl.includes('bakry-erp/Bakry-erp2/releases'));
   assert.ok(historicalPublishWorkflow.includes('[publish-hf66]'));
