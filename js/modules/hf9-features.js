@@ -268,8 +268,8 @@
       cost: Number(line.querySelector(".hf9-line-cost")?.value),
       color: line.querySelector(".hf9-line-color")?.value?.trim() || "",
       serials: readPurchaseSerials(line, ".hf9-line-serial"),
-      imei1: readPurchaseSerials(line, ".hf9-line-imei1"),
-      imei2: readPurchaseSerials(line, ".hf9-line-imei2")
+      imei1: readPurchaseSerials(line, ".hf9-line-imei1").map(normalizeImeiDigits),
+      imei2: readPurchaseSerials(line, ".hf9-line-imei2").map(normalizeImeiDigits)
     };
   }
   function normalizeImeiDigits(value) {

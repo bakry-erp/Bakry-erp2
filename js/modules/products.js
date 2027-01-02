@@ -271,8 +271,7 @@ Object.assign(App.Products, {
     const id=Number(productId||0),product=(allProducts||[]).find(item=>Number(item.id)===id);
     if(!id||!product){alert('احفظ الموديل أولًا ثم أعد فتحه لإضافة الأجهزة.');return;}
     if(String(product.businessCategory||product.category||'').toLowerCase()!=='mobiles'){alert('إدارة Serial وIMEI مخصصة للهواتف المحمولة فقط.');return;}
-    document.getElementById('product-modal')?.classList.add('hidden');this.openAddUnitModal();
-    const select=document.getElementById('unit-prod-id');if(select){select.value=String(id);this.onUnitProductChange(id);}
+    document.getElementById('product-modal')?.classList.add('hidden');this.openAddUnitModal(id);
   },
   editUnitForProduct(unitId) {
     document.getElementById('product-modal')?.classList.add('hidden');this.openEditUnitModal(Number(unitId));
@@ -332,9 +331,10 @@ Object.assign(App.Products, {
     App.applyPermissions();
   },
 
-  openAddUnitModal() {
+  openAddUnitModal(productId=null) {
     const form=document.getElementById('unit-form');if(form)form.reset();
-    const category=String(window.BakryBusinessProfile?.productCategory||'mobiles').toLowerCase();
+    const linkedProduct=productId?(allProducts||[]).find(item=>Number(item.id)===Number(productId)):null;
+    const category=String(linkedProduct?.businessCategory||linkedProduct?.category||window.BakryBusinessProfile?.productCategory||'mobiles').toLowerCase();
     const select=document.getElementById('unit-prod-id');select.replaceChildren(new Option('-- اختر المنتج المرتبط --',''));
     (allProducts||[]).filter(item=>String(item.businessCategory||item.category||'').toLowerCase()===category).forEach(item=>{
       const option=new Option((item.manufacturer?item.manufacturer+' — ':'')+(item.modelName||item.brand||item.productName||item.code),String(item.id));
@@ -346,6 +346,7 @@ Object.assign(App.Products, {
     if(suppliers){suppliers.replaceChildren(new Option('-- اختر المورد (اختياري) --',''));(allSuppliers||[]).forEach(item=>suppliers.add(new Option(item.name,String(item.id))));}
     const branch=document.getElementById('unit-branch');
     if(branch){branch.replaceChildren(new Option('-- اختر الفرع --',''));(BRANCHES||[]).forEach(item=>branch.add(new Option(item,item)));}
+    if(linkedProduct){select.value=String(linkedProduct.id);this.onUnitProductChange(linkedProduct.id);}
     document.getElementById('unit-modal-title').textContent='إضافة جهاز أو وحدة إلى المخزون';
     document.getElementById('unit-modal')?.classList.remove('hidden');
   },
@@ -368,8 +369,9 @@ Object.assign(App.Products, {
     const branch=String(document.getElementById('unit-branch')?.value||'').trim();
     if(!branch){alert('اختر فرع تواجد المنتج.');return;}
     const serial=String(document.getElementById('unit-serial-number')?.value||'').trim();
-    const imei1=String(document.getElementById('unit-imei1')?.value||'').replace(/\s+/g,'');
-    const imei2=String(document.getElementById('unit-imei2')?.value||'').replace(/\s+/g,'');
+    const normalizeImei=value=>String(value||'').replace(/[٠-٩۰-۹]/g,ch=>{const code=ch.charCodeAt(0);return String(code>=0x06f0&&code<=0x06f9?code-0x06f0:code-0x0660);}).replace(/\s+/g,'');
+    const imei1=normalizeImei(document.getElementById('unit-imei1')?.value);
+    const imei2=normalizeImei(document.getElementById('unit-imei2')?.value);
     const validImei=value=>{
       if(!/^\d{15}$/.test(value))return false;let sum=0;
       for(let i=value.length-1,parity=0;i>=0;i--,parity++){let digit=Number(value[i]);if(parity%2){digit*=2;if(digit>9)digit-=9;}sum+=digit;}
@@ -412,7 +414,7 @@ Object.assign(App.Products, {
 
   async openEditUnitModal(id) {
     const unit=await MotoDB.getById('units',id);if(!unit)return;
-    this.openAddUnitModal();
+    this.openAddUnitModal(unit.productId);
     document.getElementById('unit-id').value=unit.id;
     document.getElementById('unit-prod-id').value=String(unit.productId);
     document.getElementById('unit-branch').value=unit.branch||'';

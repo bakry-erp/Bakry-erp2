@@ -181,7 +181,8 @@
     const duplicate = cache.find(row => cleanName(row.name).toLocaleLowerCase() === branchName.toLocaleLowerCase());
     if (duplicate) {
       if (duplicate.active === false) {
-        await MotoDB.update(BRANCH_STORE, { ...duplicate, active: true });
+        const duplicateName=cleanName(duplicate.branchName||duplicate.name||duplicate.branch_name||branchName);
+        await MotoDB.update(BRANCH_STORE, { ...duplicate, branchName:duplicateName, name:duplicateName, branch_name:duplicateName, active: true });
         await refreshCache();
         await repairDirectoryReferences(cache);
         return { row: cache.find(row => row.branchUuid === duplicate.branchUuid), reactivated: true };
@@ -215,9 +216,9 @@
     await refreshCache();
     const row = cache.find(item => item.branchUuid === String(branchUuid) && item.active !== false);
     if (!row) throw new Error('الفرع المطلوب تعديله غير موجود أو غير نشط.');
-    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.name).toLocaleLowerCase() === name.toLocaleLowerCase());
+    const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.branchName||item.name||item.branch_name).toLocaleLowerCase() === name.toLocaleLowerCase());
     if (duplicate) throw new Error('اسم الفرع موجود بالفعل. يرجى اختيار اسم آخر.');
-    const oldName = cleanName(row.name);
+    const oldName = cleanName(row.branchName || row.name || row.branch_name);
     if (oldName === name) return row;
     // Mark repair before touching related records so an interrupted rename is resumed.
     await MotoDB.putMeta('branch_identity_repair_pending', 'yes');

@@ -361,6 +361,8 @@
         const isMobile=category==='mobiles';
         ['prod-storage','prod-ram','prod-screen-size','prod-os'].forEach(id=>{const group=document.getElementById(id)?.closest('.form-group');if(group)group.hidden=!isMobile;});
         if(brandInput){brandInput.required=true;brandInput.placeholder=isMobile?'اسم الموديل أو اختره من المكتبة':'اسم المنتج أو الموديل';}
+        mobileHost.hidden=!isMobile;
+        mobileHost.setAttribute('aria-hidden',String(!isMobile));
         stockHost.hidden=isMobile;
         const fields=categoryFieldsSchema[category]||[];
         const fieldsGrid=categoryFieldsHost.querySelector('#retail-category-fields-grid');
@@ -405,9 +407,19 @@
         const mobile=category==='mobiles';
         const serial=host.querySelector('#unit-serial-number');
         const imei1=host.querySelector('#unit-imei1'),imei2=host.querySelector('#unit-imei2');
-        if(serial)serial.required=mobile;
-        if(imei1){imei1.closest('.form-group').hidden=!mobile;imei1.required=mobile;}
-        if(imei2)imei2.closest('.form-group').hidden=!mobile;
+        host.hidden=!mobile;
+        host.setAttribute('aria-hidden',String(!mobile));
+        if(serial){serial.required=mobile;serial.maxLength=120;}
+        if(imei1){imei1.closest('.form-group').hidden=!mobile;imei1.required=mobile;imei1.maxLength=15;imei1.setAttribute('maxlength','15');}
+        if(imei2){imei2.closest('.form-group').hidden=!mobile;imei2.maxLength=15;imei2.setAttribute('maxlength','15');}
+        [imei1,imei2].filter(Boolean).forEach(input=>{
+          if(input.dataset.qisterpDigitsBound==='1')return;
+          input.addEventListener('input',()=>{
+            const value=String(input.value||'').replace(/[٠-٩۰-۹]/g,ch=>{const code=ch.charCodeAt(0);return String(code>=0x06f0?code-0x06f0:code-0x0660);}).replace(/[^0-9]/g,'').slice(0,15);
+            if(input.value!==value)input.value=value;
+          });
+          input.dataset.qisterpDigitsBound='1';
+        });
       };
       if(select&&select.dataset.retailUnitBound!=='1'){select.addEventListener('change',update);select.dataset.retailUnitBound='1';}
       update();host.setAttribute('aria-label','Serial وIMEI للهواتف المحمولة');
