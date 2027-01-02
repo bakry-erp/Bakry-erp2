@@ -45,14 +45,13 @@ App.Guarantors = {
                         : (paidCount === totalCount && totalCount > 0
                             ? '<span class="badge-status success"><i class="fa-solid fa-circle-check"></i> منتهي مسدد</span>'
                             : '<span class="badge-status warning">مستمر بالدفع</span>');
-                    const motor = unitsById.get(Number(sale.unitId))?.motor || '';
                     for (const number of [1, 2, 3]) {
                         const name = sale[`g${number}_name`] || '';
                         const phone = App.Security.decrypt(sale[`g${number}_phone`]) || '';
                         const nid = App.Security.decrypt(sale[`g${number}_nid`]) || '';
                         const address = sale[`g${number}_address`] || '-';
                         if (name || phone || nid || (address && address !== '-')) {
-                            rows.push({ name: name || `ضامن ${number}`, phone, nid, address, motor,
+                            rows.push({ name: name || `ضامن ${number}`, phone, nid, address,
                                 rel: sale[`g${number}_rel`] || `ضامن ${number}`,
                                 custName: customerName, custId: sale.customerId, invoiceNo: sale.invoiceNo || '',
                                 saleId: sale.id, guarNum: number, payStatusHtml });
@@ -68,8 +67,7 @@ App.Guarantors = {
                 String(row.phone || '').includes(term) ||
                 String(row.nid || '').includes(term) ||
                 String(row.custName || '').toLowerCase().includes(term) ||
-                String(row.invoiceNo || '').toLowerCase().includes(term) ||
-                String(row.motor || '').toLowerCase().includes(term)
+                String(row.invoiceNo || '').toLowerCase().includes(term)
             ) : this._guarantorRows;
             this.currentPage = 1;
             tableBody.replaceChildren();

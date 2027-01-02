@@ -798,6 +798,8 @@
   api._applyBranding = function() {
     const name = String((typeof BRANDING !== 'undefined' && BRANDING?.name) || 'معرض جديد').trim() || 'معرض جديد';
     const brand = document.getElementById('sidebar-brand-name');
+    const icon = document.querySelector('.sidebar-brand .bakry-brand-mark i');
+    if (icon) icon.className = 'fa-solid fa-store';
     this._setText(brand?.querySelector('span') || brand, name);
     if (brand) brand.dataset.customName = '1';
     const demo = document.querySelector('#demo-mode-banner span');

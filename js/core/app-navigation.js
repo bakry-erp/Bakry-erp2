@@ -87,15 +87,13 @@ _dataLoadSequence: 0,
 
 switchTab: async function(tabId) {
         const roleAllowed = {
-            admin: ['dashboard', 'cashier', 'customers', 'guarantors', 'suppliers', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'reports', 'inventory-audit', 'outgoing-register', 'six-month-audit', 'fully-paid-customers', 'settings', 'audit', 'defaults', 'cases', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
-            sales: ['dashboard', 'cashier', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'defaults', 'customer-credit', 'unclassified-customers'],
-            accounting: ['dashboard', 'cashier', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'inventory-audit', 'six-month-audit', 'fully-paid-customers', 'outgoing-register', 'defaults', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
-            viewer: ['dashboard', 'cashier', 'customers', 'guarantors', 'products', 'sales', 'installments', 'traffic', 'calculator', 'accounting', 'reports', 'defaults', 'customer-credit', 'unclassified-customers']
+            admin: ['dashboard', 'customers', 'guarantors', 'suppliers', 'products', 'sales', 'installments', 'calculator', 'accounting', 'reports', 'inventory-audit', 'six-month-audit', 'fully-paid-customers', 'settings', 'audit', 'defaults', 'cases', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
+            sales: ['dashboard', 'customers', 'guarantors', 'products', 'sales', 'installments', 'calculator', 'defaults', 'customer-credit', 'unclassified-customers'],
+            accounting: ['dashboard', 'customers', 'guarantors', 'products', 'sales', 'installments', 'calculator', 'accounting', 'inventory-audit', 'six-month-audit', 'fully-paid-customers', 'defaults', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'],
+            viewer: ['dashboard', 'customers', 'guarantors', 'products', 'sales', 'installments', 'calculator', 'accounting', 'reports', 'defaults', 'customer-credit', 'unclassified-customers']
         };
 
         if (tabId === 'cases' && window.BakryDesktopRuntime?.isDesktop !== true) tabId = 'dashboard';
-        if (tabId === 'traffic' && window.BakryBusinessProfile?.isMotorcycle !== true) tabId = 'dashboard';
-        if (tabId === 'cashier' && window.BakryBusinessProfile?.isCashier !== true) tabId = 'dashboard';
         const allowedList = roleAllowed[currentRole] || roleAllowed['viewer'];
         if (!allowedList.includes(tabId)) {
             tabId = 'dashboard';
@@ -141,7 +139,7 @@ switchTab: async function(tabId) {
                 // dashboard snapshot first and then read every store a second time.
                 await MotoDB.ensureReady();
                 if (!this.Settings?._branchConfigurationLoaded) await this.Settings.loadSharedBranchConfiguration();
-            } else if (['audit', 'outgoing-register', 'six-month-audit', 'fully-paid-customers', 'cases', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'].includes(tabId)) {
+            } else if (['audit', 'six-month-audit', 'fully-paid-customers', 'cases', 'purchases', 'customer-credit', 'guarantor-risk', 'unclassified-customers'].includes(tabId)) {
                 // These pages share one revision-aware warmup. The dashboard starts
                 // it in the background; first navigation joins it instead of issuing
                 // independent cold SQLite reads from each page renderer.
@@ -185,14 +183,8 @@ switchTab: async function(tabId) {
             case 'sales':
                 await this.Sales.render();
                 break;
-            case 'cashier':
-                await window.BakryCashier?.loadInventory?.();
-                break;
             case 'installments':
                 await this.Installments.render();
-                break;
-            case 'traffic':
-                await this.Traffic.render();
                 break;
             case 'accounting':
                 await this.Accounting.render();
@@ -211,9 +203,6 @@ switchTab: async function(tabId) {
                 break;
             case 'audit':
                 await this.Audit.render();
-                break;
-            case 'outgoing-register':
-                await this.OutgoingRegister.render();
                 break;
             case 'six-month-audit':
                 await this.SixMonthAudit.render();

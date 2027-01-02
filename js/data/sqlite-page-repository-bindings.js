@@ -17,7 +17,6 @@
     { key: 'purchases', title: 'إدارة المشتريات', pageId: 'purchases-page', component: 'HF9Purchases', modules: ['purchases', 'units', 'supplier-dues', 'treasury', 'suppliers', 'products', 'branches'] },
     { key: 'products', title: 'المنتجات والوحدات', pageId: 'products-page', component: 'Products', modules: ['products', 'units', 'suppliers', 'branches'] },
     { key: 'sales', title: 'المبيعات والفواتير', pageId: 'sales-page', component: 'Sales', modules: ['sales', 'invoices', 'customers', 'units', 'branches', 'installments', 'sale-guarantors'] },
-    { key: 'traffic', title: 'حركة المرور', pageId: 'traffic-page', component: 'Traffic', modules: ['traffic', 'sales', 'units', 'branches'] },
     { key: 'installments', title: 'الأقساط والتحصيل', pageId: 'installments-page', component: 'Installments', modules: ['installments', 'collections', 'sales', 'customers', 'treasury'] },
     { key: 'accounting', title: 'الخزينة والمستحقات', pageId: 'accounting-page', component: 'Accounting', modules: ['treasury', 'supplier-dues', 'suppliers', 'purchases'] },
     { key: 'reports', title: 'التقارير والبحث', pageId: 'reports-page', component: 'Reports', modules: ['reports-search', 'sales', 'installments', 'collections', 'treasury', 'supplier-dues', 'customers'] },
@@ -27,7 +26,6 @@
     { key: 'local-license-activation', title: 'تفعيل الترخيص المحلي', pageId: 'local-license-screen', component: 'LocalLicense', modules: ['local-licenses'] },
     { key: 'owner-license-management', title: 'إدارة سجل التراخيص المحلية', pageId: 'owner-license-management-page', modules: ['local-licenses'] },
     { key: 'cases', title: 'القضايا', pageId: 'cases-page', component: 'Cases', modules: ['cases', 'customers', 'sales'] },
-    { key: 'outgoing-register', title: 'رقم الصادر', pageId: 'outgoing-register-page', component: 'OutgoingRegister', modules: ['outgoing-register'] },
     { key: 'six-month-overdue', title: 'جرد تجاوز 6 شهور', pageId: 'six-month-audit-page', component: 'SixMonthAudit', modules: ['six-month-overdue'] },
     { key: 'fully-paid-customers', title: 'العقود مكتملة السداد', pageId: 'fully-paid-customers-page', component: 'FullyPaidCustomers', modules: ['fully-paid-contracts'] },
     { key: 'audit-logs', title: 'سجل العمليات', pageId: 'audit-page', component: 'Audit', modules: ['audit-logs'] }

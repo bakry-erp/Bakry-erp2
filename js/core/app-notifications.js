@@ -1,8 +1,10 @@
 /* Bakry ERP modular application component. */
 Object.assign(App, {
 showNotifications: async function() {
-        const snapshot = await MotoDB.getSnapshot(['installments', 'customers']);
+        const snapshot = await MotoDB.getSnapshot(['installments', 'customers', 'products', 'units']);
         const installments = snapshot.installments;
+        const products = snapshot.products || [];
+        const units = snapshot.units || [];
         const customersById = new Map(snapshot.customers.map(c => [Number(c.id), c]));
         const today = new Date();
         const todayStr = getLocalDateISO(today);
@@ -84,6 +86,31 @@ showNotifications: async function() {
             dueSoonHtml += '</tbody></table>';
         }
 
+        const availableByProduct = new Map();
+        for (const unit of units) {
+            if (unit.status !== 'متاح') continue;
+            const key = Number(unit.productId);
+            availableByProduct.set(key, (availableByProduct.get(key) || 0) + 1);
+        }
+        const stockAlerts = products.map(product => {
+            const category = String(product.businessCategory || product.category || '').toLowerCase();
+            const serialized = category === 'mobiles';
+            const available = serialized ? (availableByProduct.get(Number(product.id)) || 0) : Number(product.stockQuantity || 0);
+            return { product, available, serialized };
+        }).filter(row => row.available <= 3)
+          .sort((a, b) => a.available - b.available);
+        const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        })[char]);
+        const stockHtml = stockAlerts.length
+          ? '<table class="data-table small-table mb-4" style="font-size:12px;"><thead><tr><th>المنتج</th><th>الكود</th><th>المتاح</th><th>الحالة</th></tr></thead><tbody>' +
+            stockAlerts.map(row => '<tr><td><strong>' + escape(row.product.modelName || row.product.productName || row.product.brand) +
+              '</strong></td><td>' + escape(row.product.code || '—') + '</td><td class="font-bold">' +
+              Number(row.available).toLocaleString('ar-EG') + '</td><td><span class="badge-status ' +
+              (row.available === 0 ? 'danger' : 'warning') + '">' + (row.available === 0 ? 'نفد المخزون' : 'مخزون منخفض') +
+              '</span></td></tr>').join('') + '</tbody></table>'
+          : '<p class="text-muted text-xs mb-4">لا توجد منتجات وصلت إلى حد المخزون المنخفض.</p>';
+
         const html = `
             <div class="details-summary-header">
                 <h2>🔔 تنبيهات ومتابعة الأقساط العاجلة والمستحقة</h2>
@@ -93,7 +120,10 @@ showNotifications: async function() {
             <div class="details-section-title"><i class="fa-solid fa-triangle-exclamation text-crimson"></i> 1. أقساط متأخرة ومستحقة الدفع (تحصيل فوري)</div>
             ${overduesHtml}
 
-            <div class="details-section-title"><i class="fa-solid fa-bell text-cyan"></i> 2. أقساط تستحق اليوم وقريباً (خلال 7 أيام)</div>
+            <div class="details-section-title"><i class="fa-solid fa-boxes-stacked text-orange"></i> 2. تنبيهات المخزون والمنتجات</div>
+            ${stockHtml}
+
+            <div class="details-section-title"><i class="fa-solid fa-bell text-cyan"></i> 3. أقساط تستحق اليوم وقريباً (خلال 7 أيام)</div>
             ${dueSoonHtml}
         `;
 
