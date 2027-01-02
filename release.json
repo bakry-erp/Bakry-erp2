@@ -1626,7 +1626,7 @@
       },
       {
         "url": "./js/modules/fully-paid-customers.js?v=9.6.0-r70-hf71",
-        "sha256": "c70cd73f9bace9fdd01dbe62a7a725367a62961661ee08c8bd7ee731d3dc3e9a",
+        "sha256": "e99fc37e6bddb2b1bd7c7595b980320ba148b6e4f71db27af5819a26c9adb24c",
         "required": true
       },
       {
@@ -1846,7 +1846,7 @@
       },
       {
         "url": "./css/hf61-purchase-monthly-ui.css?v=9.6.0-r70-hf71",
-        "sha256": "1ad986e3b9de1a3962dc1738741baef49bdc2da30d14615093888e8e3a061e2a",
+        "sha256": "25e84b90bfe8523b7bc7205dd2ce4ff4fbf8fdbed4902f9974acf540a9720c32",
         "required": true
       },
       {
@@ -1881,7 +1881,7 @@
       },
       {
         "url": "./js/core/business-profile.js?v=9.6.0-r70-hf71",
-        "sha256": "2f8383d44149c992a74ca2bca63492423f5c6d55ceb27c7e5fbc741155d9422a",
+        "sha256": "e07546d3c0b1837c6ab24194fd7a3d8773dfc2585b283e983abd5a0be7e3747e",
         "required": true
       },
       {
@@ -1891,7 +1891,7 @@
       },
       {
         "url": "./js/data/retail-product-catalog.js?v=9.6.0-r70-hf71",
-        "sha256": "11e1134f102141fb11dfffe9853bbeaf9f4509605170801d503b52543f4c442b",
+        "sha256": "a429699a4104bc2730448e7f5a938e6a2220bacdc95e6ecf447db221ec982a93",
         "required": true
       }
     ]
