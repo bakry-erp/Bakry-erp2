@@ -180,3 +180,47 @@ jobs:
           gh release edit "$RELEASE_TAG" --repo "$REPO" --title "$RELEASE_TITLE" --notes-file "$assets/RELEASE_NOTES_AR.md"
           gh release view "$RELEASE_TAG" --repo "$REPO" --json tagName,name,isDraft,isPrerelease,assets,url
 
+      - name: Verify all twenty published release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_JSON="$(gh release view "$RELEASE_TAG" --repo "$REPO" --json isDraft,isPrerelease,assets)"
+          if [[ "$(jq -r '.isDraft' <<<"$RELEASE_JSON")" != "false" || "$(jq -r '.isPrerelease' <<<"$RELEASE_JSON")" != "false" ]]; then
+            echo "Release must be published and not marked as draft or prerelease." >&2
+            exit 1
+          fi
+          ASSETS="$(jq -r '.assets[].name' <<<"$RELEASE_JSON")"
+          REQUIRED_ASSETS=(
+            "BakryERP-Setup-x64-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-x64-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows-x64-V9.5.1-R6.8.zip"
+            "BakryERP-Windows-x64-V9.5.1-R6.8.zip.sha256"
+            "BakryERP-Setup-x86-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-x86-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows-x86-V9.5.1-R6.8.zip"
+            "BakryERP-Windows-x86-V9.5.1-R6.8.zip.sha256"
+            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-Windows7-x64-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip"
+            "BakryERP-Windows7-x64-V9.5.1-R6.8.zip.sha256"
+            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe"
+            "BakryERP-Setup-Windows7-x86-V9.5.1-R6.8.exe.sha256"
+            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip"
+            "BakryERP-Windows7-x86-V9.5.1-R6.8.zip.sha256"
+            "BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip"
+            "BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256"
+            "SHA256SUMS.txt"
+            "RELEASE_NOTES_AR.md"
+          )
+          for required in "${REQUIRED_ASSETS[@]}"; do
+            if ! grep -Fxq "$required" <<<"$ASSETS"; then
+              echo "Missing release asset: $required" >&2
+              exit 1
+            fi
+          done
+          ASSET_COUNT="$(jq -r '.assets | length' <<<"$RELEASE_JSON")"
+          if [[ "$ASSET_COUNT" -ne 20 ]]; then
+            echo "Expected exactly 20 release assets; found $ASSET_COUNT." >&2
+            exit 1
+          fi
+          echo "Verified all 20 published V9.5.1 R6.8 HF69 release assets."
