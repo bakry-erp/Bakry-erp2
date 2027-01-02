@@ -1,4 +1,4 @@
-/* Bakry ERP native Windows SQLite bridge — V9.5.1 R6.8.
+/* Bakry ERP native Windows SQLite bridge — V9.6.0 R7.0.
  * Implements the existing SQLite RPC contract over a loopback-only FastAPI service.
  * It intentionally exposes the same bridge surface consumed by existing repositories.
  */
@@ -142,7 +142,7 @@
   function status() {
     return Object.freeze({
       connected, bridgeMode: 'desktop-native', tabOwner: true, sharedOwnerConnected: false,
-      workerType: 'LocalFastAPI', workerVersion: workerInfo?.workerVersion || '9.5.1-r68-native',
+      workerType: 'LocalFastAPI', workerVersion: workerInfo?.workerVersion || '9.6.0-r70-native',
       bridgeProtocol: workerInfo?.bridgeProtocol || 13, opfsSyncAccessHandle: false,
       originLockRequired: false, originLockHeld: false, nativeReady: connected,
       desktopNative: true, liveWritesEnabled: connected,
@@ -153,7 +153,7 @@
     });
   }
   const bridge = Object.freeze({
-    version: '9.5.1-r68-native', protocolVersion: 13,
+    version: '9.6.0-r70-native', protocolVersion: 13,
     status,
     flushChangeJournal,
     async connect() {
