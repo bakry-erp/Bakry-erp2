@@ -2633,3 +2633,40 @@ html[data-theme="bluegold"] .bakry-breadcrumbs .breadcrumb-link{background:#1941
 html[data-theme="bluegold"] .bakry-breadcrumbs .breadcrumb-link:hover{background:#245282;border-color:#c5a45c;color:#fff}
 html[data-theme="bluegold"] .bakry-breadcrumbs .breadcrumb-current{background:#d6b668;color:#102b4b;border-color:#e3c77d;box-shadow:inset 0 -2px 0 #8e6d32}
 @media(max-width:600px){.bakry-breadcrumbs{min-height:44px;margin:0 8px 10px;padding:5px 6px}.bakry-breadcrumbs .breadcrumb-link,.bakry-breadcrumbs .breadcrumb-current{min-height:32px;padding:5px 9px;font-size:11px}}
+
+/* QistERP retail product workflow: balanced responsive tabs and structured modal. */
+#products-page #activity-product-tabs.activity-product-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;margin:14px 0 18px;padding:8px;background:var(--surface-secondary,#f4f6fa);border:1px solid var(--border-color,#dfe5ee);border-radius:16px;align-items:stretch}
+#products-page .activity-product-tab{display:flex;align-items:center;justify-content:center;min-width:0;min-height:54px;padding:12px 14px;border:1px solid var(--border-color,#d8e0ea);border-radius:12px;background:var(--card-bg,#fff);color:var(--text-color,#263247);font:inherit;font-weight:700;line-height:1.45;text-align:center;white-space:normal;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(20,35,55,.04);transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
+#products-page .activity-product-tab:hover{border-color:var(--primary,#e99b12);transform:translateY(-1px)}
+#products-page .activity-product-tab:focus-visible{outline:3px solid rgba(34,111,210,.22);outline-offset:2px}
+#products-page .activity-product-tab.active{color:#fff;background:linear-gradient(135deg,#e89a11,#d97706);border-color:#d97706;box-shadow:0 5px 16px rgba(217,119,6,.2)}
+#product-modal .modal-content{width:min(920px,calc(100vw - 28px));max-width:920px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden}
+#product-modal #product-form{display:flex;flex-direction:column;min-height:0;flex:1}
+#product-modal .qisterp-product-modal-body{min-height:0;overflow-y:auto;padding:20px 22px}
+#product-modal .qisterp-product-form-layout{display:grid;gap:18px;align-content:start}
+#product-modal .qisterp-form-section,#product-modal .qisterp-field-section,#product-modal .qisterp-product-units-panel{min-width:0;padding:16px;border:1px solid var(--border-color,#e1e6ed);border-radius:14px;background:var(--card-bg,#fff);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#product-modal .qisterp-section-heading{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;padding-bottom:10px;border-bottom:1px solid var(--border-color,#e8edf3)}
+#product-modal .qisterp-section-heading strong{font-size:15px;font-weight:800;color:var(--text-color,#253247)}
+#product-modal .qisterp-section-heading small{font-size:12px;color:var(--text-secondary,#778397);line-height:1.55}
+#product-modal .qisterp-product-core-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#product-modal .qisterp-field-section .form-group,#product-modal .qisterp-product-core-grid .form-group{min-width:0;margin:0}
+#product-modal .qisterp-field-section input,#product-modal .qisterp-product-core-grid input,#product-modal .qisterp-field-section select,#product-modal .qisterp-product-core-grid select,#product-modal .qisterp-notes-section textarea{width:100%;min-width:0;min-height:44px;box-sizing:border-box;border-radius:10px}
+#product-modal .qisterp-category-fields-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#product-modal .qisterp-notes-section{grid-template-columns:1fr}
+#product-modal .qisterp-notes-section textarea{resize:vertical;min-height:86px;padding:12px}
+#product-modal .qisterp-stock-field{grid-column:1/-1}
+#product-modal .qisterp-product-units-panel[hidden],#product-modal .qisterp-field-section[hidden]{display:none!important}
+#product-modal .qisterp-unit-panel-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#product-modal .qisterp-product-units-list{grid-column:1/-1;display:grid;gap:8px}
+#product-modal .qisterp-product-unit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border-color,#e7ebf0);border-radius:10px;background:var(--surface-secondary,#f8fafc)}
+#product-modal .qisterp-product-unit-row>div{display:grid;gap:4px;min-width:0}
+#product-modal .qisterp-product-unit-row small{color:var(--text-secondary,#718096);font-size:11px;overflow-wrap:anywhere;line-height:1.55}
+#product-modal .modal-footer{flex-shrink:0;position:sticky;bottom:0;z-index:2;padding:12px 20px;background:var(--card-bg,#fff);border-top:1px solid var(--border-color,#e5e9ef)}
+.qisterp-sidebar-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.qisterp-sidebar-brand .bakry-brand-mark{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;overflow:hidden;border-radius:13px}
+.qisterp-sidebar-brand .bakry-brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+.qisterp-brand-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.qisterp-program-name{font-size:18px;font-weight:900;color:var(--text-color,#202b3b);letter-spacing:.2px}
+#qisterp-showroom-subtitle{font-size:11px;font-weight:700;line-height:1.45;color:var(--text-secondary,#738094);overflow-wrap:anywhere}
+@media(max-width:900px){#products-page #activity-product-tabs.activity-product-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#product-modal .modal-content{width:min(760px,calc(100vw - 20px))}}
+@media(max-width:560px){#products-page #activity-product-tabs.activity-product-tabs{grid-template-columns:1fr}#products-page .activity-product-tab{min-height:46px;padding:10px}#product-modal .modal-content{width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}#product-modal .qisterp-product-modal-body{padding:12px}#product-modal .qisterp-form-section,#product-modal .qisterp-field-section,#product-modal .qisterp-product-units-panel,#product-modal .qisterp-product-core-grid,#product-modal .qisterp-category-fields-grid{grid-template-columns:1fr}#product-modal .qisterp-product-unit-row{align-items:flex-start;flex-direction:column}}

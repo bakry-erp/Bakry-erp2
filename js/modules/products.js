@@ -53,7 +53,7 @@ App.Products = {
     for (const product of items) {
       const units = (allUnits || []).filter(unit => Number(unit.productId) === Number(product.id)
         && (!localBranch || String(unit.branch || "") === localBranch));
-      const usesUnits = category === "mobiles" || units.length > 0;
+      const usesUnits = category === "mobiles";
       const stock = usesUnits ? units.length : Math.max(0, Math.floor(Number(product.stockQuantity) || 0));
       const available = usesUnits ? units.filter(unit => unit.status === "متاح").length : stock;
       const supplier = (allSuppliers || []).find(item => Number(item.id) === Number(product.supplierId));
@@ -191,6 +191,7 @@ Object.assign(App.Products, {
     const code=document.getElementById('prod-code');if(code)code.value='جارٍ توليد الكود...';
     MotoDB.generateNextCode('products','P').then(value=>{if(code&&!document.getElementById('prod-id')?.value)code.value=value;});
     document.getElementById('product-modal')?.classList.remove('hidden');
+    this.renderProductUnitPanel('',category?.value||'mobiles');
   },
 
   async openEditProductModal(id) {
@@ -224,10 +225,8 @@ Object.assign(App.Products, {
     if(category==='mobiles'&&!modelName&&!typedName){alert('يرجى إدخال موديل الهاتف أو اختياره من المكتبة.');return;}
     const existing=id?(allProducts||[]).find(item=>Number(item.id)===Number(id)):null;
     const specifications={...(existing?.specifications||{})};
-    Object.keys(window.BakryRetailProductCatalog?.specLabels||{}).forEach(key=>{
-      const field=document.getElementById('prod-spec-'+key);
-      if(field){const value=String(field.value||'').trim();if(value)specifications[key]=value;else delete specifications[key];}
-    });
+    const categorySpecKeys={accessories:['accessoryType','compatibility','material','output','warranty'],homeware:['applianceType','capacity','power','voltage','energyRating','warranty'],airpods:['connection','bluetooth','batteryLife','chargingCase','noiseCancellation','microphone','compatibility','warranty']};
+    (categorySpecKeys[category]||[]).forEach(key=>{const field=document.getElementById('prod-spec-'+key);if(field){const value=String(field.value||'').trim();if(value)specifications[key]=value;else delete specifications[key];}});
     const product={
       code:read('prod-code'),brand,productName:brand,manufacturer,modelName:modelName||brand,
       businessCategory:category,category,storage:read('prod-storage'),ram:read('prod-ram'),
@@ -243,11 +242,40 @@ Object.assign(App.Products, {
         else await MotoDB.update('products',product);
         App.logActivity('تعديل منتج','تعديل المنتج '+brand+' (كود: '+product.code+')');
       }else{
-        await MotoDB.add('products',product);
+        product.id=await MotoDB.add('products',product);
         App.logActivity('إضافة منتج','إضافة المنتج '+brand+' (كود: '+product.code+')');
       }
+      const savedId=Number(product.id||id||0);
       await App.saveAutoBackup();this.closeProductModal();await App.switchTab('products');
+      if(!id&&category==='mobiles'&&savedId&&await BakryDialogs.confirm('تم حفظ الموديل بنجاح. هل تريد تسجيل أول جهاز فعلي له الآن برقم Serial وIMEI واللون؟')){
+        await this.switchSubTab('units');await this.openAddUnitModal();
+        const productSelect=document.getElementById('unit-prod-id');if(productSelect){productSelect.value=String(savedId);this.onUnitProductChange(savedId);}
+      }
     }catch(error){console.error('Retail product save failed',error);alert('تعذر حفظ المنتج: '+(error?.message||error));}
+  },
+
+  async renderProductUnitPanel(productId, category) {
+    const host=document.getElementById('qisterp-product-units-panel');if(!host)return;
+    const isMobile=String(category||'').toLowerCase()==='mobiles';host.hidden=!isMobile;if(!isMobile)return;
+    const id=Number(productId||0),list=host.querySelector('#qisterp-product-units-list'),button=host.querySelector('#qisterp-add-model-unit'),hint=host.querySelector('#qisterp-unit-panel-hint');
+    if(!id){if(button)button.disabled=true;if(hint)hint.textContent='احفظ الموديل أولًا ثم أضف أجهزته المسلسلة.';if(list)list.innerHTML='<p class="text-muted">سيتم عرض الأجهزة المسجلة بعد حفظ الموديل.</p>';return;}
+    if(button){button.disabled=false;button.onclick=()=>this.addUnitForProduct(id);}
+    if(hint)hint.textContent='كل جهاز يسجل كوحدة مستقلة، مع رقمَي IMEI واللون والفرع.';
+    const units=(await MotoDB.getAll('units')).filter(unit=>Number(unit.productId)===id);
+    if(list){if(!units.length){list.innerHTML='<p class="text-muted">لا توجد أجهزة مسجلة لهذا الموديل بعد.</p>';return;}
+      const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+      list.innerHTML=units.map(unit=>'<div class="qisterp-product-unit-row"><div><strong>'+esc(unit.serialNumber||'بدون Serial')+'</strong><small>IMEI 1: '+esc(unit.imei1||'—')+' · IMEI 2: '+esc(unit.imei2||'—')+' · اللون: '+esc(unit.color||'—')+'</small><small>الفرع: '+esc(unit.branch||'—')+' · الحالة: '+esc(unit.status||'—')+'</small></div><button type="button" class="btn btn-secondary btn-xs" onclick="App.Products.editUnitForProduct('+Number(unit.id)+')">تعديل الجهاز</button></div>').join('');
+    }
+  },
+  addUnitForProduct(productId) {
+    const id=Number(productId||0),product=(allProducts||[]).find(item=>Number(item.id)===id);
+    if(!id||!product){alert('احفظ الموديل أولًا ثم أعد فتحه لإضافة الأجهزة.');return;}
+    if(String(product.businessCategory||product.category||'').toLowerCase()!=='mobiles'){alert('إدارة Serial وIMEI مخصصة للهواتف المحمولة فقط.');return;}
+    document.getElementById('product-modal')?.classList.add('hidden');this.openAddUnitModal();
+    const select=document.getElementById('unit-prod-id');if(select){select.value=String(id);this.onUnitProductChange(id);}
+  },
+  editUnitForProduct(unitId) {
+    document.getElementById('product-modal')?.classList.add('hidden');this.openEditUnitModal(Number(unitId));
   },
 
   async openModelCard(id) {

@@ -204,8 +204,13 @@
     caption.textContent = item[0] + " " + (index + 1);
     const input = document.createElement("input");
     input.type = "text"; input.className = item[1]; input.required = kind !== "imei2";
-    input.maxLength = item[3]; input.autocomplete = "off"; input.spellcheck = false;
-    input.dir = "ltr"; input.inputMode = item[4]; input.placeholder = item[2];
+    input.maxLength = item[3]; input.setAttribute("maxlength", String(item[3]));
+    input.autocomplete = "off"; input.spellcheck = false; input.dir = "ltr"; input.inputMode = item[4]; input.placeholder = item[2];
+    if(kind!=="serial"){
+      input.pattern="[0-9]{15}";
+      input.addEventListener("input",()=>{const digits=normalizeImeiDigits(input.value).replace(/[^0-9]/g,"").slice(0,15);if(input.value!==digits)input.value=digits;input.setCustomValidity(digits.length===15||(!input.required&&!digits)?"":"أدخل 15 رقمًا كاملة.");});
+      input.addEventListener("blur",()=>input.setCustomValidity(input.value.length===15||(!input.required&&!input.value)?"":"أدخل 15 رقمًا كاملة."));
+    }
     input.setAttribute("aria-label", item[0] + " للجهاز " + (index + 1));
     input.dataset.unitIndex = String(index);
     field.append(caption, input);
@@ -267,8 +272,14 @@
       imei2: readPurchaseSerials(line, ".hf9-line-imei2")
     };
   }
+  function normalizeImeiDigits(value) {
+    return String(value || "").replace(/[٠-٩۰-۹]/g, character => {
+      const code=character.charCodeAt(0);
+      return String(code>=0x06f0&&code<=0x06f9?code-0x06f0:code-0x0660);
+    }).replace(/\s+/g,"");
+  }
   function validRetailImei(value) {
-    const digits = String(value || "").replace(/\s+/g, "");
+    const digits = normalizeImeiDigits(value);
     if (!/^\d{15}$/.test(digits)) return false;
     let sum = 0;
     for (let index = digits.length - 1, parity = 0; index >= 0; index--, parity++) {

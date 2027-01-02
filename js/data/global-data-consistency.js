@@ -9,8 +9,8 @@
   const CHANGEABLE_FIELDS = Object.freeze({
     customers: new Set(['code','name','phone','nid','address','type','notes']),
     suppliers: new Set(['code','name','phone','nid','address','type','notes']),
-    products: new Set(['code','brand','year','cc','price','supplierId','notes']),
-    units: new Set(['productId','branch','branchUuid','chassis','motor','color','cost','supplierId','status','soldPrice','soldDate']),
+    products: new Set(['code','brand','productName','manufacturer','modelName','businessCategory','category','storage','ram','screenSize','os','year','cc','price','supplierId','notes','stockQuantity','specifications']),
+    units: new Set(['productId','businessCategory','branch','branchUuid','serialNumber','imei1','imei2','chassis','motor','color','cost','supplierId','status','soldPrice','soldDate']),
     sales: new Set(['invoiceNo','customerId','unitId','type','branch','branchUuid','invoiceBranch','saleDate','salePrice','originalPrice','downpayment','months','monthlyPayment','remainingAmount','firstInstallmentDate','lastInstallment','installmentSchedule','installmentScheduleType','notes','guaranteeNotes','g1_name','g1_phone','g1_nid','g1_rel','g1_address','g2_name','g2_phone','g2_nid','g2_rel','g2_address','g3_name','g3_phone','g3_nid','g3_rel','g3_address']),
     installments: new Set(['saleId','customerId','installmentNumber','amount','dueDate','status','paidAmount','paidDate','notes']),
     transactions: new Set(['code','date','type','category','amount','description','refId','user','paymentMethod'])
@@ -203,6 +203,10 @@
       const canonicalName = String(patch.name ?? '').trim();
       next.name = canonicalName;
       next.displayName = canonicalName;
+    }
+    if (store === 'products' && (Object.prototype.hasOwnProperty.call(patch, 'productName') || Object.prototype.hasOwnProperty.call(patch, 'brand'))) {
+      const canonicalName = String(patch.productName ?? patch.brand ?? prior.productName ?? prior.brand ?? '').trim();
+      next.productName = canonicalName; next.name = canonicalName; next.product_name = canonicalName;
     }
     await validateMasterReferences(store, next);
     const fieldDiffs = summarizeDiff(prior, next, patch);

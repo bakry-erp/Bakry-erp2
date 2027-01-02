@@ -277,7 +277,7 @@
       if(!mobileHost){
         mobileHost=document.createElement('div');
         mobileHost.id='mobile-product-model-fields';
-        mobileHost.className='form-grid col-span-2';
+        mobileHost.className='form-grid col-span-2 qisterp-field-section qisterp-mobile-core-fields';
         mobileHost.innerHTML=
           '<div class="form-group"><label for="prod-manufacturer">الشركة المصنعة / الماركة</label><input id="prod-manufacturer" type="text" maxlength="120" placeholder="Apple / Samsung / Xiaomi..."></div>'+
           '<div class="form-group"><label for="prod-model-name">اسم الموديل</label><input id="prod-model-name" type="text" maxlength="160" placeholder="اسم المنتج أو الموديل"></div>'+
@@ -291,7 +291,7 @@
       if(!catalogHost){
         catalogHost=document.createElement('div');
         catalogHost.id='retail-product-catalog-wrap';
-        catalogHost.className='form-grid col-span-2';
+        catalogHost.className='form-grid col-span-2 qisterp-field-section';
         catalogHost.innerHTML=
           '<div class="form-group"><label for="retail-catalog-manufacturer">الشركة / الماركة من المكتبة المحلية</label><select id="retail-catalog-manufacturer" class="form-control"><option value="">اختر الشركة (اختياري)</option></select></div>'+
           '<div class="form-group"><label for="retail-product-model-catalog-select">الموديل الجاهز</label><select id="retail-product-model-catalog-select" class="form-control" disabled><option value="">اختر الشركة أولًا أو أدخل يدويًا</option></select></div>'+
@@ -302,24 +302,29 @@
       if(!stockHost){
         stockHost=document.createElement('div');
         stockHost.id='product-stock-quantity-wrap';
-        stockHost.className='form-group';
+        stockHost.className='form-group qisterp-stock-field';
         stockHost.innerHTML='<label for="prod-stock-quantity">رصيد المخزون الحالي (الكمية)</label><input id="prod-stock-quantity" type="number" min="0" step="1" value="0" class="form-control"><small class="text-muted">للأصناف التي تدار بالكميات؛ الهواتف ذات الأرقام التسلسلية تدار كوحدات مستقلة.</small>';
         catalogHost.after(stockHost);
       }
-      let specsHost=form.querySelector('#retail-product-specifications');
-      if(!specsHost){
-        specsHost=document.createElement('section');
-        specsHost.id='retail-product-specifications';
-        specsHost.className='form-grid col-span-2';
-        specsHost.innerHTML='<div class="col-span-2 details-section-title"><i class="fa-solid fa-list-check"></i> المواصفات الفنية (اختيارية وقابلة للإدخال اليدوي)</div>';
-        const notes=document.getElementById('prod-notes')?.closest('.form-group');
-        if(notes?.parentNode)notes.parentNode.insertBefore(specsHost,notes);else form.append(specsHost);
+      let categoryFieldsHost=form.querySelector('#retail-category-fields');
+      if(!categoryFieldsHost){
+        categoryFieldsHost=document.createElement('section');categoryFieldsHost.id='retail-category-fields';
+        categoryFieldsHost.className='qisterp-field-section col-span-2';
+        categoryFieldsHost.innerHTML='<div class="qisterp-section-heading"><strong>بيانات خاصة بالقسم</strong><small>تظهر بيانات القسم المختار فقط.</small></div><div id="retail-category-fields-grid" class="qisterp-category-fields-grid"></div>';
+        stockHost.after(categoryFieldsHost);
       }
-      const specsSchema={
-        mobiles:[['processor','المعالج'],['gpu','معالج الرسوميات'],['displayType','نوع الشاشة'],['resolution','دقة الشاشة'],['refreshRate','معدل التحديث'],['battery','سعة البطارية'],['charging','قدرة الشحن'],['rearCamera','الكاميرا الخلفية'],['frontCamera','الكاميرا الأمامية'],['network','الشبكات'],['bluetooth','Bluetooth'],['wifi','Wi-Fi'],['dimensions','الأبعاد'],['weight','الوزن'],['waterResistance','مقاومة الماء والغبار'],['sim','شرائح الاتصال'],['nfc','NFC']],
-        homeware:[['applianceType','نوع الجهاز'],['capacity','السعة'],['power','القدرة الكهربائية'],['voltage','الجهد الكهربائي'],['energyRating','كفاءة الطاقة'],['dimensions','الأبعاد'],['weight','الوزن'],['features','المميزات'],['warranty','الضمان']],
-        accessories:[['accessoryType','نوع الإكسسوار'],['compatibility','التوافق'],['power','القدرة'],['output','مخرج الشحن'],['material','الخامة'],['length','الطول'],['features','المميزات'],['warranty','الضمان']],
-        airpods:[['connection','الاتصال'],['bluetooth','إصدار Bluetooth'],['batteryLife','عمر البطارية'],['chargingCase','بطارية علبة الشحن'],['noiseCancellation','عزل الضوضاء'],['microphone','الميكروفون'],['waterResistance','مقاومة الماء'],['compatibility','التوافق'],['audioCodecs','ترميزات الصوت'],['warranty','الضمان']]
+      let productUnitsHost=form.querySelector('#qisterp-product-units-panel');
+      if(!productUnitsHost){
+        productUnitsHost=document.createElement('section');productUnitsHost.id='qisterp-product-units-panel';
+        productUnitsHost.className='qisterp-product-units-panel col-span-2';
+        productUnitsHost.innerHTML='<div class="qisterp-section-heading"><strong>الأجهزة الفعلية المرتبطة بالموديل</strong><small>سجّل كل هاتف كوحدة مستقلة مع Serial وIMEI واللون.</small></div><div class="qisterp-unit-panel-actions"><button id="qisterp-add-model-unit" type="button" class="btn btn-primary btn-sm">إضافة جهاز فعلي</button><span id="qisterp-unit-panel-hint" class="text-muted">احفظ الموديل أولًا حتى تتمكن من تسجيل أجهزته.</span></div><div id="qisterp-product-units-list" class="qisterp-product-units-list"></div>';
+        categoryFieldsHost.after(productUnitsHost);
+        productUnitsHost.querySelector('#qisterp-add-model-unit')?.addEventListener('click',()=>window.App?.Products?.addUnitForProduct?.(document.getElementById('prod-id')?.value));
+      }
+      const categoryFieldsSchema={
+        accessories:[['accessoryType','نوع الإكسسوار'],['compatibility','التوافق مع الأجهزة'],['material','الخامة'],['output','نوع/منفذ التوصيل'],['warranty','الضمان']],
+        homeware:[['applianceType','نوع الجهاز'],['capacity','السعة'],['power','القدرة الكهربائية'],['voltage','الجهد الكهربائي'],['energyRating','كفاءة الطاقة'],['warranty','الضمان']],
+        airpods:[['connection','نوع الاتصال'],['bluetooth','إصدار Bluetooth'],['batteryLife','عمر البطارية'],['chargingCase','علبة الشحن'],['noiseCancellation','عزل الضوضاء'],['microphone','الميكروفون'],['compatibility','التوافق'],['warranty','الضمان']]
       };
       const maker=catalogHost.querySelector('#retail-catalog-manufacturer');
       const model=catalogHost.querySelector('#retail-product-model-catalog-select');
@@ -357,20 +362,21 @@
         ['prod-storage','prod-ram','prod-screen-size','prod-os'].forEach(id=>{const group=document.getElementById(id)?.closest('.form-group');if(group)group.hidden=!isMobile;});
         if(brandInput){brandInput.required=true;brandInput.placeholder=isMobile?'اسم الموديل أو اختره من المكتبة':'اسم المنتج أو الموديل';}
         stockHost.hidden=isMobile;
-        const fields=specsSchema[category]||specsSchema.accessories;
-        const signature=fields.map(item=>item[0]).join('|');
-        if(specsHost.dataset.retailSchema!==signature){
-          const heading=specsHost.firstElementChild;
-          specsHost.replaceChildren();
-          if(heading)specsHost.append(heading);
+        const fields=categoryFieldsSchema[category]||[];
+        const fieldsGrid=categoryFieldsHost.querySelector('#retail-category-fields-grid');
+        const signature=category+':'+fields.map(item=>item[0]).join('|');
+        categoryFieldsHost.hidden=isMobile||!fields.length;
+        if(fieldsGrid&&categoryFieldsHost.dataset.retailSchema!==signature){
+          fieldsGrid.replaceChildren();
           fields.forEach(([key,label])=>{
             const group=document.createElement('div');group.className='form-group';
             const caption=document.createElement('label');caption.htmlFor='prod-spec-'+key;caption.textContent=label;
-            const input=document.createElement('input');input.type='text';input.id='prod-spec-'+key;input.maxLength=240;input.placeholder='أدخل '+label;
-            group.append(caption,input);specsHost.append(group);
+            const input=document.createElement('input');input.type='text';input.id='prod-spec-'+key;input.maxLength=160;input.placeholder='أدخل '+label;
+            group.append(caption,input);fieldsGrid.append(group);
           });
-          specsHost.dataset.retailSchema=signature;
+          categoryFieldsHost.dataset.retailSchema=signature;
         }
+        window.App?.Products?.renderProductUnitPanel?.(document.getElementById('prod-id')?.value,category);
         fillCatalog();
       };
       if(categorySelect&&categorySelect.dataset.retailBound!=='1'){
@@ -430,15 +436,18 @@
   api.switchProfile = async function() { throw new Error('أنشطة المنتجات وطريقة البيع مثبتة في هذه النسخة.'); };
   api._applyBranding = function() {
     const name = String((typeof BRANDING !== 'undefined' && BRANDING?.name) || 'معرض جديد').trim() || 'معرض جديد';
+    const descriptor = 'نظام إدارة ' + name;
     const brand = document.getElementById('sidebar-brand-name');
-    const icon = document.querySelector('.sidebar-brand .bakry-brand-mark i');
-    if (icon) icon.className = 'fa-solid fa-store';
-    this._setText(brand?.querySelector('span') || brand, name);
+    const subtitle = document.getElementById('qisterp-showroom-subtitle');
+    const icon = document.querySelector('.sidebar-brand .bakry-brand-mark img');
+    if (icon) { icon.src = 'icons/icon-192.png'; icon.alt = 'QistERP'; }
+    this._setText(brand?.querySelector('[data-showroom-name]') || brand, name);
+    this._setText(subtitle, descriptor);
     if (brand) brand.dataset.customName = '1';
-    const demo = document.querySelector('#demo-mode-banner span');
-    this._setText(demo, name);
-    const loginTitle = document.querySelector('#login-overlay .login-header h2');
-    if (loginTitle && /Bakry ERP|معرض البكري|نظام إدارة المنشأة/i.test(loginTitle.textContent)) this._setText(loginTitle, 'نظام إدارة المعرض');
+    this._setText(document.querySelector('#demo-mode-banner span'), 'QistERP — ' + descriptor);
+    this._setText(document.querySelector('.trial-label'), 'QistERP — النسخة التجريبية');
+    this._setText(document.querySelector('#login-overlay .login-header h2'), 'QistERP');
+    document.title = 'QistERP — ' + descriptor;
   };
   api.setProductCategory = function(categoryId) {
     const id = String(categoryId || '').trim().toLowerCase();

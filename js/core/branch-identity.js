@@ -190,7 +190,7 @@
     }
     const branchUuid = uuid();
     const id = await MotoDB.add(BRANCH_STORE, {
-      configType: 'operating_branch', name: branchName, branchUuid,
+      configType: 'operating_branch', branchName, name: branchName, branch_name: branchName, branchUuid,
       active: true, previousNames: [], _cloudUuid: branchUuid
     });
     await refreshCache();
@@ -223,7 +223,7 @@
     await MotoDB.putMeta('branch_identity_repair_pending', 'yes');
     await updateReferences(row.branchUuid, oldName, name);
     const previousNames = [...new Set([...(row.previousNames || []).map(cleanName), oldName].filter(Boolean))].slice(-20);
-    await MotoDB.update(BRANCH_STORE, { ...row, name, previousNames, active: true });
+    await MotoDB.update(BRANCH_STORE, { ...row, branchName: name, name, branch_name: name, previousNames, active: true });
     await MotoDB.putMeta('branch_identity_migration_v1', 'done');
     await MotoDB.putMeta('branch_identity_repair_pending', 'no');
     const selectedLocalBranch = await (window.BakryLocalPreferences?.getDefaultBranch() || Promise.resolve(tenantStorage.get('motomax_local_branch') || '')).catch(() => '');
@@ -241,7 +241,8 @@
     if (!row) throw new Error('الفرع المطلوب استعادته غير موجود.');
     const duplicate = cache.find(item => item.active !== false && item.branchUuid !== row.branchUuid && cleanName(item.name).toLocaleLowerCase() === cleanName(row.name).toLocaleLowerCase());
     if (duplicate) throw new Error('يوجد فرع نشط بالاسم نفسه بالفعل.');
-    await MotoDB.update(BRANCH_STORE, { ...row, active: true });
+    const currentName = cleanName(row.branchName || row.name || row.branch_name);
+    await MotoDB.update(BRANCH_STORE, { ...row, branchName: currentName, name: currentName, branch_name: currentName, active: true });
     await refreshCache();
     await repairDirectoryReferences(cache);
     return cache.find(item => item.branchUuid === row.branchUuid);
