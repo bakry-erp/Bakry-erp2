@@ -85,7 +85,7 @@ test('HF66 release, invoice, cache, worker and Windows installer identities are 
   assert.match(worker, /WORKER_BUILD_VERSION = '9\.5\.0-r68'/);
   assert.match(worker, /CACHE_NAME = 'bakry-sqlite-runtime-3\.55\.0-r68'/);
   assert.match(bridge, /VERSION = '9\.5\.0-r68'/);
-  assert.match(bridge, /-hf68/);
+  assert.match(bridge, /-hf69/);
   assert.match(desktopBridge, /9\.5\.0-r68-native/);
   assert.match(nativeSqlite, /9\.5\.0-r68-native/);
   assert.match(installer, /AppVersion "9\.5\.0\.68"/);
