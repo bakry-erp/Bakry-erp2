@@ -8,9 +8,13 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 
-function bootActivity(isMotorcycle) {
+function bootActivity(selectedActivities) {
+  const activities = Object.freeze([...selectedActivities]);
   const window = {
-    BakryBusinessProfile: Object.freeze({ isMotorcycle }),
+    BakryBusinessProfile: Object.freeze({
+      activities,
+      get isMotorcycle() { return activities.includes('motorcycles'); }
+    }),
     App: {}
   };
   const context = vm.createContext({ window, console });
@@ -30,7 +34,7 @@ function bootActivity(isMotorcycle) {
   return window;
 }
 
-function assertEveryPageUsesRegisteredModules(window) {
+function assertEveryPageUsesRegisteredModules(window, label) {
   const registry = window.BakrySQLiteModuleRegistry;
   const pages = window.BakrySQLitePageBindings.list();
   for (const page of pages) {
@@ -38,32 +42,44 @@ function assertEveryPageUsesRegisteredModules(window) {
       assert.equal(
         registry.has(moduleId),
         true,
-        `page "${page.key}" references unregistered module "${moduleId}"`
+        `${label}: page "${page.key}" references unregistered module "${moduleId}"`
       );
     }
   }
   return pages;
 }
 
-test('non-motorcycle activities do not register the optional traffic page or module', () => {
-  for (const activity of ['mobiles', 'accessories', 'clothing', 'home-goods', 'general']) {
-    const window = bootActivity(false);
-    const pages = assertEveryPageUsesRegisteredModules(window);
-    assert.equal(window.BakrySQLiteModuleRegistry.has('traffic'), false, `${activity}: traffic module must be excluded`);
-    assert.equal(pages.some(page => page.key === 'traffic'), false, `${activity}: traffic page must be excluded`);
-    assert.doesNotThrow(() => window.BakrySQLiteModuleRegistry.validateGraph());
-    assert.ok(window.BakrySQLiteFeatureRegistration, `${activity}: extension SDK should initialize after page bindings`);
-    assert.ok(pages.length > 0, `${activity}: core page bindings must remain available`);
+test('non-motorcycle activity profiles omit the optional traffic page and module', () => {
+  const profiles = [
+    ['mobiles'],
+    ['accessories'],
+    ['clothing'],
+    ['home-goods'],
+    ['general'],
+    ['mobiles', 'accessories']
+  ];
+  for (const selected of profiles) {
+    const label = selected.join('+');
+    const window = bootActivity(selected);
+    const pages = assertEveryPageUsesRegisteredModules(window, label);
+    assert.equal(window.BakrySQLiteModuleRegistry.has('traffic'), false, `${label}: traffic module must be excluded`);
+    assert.equal(pages.some(page => page.key === 'traffic'), false, `${label}: traffic page must be excluded`);
+    assert.doesNotThrow(() => window.BakrySQLiteModuleRegistry.validateGraph(), label);
+    assert.ok(window.BakrySQLiteFeatureRegistration, `${label}: extension SDK should initialize`);
+    assert.ok(pages.length > 0, `${label}: core page bindings must remain available`);
   }
 });
 
-test('motorcycle activity registers the traffic module and page', () => {
-  const window = bootActivity(true);
-  const pages = assertEveryPageUsesRegisteredModules(window);
-  assert.equal(window.BakrySQLiteModuleRegistry.has('traffic'), true);
-  assert.equal(pages.some(page => page.key === 'traffic'), true);
-  assert.doesNotThrow(() => window.BakrySQLiteModuleRegistry.validateGraph());
-  assert.ok(window.BakrySQLiteFeatureRegistration);
+test('motorcycle-only and combined motorcycle profiles register the traffic module and page', () => {
+  for (const selected of [['motorcycles'], ['mobiles', 'motorcycles']]) {
+    const label = selected.join('+');
+    const window = bootActivity(selected);
+    const pages = assertEveryPageUsesRegisteredModules(window, label);
+    assert.equal(window.BakrySQLiteModuleRegistry.has('traffic'), true, `${label}: traffic module must be registered`);
+    assert.equal(pages.some(page => page.key === 'traffic'), true, `${label}: traffic page must be registered`);
+    assert.doesNotThrow(() => window.BakrySQLiteModuleRegistry.validateGraph(), label);
+    assert.ok(window.BakrySQLiteFeatureRegistration, `${label}: extension SDK should initialize`);
+  }
 });
 
 test('SQLite Extension SDK reports the exact missing dependency instead of a generic cascade', () => {
@@ -77,6 +93,6 @@ test('SQLite Extension SDK reports the exact missing dependency instead of a gen
     () => vm.runInContext(read('js/data/sqlite-extension-registration.js'), context, {
       filename: 'js/data/sqlite-extension-registration.js'
     }),
-    /Page Bindings/,
+    /Page Bindings/
   );
 });
