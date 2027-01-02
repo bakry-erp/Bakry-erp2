@@ -488,9 +488,9 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.0-R6.8-HF68' }}
-          name: "Bakry ERP 2 V9.5.0 R6.8 HF68"
-          body_path: RELEASE_NOTES_V9.5.0_R6.8_HF68.md
+          tag_name: ${{ inputs.release_tag || github.event.release.tag_name || 'V9.5.0-R6.8-HF69' }}
+          name: "Bakry ERP 2 V9.5.0 R6.8 HF69"
+          body_path: RELEASE_NOTES_V9.5.0_R6.8_HF69.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
