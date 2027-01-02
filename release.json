@@ -316,7 +316,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.6.0-r70-hf71",
-        "sha256": "b3e085c3a27d225552e9c75ebad404e94fa228292a656ee87296054ad1b1fccb",
+        "sha256": "89c0b9fdd63a3bb288616e924e92dc0743ee42d9704ae1b9aa14ee18095fd1b3",
         "required": true
       },
       {
@@ -571,7 +571,7 @@
       },
       {
         "url": "./js/modules/guarantors.js?v=9.6.0-r70-hf71",
-        "sha256": "a5e8be5795316cbc80608dbc62ea774abad0eee31148a8831a736f850a1c3adf",
+        "sha256": "ca3e14b559503b4e31a44d581d05f29774e36d999052ad99944b5ef0a6e78212",
         "required": true
       },
       {
@@ -641,7 +641,7 @@
       },
       {
         "url": "./js/data/sqlite-page-repository-bindings.js?v=9.6.0-r70-hf71",
-        "sha256": "c08772a3718ca2e692c66f3eba6f414d3c684ae8b027d140cfa431da7b396227",
+        "sha256": "bf4df93d987efb487a749fc4d83ba69d7e9938b03c427edb829c7f7d0e3e06fd",
         "required": true
       },
       {
@@ -986,7 +986,7 @@
       },
       {
         "url": "./js/excel-export-worker.js",
-        "sha256": "bb48d92a924e5667ac55d642e9299ae1a9188d201eda75c10464cdcea3ce8aa1",
+        "sha256": "e6131e9ac07504899ccf038fc1d7df4d14b62fdb67671532d7d119cec0de5d14",
         "required": true
       },
       {
@@ -1386,7 +1386,7 @@
       },
       {
         "url": "./js/excel-export-worker.js?v=9.6.0-r70-hf71",
-        "sha256": "bb48d92a924e5667ac55d642e9299ae1a9188d201eda75c10464cdcea3ce8aa1",
+        "sha256": "e6131e9ac07504899ccf038fc1d7df4d14b62fdb67671532d7d119cec0de5d14",
         "required": true
       },
       {
@@ -1626,7 +1626,7 @@
       },
       {
         "url": "./js/modules/fully-paid-customers.js?v=9.6.0-r70-hf71",
-        "sha256": "0e53ab03f30034d4d186a1215e7c1f56c87846f4db3fbcae89cc41871b323016",
+        "sha256": "e99fc37e6bddb2b1bd7c7595b980320ba148b6e4f71db27af5819a26c9adb24c",
         "required": true
       },
       {
