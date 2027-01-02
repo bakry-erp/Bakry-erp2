@@ -21,9 +21,9 @@ test('monthly dues report keeps its three theme palettes',()=>{
 
 test('entry points and release identity are aligned',()=>{
  const html=read('index.html'),app=read('js/core/app-release.js'),manifest=JSON.parse(read('release.json'));
- assert.ok(html.includes('hf61-purchase-monthly-ui.css?v=9.6.3-r74-hf74'));
- assert.match(app,/hotfixRevision: 74/);
+ assert.ok(html.includes('hf61-purchase-monthly-ui.css?v=9.6.4-r75-hf75'));
+ assert.match(app,/hotfixRevision: 75/);
  assert.equal(manifest.hotfixRevision,74);
- assert.equal(manifest.cacheName,'bakry-erp2-local-v963-r74-hf74');
- assert.equal(manifest.assets.resourceSetVersion,'9.6.3-r74-hf74');
+ assert.equal(manifest.cacheName,'bakry-erp2-local-v964-r75-hf75');
+ assert.equal(manifest.assets.resourceSetVersion,'9.6.4-r75-hf75');
 });
