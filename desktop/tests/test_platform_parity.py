@@ -61,7 +61,7 @@ def test_desktop_proxy_rejects_untrusted_origins_and_does_not_expose_api_port():
 
 def test_user_data_is_outside_replaceable_program_directory():
     paths = read("desktop/app_paths.py")
-    assert 'base / "BakryERP"' in paths
+    assert 'base / "BakryERP2"' in paths
     for folder in ("backups", "logs", "exports", "imports", "migration-safety"):
         assert f'"{folder}"' in paths
 

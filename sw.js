@@ -6,14 +6,14 @@
  * One-time migration behavior: when an earlier cache exists, the first stable
  * worker activation adopts it without downloading or replacing app assets.
  */
-const STABLE_WORKER_ID = 'bakry-stable-offline-runtime-r1';
-const META_CACHE = 'bakry-erp-sw-meta-r1';
-const ACTIVE_KEY = '__bakry_internal__/active-cache.json';
-const REPORT_PATH = '__bakry_internal__/precache-report.json';
+const STABLE_WORKER_ID = 'bakry-erp2-stable-offline-runtime-r1';
+const META_CACHE = 'bakry-erp2-sw-meta-r1';
+const ACTIVE_KEY = '__bakry_erp2_internal__/active-cache.json';
+const REPORT_PATH = '__bakry_erp2_internal__/precache-report.json';
 const BOOTSTRAP_RELEASE_URL = './release.json';
 // Stable scratch cache for the one-time R4.6 -> stable-worker migration.
 // Never reuse a versioned app cache here: doing so could overwrite its verified report.
-const DEFAULT_CACHE_NAME = 'bakry-erp-migration-staging-r1';
+const DEFAULT_CACHE_NAME = 'bakry-erp2-migration-staging-r1';
 const MIGRATION_RELEASE = 'V9.5.1'; // Must match this release: legacy updaters validate the waiting-worker report version.
 const LEGACY_BRIDGE_PROTOCOL = 1;
 const SCOPE_URL = self.registration.scope;
@@ -44,7 +44,7 @@ async function writeMeta(key, value) {
 async function getActiveCacheName() {
   const meta = await readMeta(ACTIVE_KEY);
   if (meta?.cacheName && await caches.has(meta.cacheName)) return meta.cacheName;
-  const keys = (await caches.keys()).filter(key => /^bakry-erp-local-v\d/.test(key));
+  const keys = (await caches.keys()).filter(key => /^bakry-erp2-local-v\d/.test(key));
   if (keys.length) {
     const chosen = keys.sort().at(-1);
     await writeMeta(ACTIVE_KEY, { cacheName: chosen, version: 'unknown', adopted: true });
@@ -108,7 +108,7 @@ async function cacheVerifiedResource(cache, entry) {
 }
 
 async function validateReleaseManifest(manifest) {
-  if (!manifest || !/^\d+\.\d+\.\d+$/.test(String(manifest.version || '')) || !/^bakry-erp-local-v\d+[a-z0-9-]*$/i.test(String(manifest.cacheName || ''))) {
+  if (!manifest || !/^\d+\.\d+\.\d+$/.test(String(manifest.version || '')) || !/^bakry-erp2-local-v\d+[a-z0-9-]*$/i.test(String(manifest.cacheName || ''))) {
     throw new Error('ملف الإصدار لا يحتوي هوية صالحة.');
   }
   if (!Array.isArray(manifest.assets?.resources) || manifest.assets.resources.length < 20) throw new Error('قائمة موارد الإصدار ناقصة.');
@@ -252,14 +252,14 @@ async function activateCache(cacheName, manifest) {
   });
   await writeReleaseInCache(cache, manifest);
   // Keep the previous two caches for rollback and in-flight tabs. Cleanup is deferred.
-  const oldKeys = (await caches.keys()).filter(key => /^bakry-erp-local-v\d/.test(key) && key !== cacheName).sort().reverse();
+  const oldKeys = (await caches.keys()).filter(key => /^bakry-erp2-local-v\d/.test(key) && key !== cacheName).sort().reverse();
   for (const stale of oldKeys.slice(2)) { try { await caches.delete(stale); } catch (_) {} }
   return { activated: true, cacheName, version: String(manifest.version) };
 }
 
 async function bootstrapInstall() {
   const keys = await caches.keys();
-  const existing = keys.filter(key => /^bakry-erp-local-v\d/.test(key)).sort().reverse();
+  const existing = keys.filter(key => /^bakry-erp2-local-v\d/.test(key)).sort().reverse();
   if (existing.length) {
     // R4.8 one-time bridge: retain the previous active shell and wait. The legacy
     // updater can explicitly request this worker to download the new release.
@@ -423,7 +423,7 @@ self.addEventListener('fetch', event => {
     // If browser storage evicted Cache Storage but retained the registration,
     // there is no installed release to update. Bootstrap the currently published
     // shell once; existing versioned caches are never advanced by this path.
-    if (isNavigation && !/^bakry-erp-local-v\d/i.test(active)) {
+    if (isNavigation && !/^bakry-erp2-local-v\d/i.test(active)) {
       try {
         cache = await bootstrapEmptyBrowserCache();
         active = cache.name || await getActiveCacheName();

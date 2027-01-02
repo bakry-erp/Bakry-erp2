@@ -65,7 +65,7 @@ test('OPFS remote writes schedule backups for the active business database', () 
   const bridge = read('js/data/sqlite-runtime-bridge.js');
   assert.match(bridge, /const changedDatabaseName = String\(message\.payload\?\.databaseName \|\| operationalDatabaseName/);
   assert.match(bridge, /scheduleAutomatic\?\.\(\{ databaseName: changedDatabaseName/);
-  assert.doesNotMatch(bridge, /scheduleAutomatic\?\.\(\{ databaseName: ['"]bakry_erp_clean_local_v1\.sqlite['"]/);
+  assert.doesNotMatch(bridge, /scheduleAutomatic\?\.\(\{ databaseName: ['"]bakry_erp2_clean_local_v1\.sqlite['"]/);
 });
 
 test('entry point loads activity profile and cashier modules in dependency order', () => {
