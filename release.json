@@ -531,7 +531,7 @@
       },
       {
         "url": "./js/core/app-notifications.js?v=9.6.0-r70-hf71",
-        "sha256": "1729fd29badae9fad411890eb8d262754d53f3014ab6d1059ae8f39965317a55",
+        "sha256": "8e33e5b4a9f9c68cbcf694b886b15ca04f8865a3d3403bc3c70f9b823a084a25",
         "required": true
       },
       {
@@ -581,7 +581,7 @@
       },
       {
         "url": "./js/modules/products.js?v=9.6.0-r70-hf71",
-        "sha256": "9908e45d9fa6b3cd2771e1c75174fa2bfc8ef53979d172e33596ef235e3c166f",
+        "sha256": "150b619ce3365af15c0ad85c3362288a7539841ddd00218bbf9cbf7e232ac329",
         "required": true
       },
       {
@@ -591,7 +591,7 @@
       },
       {
         "url": "./js/modules/installments.js?v=9.6.0-r70-hf71",
-        "sha256": "247703748bb34f98ee33af209041fc73392d3793c025ded08154ab550effd50f",
+        "sha256": "53254052b2fa86dcb5aea58001e0da2fad071bbae89d9897b2730f4af14d4cbb",
         "required": true
       },
       {
@@ -756,7 +756,7 @@
       },
       {
         "url": "./js/core/app-notifications.js",
-        "sha256": "1729fd29badae9fad411890eb8d262754d53f3014ab6d1059ae8f39965317a55",
+        "sha256": "8e33e5b4a9f9c68cbcf694b886b15ca04f8865a3d3403bc3c70f9b823a084a25",
         "required": true
       },
       {
@@ -1056,7 +1056,7 @@
       },
       {
         "url": "./js/modules/products.js",
-        "sha256": "9908e45d9fa6b3cd2771e1c75174fa2bfc8ef53979d172e33596ef235e3c166f",
+        "sha256": "150b619ce3365af15c0ad85c3362288a7539841ddd00218bbf9cbf7e232ac329",
         "required": true
       },
       {
