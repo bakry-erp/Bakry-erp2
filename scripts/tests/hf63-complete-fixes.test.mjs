@@ -36,7 +36,9 @@ test('HF63 branch identity never places UUIDs into the visible sales branch sele
   assert.match(identity, /function matchesBranch\(record, branchName\)/);
   assert.match(identity, /String\(row\.id\) === key/);
   assert.match(identity, /branchUuid, record\?\.branch_uuid, record\?\.branchId/);
-  assert.match(sales, /const branchName=String\(unit\.branchName\|\|unit\.branch\|\|unit\.branchLabel\|\|'\'\)\.trim\(\)/);
+  assert.ok(sales.includes("let branchName=''"), 'selected unit branch name must be resolved to a display name');
+  assert.ok(sales.includes('BakryBranchIdentity?.resolveName'), 'branch UUIDs must be resolved before populating the selector');
+  assert.ok(sales.includes('if(!branchName||isUuid(branchName))'), 'UUID or numeric identifiers must never be shown as branch names');
   assert.match(sales, /branchSelect\.value=branchName/);
   assert.ok(sales.includes('window.BakryBranchIdentity?.matchesBranch?.(unit,activeBranch)'));
   assert.doesNotMatch(sales, /const branchValue=unit\.branchUuid\|\|unit\.branchId\|\|unit\.branch/);
