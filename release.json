@@ -15,7 +15,7 @@
   "databaseName": "bakry_erp2_activity_general_cashier.sqlite",
   "invoiceVersion": "V9.6.0",
   "notes": [
-    "HF71: تخصيص البرنامج حصريًا لتجارة الهواتف المحمولة والإكسسوارات والأجهزة الكهربائية والمنزلية والسماعات؛ إزالة واجهات المركبات والمرور ورقم الصادر والكاشير من التشغيل، وتثبيت هوية المعرض دون اختيار نشاط أو طريقة بيع، وإضافة مكتبة منتجات محلية وبطاقات مواصفات قابلة للتحرير اليدوي. تحديث فواتير البيع النقدي والتقسيط وإيصالات الأقساط وتقارير Excel/Word/PDF والطباعة لتعرض بيانات المنتجات وSerial/IMEI والمواصفات. الحفاظ على قاعدة SQLite الحالية وسجل المعاملات التاريخي والتشغيل دون اتصال والتحديث اليدوي.",
+    "HF71: إصدار متخصص في تجارة الهواتف المحمولة والإكسسوارات والأجهزة الكهربائية والمنزلية والسماعات؛ هوية معرض ثابتة بلا اختيار نشاط أو طريقة بيع، ومكتبة منتجات محلية مع مواصفات قابلة للتعديل اليدوي. إدارة الهواتف كوحدات فردية باستخدام Serial/IMEI، وبقية الأصناف بأرصدة كمية، وربط البيع النقدي والتقسيط بصفحة المنتجات والمخزون. إزالة واجهات المركبات والمرور والصادر والكاشير من التشغيل، وإعادة تصميم فواتير البيع والشراء وإيصالات الأقساط وتقارير Excel/Word/PDF والطباعة. الحفاظ على قاعدة SQLite المعزولة عن برنامج البكري الأصلي والسجلات التاريخية والتشغيل المحلي دون اتصال والتحديث اليدوي.",
     "HF70: عزل برنامج Bakry ERP 2 عن برنامج البكري الأصلي بهوية مستقلة لملفات SQLite التشغيلية والتراخيص، ومجلد بيانات Windows، ومنافذ خدمات التشغيل، وقفل النسخة الواحدة، ومثبت Windows ومعرفه. توحيد بادئة قواعد النشاط والتحقق منها في محرك SQLite الأصلي والمتصفح، ورفض أسماء قواعد البكري الأصلية داخل البرنامج الجديد دون إنشائها أو تعديلها. فصل Service Worker وCacheStorage وSQLite runtime cache وتحديث بصمات الموارد، مع الحفاظ على قواعد البيانات الحالية وعدم ترحيلها أو حذفها. ويظل Bakry AI مساعد محلي قائم على قواعد قراءة SQLite فقط، مع إزالة النموذج والمحرك وخدمات الاستدلال من التطبيق وحزم Windows.",
     "HF69: إصلاح تسجيل صفحات SQLite بما يتوافق مع النشاط التجاري المختار، واستبعاد صفحة المرور من الأنشطة التي لا تستخدم الدراجات النارية، والتحقق من وحدات كل صفحة قبل التسجيل، وتحسين تشخيص اعتماديات Extension SDK. إضافة اختبارات إقلاع فعلية للأنشطة المتعددة وفحص الرسم البياني وربط الصفحات. إصلاح بوابة النشر والتحقق من عدّاد الموارد الجذري والداخلي. تحديث هوية التطبيق والفاتورة إلى V9.5.1 والكاش والمثبتات إلى HF69، مع استمرار Bakry AI كمساعد محلي قائم على قواعد قراءة SQLite فقط وإزالة النموذج والمحرك من التطبيق والحزم، دون المساس ببيانات SQLite أو مخططها.",
     "HF68: تأسيس Bakry ERP 2 كنظام ERP متعدد الأنشطة: اختيار أنشطة متعددة، فصل الكاشير النقدي عن إدارة العقود والتقسيط، قاعدة SQLite مستقلة لكل تركيبة، وسجل هوية يمنع خلط بيانات الأنشطة. دعم كتالوج موديلات الهواتف ومواصفاتها وربط كل جهاز فعلي برقم Serial وIMEI 1 وIMEI 2، مع إدخال يدوي، ومخزون كمي للإكسسوارات والملابس والأدوات المنزلية. تغيير النشاط لا يبدأ إلا بعد حفظ نسخة SQLite خارجية والتحقق من الحجم وSHA-256، مع الاحتفاظ بالقاعدة السابقة منفصلة. قاعدة البداية عامة ونظيفة، والدراجة النارية ملف نشاط اختياري منفصل. Bakry AI يظل مساعد محلي قائم على قواعد قراءة SQLite فقط، مع إزالة النموذج والمحرك وخدماتهما من التطبيق وحزم Windows. تحديث كل هويات الإصدار والفاتورة والكاش والمثبتات إلى V9.5.0 R6.8 HF68.",
@@ -161,7 +161,7 @@
       },
       {
         "url": "./manifest.webmanifest?v=9.6.0-r70-hf71",
-        "sha256": "23f26cdfb182a2caf3175661329bfffd6eb4282bdbd71b48a1a7909fedd00416",
+        "sha256": "fbf05f3204d509bb6b9a671813909f802d40673ff0e590a7d55601d0d66611a9",
         "required": true
       },
       {
@@ -316,7 +316,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.6.0-r70-hf71",
-        "sha256": "89c0b9fdd63a3bb288616e924e92dc0743ee42d9704ae1b9aa14ee18095fd1b3",
+        "sha256": "d9e58e186d93e379efc1cfc30276a503eff07fc583f3f7eaaa59bf203f6eb68b",
         "required": true
       },
       {
@@ -511,7 +511,7 @@
       },
       {
         "url": "./js/core/app-navigation.js?v=9.6.0-r70-hf71",
-        "sha256": "cf09dd9ff7c26265910dfd3611379e4399f08b928cce8b191f629cea9cf0b00b",
+        "sha256": "1ab3b98def6d08b4015fc6680b8b3215d9e7d4c189f53abcb0869572679952d9",
         "required": true
       },
       {
@@ -526,12 +526,12 @@
       },
       {
         "url": "./js/core/app-search.js?v=9.6.0-r70-hf71",
-        "sha256": "0f766f78697bec1620b1ce9725bce10b29855c942bdaa99129344b45a045b1f8",
+        "sha256": "43994b7d24b7955812ed195e2ff720fbabfacc2623b7fb46b7bf4097591ae217",
         "required": true
       },
       {
         "url": "./js/core/app-notifications.js?v=9.6.0-r70-hf71",
-        "sha256": "c2adaa82e4b538a9408bb4ff619a515b884ee5654563a7cb330eee6528c18d09",
+        "sha256": "1729fd29badae9fad411890eb8d262754d53f3014ab6d1059ae8f39965317a55",
         "required": true
       },
       {
@@ -581,17 +581,17 @@
       },
       {
         "url": "./js/modules/products.js?v=9.6.0-r70-hf71",
-        "sha256": "150b619ce3365af15c0ad85c3362288a7539841ddd00218bbf9cbf7e232ac329",
+        "sha256": "9908e45d9fa6b3cd2771e1c75174fa2bfc8ef53979d172e33596ef235e3c166f",
         "required": true
       },
       {
         "url": "./js/modules/sales.js?v=9.6.0-r70-hf71",
-        "sha256": "8b57c43e48c5ad779a315df17a2ebe5e635ed5b0ea3afc9cd531cf06416057e6",
+        "sha256": "1359797714a1171e81984a4fb7586c9e520874d9b1be11ef6c1be67ad19bbec4",
         "required": true
       },
       {
         "url": "./js/modules/installments.js?v=9.6.0-r70-hf71",
-        "sha256": "53254052b2fa86dcb5aea58001e0da2fad071bbae89d9897b2730f4af14d4cbb",
+        "sha256": "247703748bb34f98ee33af209041fc73392d3793c025ded08154ab550effd50f",
         "required": true
       },
       {
@@ -601,7 +601,7 @@
       },
       {
         "url": "./js/modules/defaults.js?v=9.6.0-r70-hf71",
-        "sha256": "43518d63980c35b9f9fa5335e7bc86cd2ca985fa3174379519090f37e4a602ce",
+        "sha256": "a8c41c6a955bc7ca8fa65da70a3e4e39d708a4451391df78d0cb4f1ca07d959e",
         "required": true
       },
       {
@@ -611,17 +611,17 @@
       },
       {
         "url": "./js/modules/inventory-audit.js?v=9.6.0-r70-hf71",
-        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
+        "sha256": "93e2cd113024702924124c404d7c64d114c96d9f0d9f57a22bfe1137c9abe851",
         "required": true
       },
       {
         "url": "./js/modules/inventory-audit-pdf.js?v=9.6.0-r70-hf71",
-        "sha256": "b1579bda94cf3e7ca271a037df4510d718dad153546c4c8c21e178b9b30df23b",
+        "sha256": "ae4404b8ee531042c55b88a53516defa9f1572689771c0be7579178a772fb99e",
         "required": true
       },
       {
         "url": "./js/modules/settings.js?v=9.6.0-r70-hf71",
-        "sha256": "ab7539a856321fffa36b9bce7f95e4ad90c5dab74f6fa9dff6ba1f18063517c8",
+        "sha256": "9678493acc2cd0e8d8954bdc4e8a0d1614c0acb3e8188c0466c9cbf0f8ca405c",
         "required": true
       },
       {
@@ -636,7 +636,7 @@
       },
       {
         "url": "./js/modules/six-month-audit.js?v=9.6.0-r70-hf71",
-        "sha256": "b6b3626d2f6e56ad6d9ca9378d83c30e5db118f562a04f8353a2a5dfbc031a1f",
+        "sha256": "2e3a97ca48d426fa8b39b637742a258f5e140cd37d7fb0e1137750c73443f14c",
         "required": true
       },
       {
@@ -681,17 +681,17 @@
       },
       {
         "url": "./js/core/app-release.js?v=9.6.0-r70-hf71",
-        "sha256": "f8bc6559bf631abf7404e85f7118c9334d1363d05461f718cc74e62bd8d1c253",
+        "sha256": "c5d40172b82915ab43708f774ff7808cf1268fde2e2db81be1db8cf5928cf09a",
         "required": true
       },
       {
         "url": "./js/platform/service-worker-registration.js?v=9.6.0-r70-hf71",
-        "sha256": "acef286d6d635a82e5bf810ed9eca58fdc4e72b3166fbcdda075d51384792745",
+        "sha256": "2f26951e08ca12e01fc5438ddcb97b6b48544aebbde76c7a64d21d2919efa71b",
         "required": true
       },
       {
         "url": "./js/platform/release-updater.js?v=9.6.0-r70-hf71",
-        "sha256": "78c069165dd9499f968bc0f1e74533ec962268821675ff17335f592b62f39d24",
+        "sha256": "8df61023a7339354f104088ba9f3437b50f256f5afeb5bb4a11cc33352b61b1f",
         "required": true
       },
       {
@@ -756,12 +756,12 @@
       },
       {
         "url": "./js/core/app-notifications.js",
-        "sha256": "c2adaa82e4b538a9408bb4ff619a515b884ee5654563a7cb330eee6528c18d09",
+        "sha256": "1729fd29badae9fad411890eb8d262754d53f3014ab6d1059ae8f39965317a55",
         "required": true
       },
       {
         "url": "./js/core/app-search.js",
-        "sha256": "0f766f78697bec1620b1ce9725bce10b29855c942bdaa99129344b45a045b1f8",
+        "sha256": "43994b7d24b7955812ed195e2ff720fbabfacc2623b7fb46b7bf4097591ae217",
         "required": true
       },
       {
@@ -846,7 +846,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.6.0-r70-hf71",
-        "sha256": "30d428986092ab36f59f07a11c241d2703bbe9a2baf2283b3c03ca47c05c2e1a",
+        "sha256": "d09b61ebad6c1d45a726c4be28a04ee8403f23b531730adbf8d79aa01d348585",
         "required": true
       },
       {
@@ -986,7 +986,7 @@
       },
       {
         "url": "./js/excel-export-worker.js",
-        "sha256": "e6131e9ac07504899ccf038fc1d7df4d14b62fdb67671532d7d119cec0de5d14",
+        "sha256": "97fe489056e47f1af93844b683540926cb879a33d22b4226a9a8bcb8c19b4826",
         "required": true
       },
       {
@@ -1031,7 +1031,7 @@
       },
       {
         "url": "./js/modules/defaults.js",
-        "sha256": "43518d63980c35b9f9fa5335e7bc86cd2ca985fa3174379519090f37e4a602ce",
+        "sha256": "a8c41c6a955bc7ca8fa65da70a3e4e39d708a4451391df78d0cb4f1ca07d959e",
         "required": true
       },
       {
@@ -1041,12 +1041,12 @@
       },
       {
         "url": "./js/modules/inventory-audit-pdf.js",
-        "sha256": "b1579bda94cf3e7ca271a037df4510d718dad153546c4c8c21e178b9b30df23b",
+        "sha256": "ae4404b8ee531042c55b88a53516defa9f1572689771c0be7579178a772fb99e",
         "required": true
       },
       {
         "url": "./js/modules/inventory-audit.js",
-        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
+        "sha256": "93e2cd113024702924124c404d7c64d114c96d9f0d9f57a22bfe1137c9abe851",
         "required": true
       },
       {
@@ -1056,7 +1056,7 @@
       },
       {
         "url": "./js/modules/products.js",
-        "sha256": "150b619ce3365af15c0ad85c3362288a7539841ddd00218bbf9cbf7e232ac329",
+        "sha256": "9908e45d9fa6b3cd2771e1c75174fa2bfc8ef53979d172e33596ef235e3c166f",
         "required": true
       },
       {
@@ -1066,12 +1066,12 @@
       },
       {
         "url": "./js/modules/settings.js",
-        "sha256": "ab7539a856321fffa36b9bce7f95e4ad90c5dab74f6fa9dff6ba1f18063517c8",
+        "sha256": "9678493acc2cd0e8d8954bdc4e8a0d1614c0acb3e8188c0466c9cbf0f8ca405c",
         "required": true
       },
       {
         "url": "./js/modules/six-month-audit.js",
-        "sha256": "b6b3626d2f6e56ad6d9ca9378d83c30e5db118f562a04f8353a2a5dfbc031a1f",
+        "sha256": "2e3a97ca48d426fa8b39b637742a258f5e140cd37d7fb0e1137750c73443f14c",
         "required": true
       },
       {
@@ -1186,7 +1186,7 @@
       },
       {
         "url": "./js/platform/release-updater.js",
-        "sha256": "78c069165dd9499f968bc0f1e74533ec962268821675ff17335f592b62f39d24",
+        "sha256": "8df61023a7339354f104088ba9f3437b50f256f5afeb5bb4a11cc33352b61b1f",
         "required": true
       },
       {
@@ -1196,7 +1196,7 @@
       },
       {
         "url": "./js/platform/service-worker-registration.js",
-        "sha256": "acef286d6d635a82e5bf810ed9eca58fdc4e72b3166fbcdda075d51384792745",
+        "sha256": "2f26951e08ca12e01fc5438ddcb97b6b48544aebbde76c7a64d21d2919efa71b",
         "required": true
       },
       {
@@ -1386,7 +1386,7 @@
       },
       {
         "url": "./js/excel-export-worker.js?v=9.6.0-r70-hf71",
-        "sha256": "e6131e9ac07504899ccf038fc1d7df4d14b62fdb67671532d7d119cec0de5d14",
+        "sha256": "97fe489056e47f1af93844b683540926cb879a33d22b4226a9a8bcb8c19b4826",
         "required": true
       },
       {
@@ -1456,7 +1456,7 @@
       },
       {
         "url": "./index.html?v=9.6.0-r70-hf71",
-        "sha256": "97bbc6cb1feab72beb324b8899a98a5b1ec423738671a9f58dc47cc1bd276234",
+        "sha256": "e53051ac9d3e7b2394f8bc0e3731636870bb08f61c0dbdb525538da2213fcb72",
         "required": true
       },
       {
@@ -1571,7 +1571,7 @@
       },
       {
         "url": "./js/data/sqlite-desktop-runtime-bridge.js?v=9.6.0-r70-hf71",
-        "sha256": "6c64215d9e7f58476ffa690e9e9b2b46374f5dde57688a68e1ad16ba33252ccb",
+        "sha256": "0f8bca48518e6296c4193f1b591ac236b3d14dab889d00fea3a085d5c9659c0b",
         "required": true
       },
       {
@@ -1596,7 +1596,7 @@
       },
       {
         "url": "./js/platform/desktop-native-bridge.js?v=9.6.0-r70-hf71",
-        "sha256": "b13335151875e2556c32c655dca03c26074b0cd83d25782668c0e9cdb075878e",
+        "sha256": "13cdd04013719f6cfe13ff65b42c1d0c356c4436ede8a237a5d34649a4275aad",
         "required": true
       },
       {
@@ -1626,7 +1626,7 @@
       },
       {
         "url": "./js/modules/fully-paid-customers.js?v=9.6.0-r70-hf71",
-        "sha256": "e99fc37e6bddb2b1bd7c7595b980320ba148b6e4f71db27af5819a26c9adb24c",
+        "sha256": "c70cd73f9bace9fdd01dbe62a7a725367a62961661ee08c8bd7ee731d3dc3e9a",
         "required": true
       },
       {
@@ -1841,27 +1841,27 @@
       },
       {
         "url": "./css/hf31-layout-alignment.css?v=9.6.0-r70-hf71",
-        "sha256": "57548da470d25edf1bca23df3a7808c77eafc0a0c9a587884846d6a50fd4ded1",
+        "sha256": "8c9e502acad5824edbfcc5f4f685f572f8a4d71b126e854833beef4921baa704",
         "required": true
       },
       {
         "url": "./css/hf61-purchase-monthly-ui.css?v=9.6.0-r70-hf71",
-        "sha256": "fbe98cd8404b875fc00aa126a66ab0ecea3c83b578acb062f01c5d6289dc71f1",
+        "sha256": "1ad986e3b9de1a3962dc1738741baef49bdc2da30d14615093888e8e3a061e2a",
         "required": true
       },
       {
         "url": "./css/hf9-customer-statement.css?v=9.6.0-r70-hf71",
-        "sha256": "ec1d4f4c77c1f9346cd7afa0762ffceb8431c39df4d2f8f93b3cabecf61ab22e",
+        "sha256": "9e850630a3818fdf8669353f4c52a07bd7305fa36ca465fd9bc0e71e39469a0f",
         "required": true
       },
       {
         "url": "./css/document-export.css?v=9.6.0-r70-hf71",
-        "sha256": "8a9b5bd587b427961576b786e91c4acbf128335675f22c0c036e89fe81031754",
+        "sha256": "ddc0cc01311c3bdbe2de308ffe919f5b30d7fe7d384810aa45c2896dda782fa9",
         "required": true
       },
       {
         "url": "./js/platform/document-export.js?v=9.6.0-r70-hf71",
-        "sha256": "98973a397edd792cacaf94d00ea1a7aa0589d6de32f9100e58809a64a45d7d9d",
+        "sha256": "47255d374b9ac2b04c7f7ce911eb803db88f90f5e1339b7b8c99af1e39f46e08",
         "required": true
       },
       {
@@ -1871,27 +1871,27 @@
       },
       {
         "url": "./css/hf66-unified-print.css?v=9.6.0-r70-hf71",
-        "sha256": "8151227199eb3d9b877d65f4a0cae53d253c315b5f16245afcd8ecf9f5660925",
+        "sha256": "3e50e14ec994c4184759ce8e361cda48f3d5b7990871c01952f3241e1feb1939",
         "required": true
       },
       {
         "url": "./database/sqlite/schema-v9.sql?v=9.6.0-r70-hf71",
-        "sha256": "ba0ac12131b02ec8d52590ab7f5c990d9f33d2a1eabc9675ae464e2adc32fa65",
+        "sha256": "f4ec8854689c4664d613436cfd6fdb52ac817c7d2c8614e708477e5f4e3e9e85",
         "required": true
       },
       {
         "url": "./js/core/business-profile.js?v=9.6.0-r70-hf71",
-        "sha256": "8022eb786c26df0f1709a0d468c53b718e84d3c3975ef99848db4f9c4bf4d512",
+        "sha256": "2f8383d44149c992a74ca2bca63492423f5c6d55ceb27c7e5fbc741155d9422a",
         "required": true
       },
       {
         "url": "./js/data/mobile-model-catalog.js?v=9.6.0-r70-hf71",
-        "sha256": "7a900e1e6edbfcf6d3f53d81ccecbf55ad81a768aa34f00bb36149c573b17a56",
+        "sha256": "902715b208b6ba1a08603f615b9e6f1da665256ce146809cc6cdb8ec14563f4b",
         "required": true
       },
       {
         "url": "./js/data/retail-product-catalog.js?v=9.6.0-r70-hf71",
-        "sha256": "3a119c27aec5cb2f05904fd46c715b924999c405c04a2ddc0e91b361dc516638",
+        "sha256": "11e1134f102141fb11dfffe9853bbeaf9f4509605170801d503b52543f4c442b",
         "required": true
       }
     ]
@@ -1921,6 +1921,5 @@
       "assetName": "BakryERP-Setup-Windows7-x86-V9.6.0-R7.0.exe"
     }
   },
-  "hotfixRevision": 71,
-  "hotfix": "HF71"
+  "hotfixRevision": 71
 }
