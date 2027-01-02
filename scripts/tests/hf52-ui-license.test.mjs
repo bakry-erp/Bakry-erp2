@@ -76,8 +76,8 @@ test('HF55 manifest pins changed offline resources and preserves SQLite/runtime 
   assert.equal(manifest.version, '9.6.0');
   assert.equal(manifest.release, 'R7.0');
   assert.equal(manifest.hotfixRevision, 71);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r71-hf71');
-  assert.equal(manifest.assets.resourceSetVersion, '9.6.0-r71-hf71');
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r70-hf71');
+  assert.equal(manifest.assets.resourceSetVersion, '9.6.0-r70-hf71');
   assert.equal(manifest.assets.resourceCount, manifest.assets.resources.length);
   assert.equal(manifest.schemaVersion, 9);
   assert.equal(manifest.workerProtocol, 13);
@@ -126,7 +126,7 @@ test('HF55 manifest pins changed offline resources and preserves SQLite/runtime 
     'js/platform/release-updater.js',
     'js/platform/service-worker-registration.js',
     'js/platform/document-export.js',
-    'manifest.webmanifest'
+    'manifest.webmanifest',
     'js/core/business-profile.js',
     'js/data/sqlite-business-module-catalog.js',
     'js/data/sqlite-page-repository-bindings.js',

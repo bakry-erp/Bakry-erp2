@@ -21,7 +21,9 @@ test('purchase return reversal restores quantity without overwriting newer produ
   const source = read('js/modules/purchase-returns.js');
   assert.match(source, /productsBefore/);
   assert.match(source, /stock\+quantity/);
-  assert.match(source, /returnQuantitiesByProduct/);
+  assert.match(source, /quantityByProduct/);
+  assert.match(source, /purchaseReturnHistory:\(item\.purchaseReturnHistory\|\|\[\]\)\.filter/);
+  assert.match(source, /currentReturned-detail\.quantity/);
   assert.match(source, /restoreMarkedFields\(item,before/);
   assert.match(source, /store:"products",method:"put"/);
   assert.match(source, /invalidateDataSnapshot/);
