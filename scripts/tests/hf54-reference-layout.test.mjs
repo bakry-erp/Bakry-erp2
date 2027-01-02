@@ -52,13 +52,13 @@ test('HF54 applies the Customers reference page canvas to all 13 remaining affec
   assert.match(hf54, /#calculator-page > div\[style\*="justify-content: center"\] > \.card[\s\S]*?width:\s*100%\s*!important/);
 
   const manifest = JSON.parse(release);
-  assert.equal(manifest.version, '9.6.3');
-  assert.equal(manifest.displayVersion, 'V9.6.3');
-  assert.equal(manifest.release, 'R7.3');
-  assert.equal(manifest.hotfixRevision, 74);
+  assert.equal(manifest.version, '9.6.4');
+  assert.equal(manifest.displayVersion, 'V9.6.4');
+  assert.equal(manifest.release, 'R7.4');
+  assert.equal(manifest.hotfixRevision, 75);
   assert.equal(manifest.schemaVersion, 9);
   assert.equal(manifest.workerProtocol, 13);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v963-r74-hf74');
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v964-r75-hf75');
 });
 
 test('HF54 constrains page children without rewriting global sidebar or business behavior', async () => {

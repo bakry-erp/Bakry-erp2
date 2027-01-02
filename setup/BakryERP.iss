@@ -1,5 +1,5 @@
 #define AppName "QistERP"
-#define AppVersion "9.6.3.74"
+#define AppVersion "9.6.4.75"
 #define AppPublisher "QistERP"
 #define AppExeName "QistERP.exe"
 #ifndef TargetArch
@@ -19,15 +19,15 @@
 
 #if TargetOS == "win7"
   #if TargetArch == "x86"
-    #define SetupBaseName "QistERP-Setup-Windows7-x86-V9.6.3-R7.3"
+    #define SetupBaseName "QistERP-Setup-Windows7-x86-V9.6.4-R7.4"
   #else
-    #define SetupBaseName "QistERP-Setup-Windows7-x64-V9.6.3-R7.3"
+    #define SetupBaseName "QistERP-Setup-Windows7-x64-V9.6.4-R7.4"
   #endif
 #else
   #if TargetArch == "x86"
-    #define SetupBaseName "QistERP-Setup-x86-V9.6.3-R7.3"
+    #define SetupBaseName "QistERP-Setup-x86-V9.6.4-R7.4"
   #else
-    #define SetupBaseName "QistERP-Setup-x64-V9.6.3-R7.3"
+    #define SetupBaseName "QistERP-Setup-x64-V9.6.4-R7.4"
   #endif
 #endif
 

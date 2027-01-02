@@ -172,7 +172,7 @@
       const qty = document.createElement('input'); qty.type = 'number'; qty.min = '1'; qty.max = '500'; qty.value = String(quantity); qty.disabled = !selected; qty.dataset.labelQuantity = '1'; qty.setAttribute('aria-label','عدد الملصقات للمنتج');
       row.append(check, details, qty); host.appendChild(row);
     });
-    if (!host.childElementCount) { const empty = document.createElement('p'); empty.className = 'qisterp-label-empty'; empty.textContent = 'لا توجد منتجات مطابقة للبحث.'; host.appendChild(empty); }
+    if (!host.childElementCount) { const empty = document.createElement('p'); empty.className = 'qisterp-label-empty'; empty.textContent = state.products.length ? 'لا توجد منتجات مطابقة للبحث أو الفئة المختارة.' : 'لا توجد منتجات في المخزون بعد. أضف المنتجات من صفحة المخزون أو المشتريات ثم افتح الملصقات مرة أخرى.'; host.appendChild(empty); }
   }
   function selectedSample() {
     if (state.mode === 'single') return state.products[0] || null;

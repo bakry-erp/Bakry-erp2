@@ -9,13 +9,13 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "icons/icon.svg?v=9.6.3-r74-hf74",
+      "src": "icons/icon.svg?v=9.6.4-r75-hf75",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icons/icon.svg?v=9.6.3-r74-hf74",
+      "src": "icons/icon.svg?v=9.6.4-r75-hf75",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=path=>fs.readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 
-test('HF74 showroom icon picker is bundled, persisted as a safe icon key and never uploads an image',()=>{
+test('HF75 showroom icon picker is bundled, persisted as a safe icon key and never uploads an image',()=>{
  const html=read('index.html'),settings=read('js/modules/settings.js'),prefs=read('js/core/local-preferences.js'),icons=read('js/ui/brand-icons.js'),profile=read('js/core/business-profile.js');
  assert.match(html,/id="set-program-icon-library"/);
  assert.match(html,/BakryBrandIcons\.togglePicker\(\)/);
@@ -22,7 +22,7 @@ test('HF74 showroom icon picker is bundled, persisted as a safe icon key and nev
  for(const theme of ['light','dark','bluegold']) assert.match(read('css/qisterp-branding-labels.css'),new RegExp('data-theme="'+theme+'"'));
 });
 
-test('HF74 product/device forms use three normal fields and two wide device identifier fields',()=>{
+test('HF75 product/device forms use three normal fields and two wide device identifier fields',()=>{
  const css=read('css/qisterp-branding-labels.css'),html=read('index.html');
  assert.match(css,/qisterp-product-core-grid[^{}]*\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/qisterp-inline-device-grid[^{}]*\{[^}]*repeat\(2,minmax\(0,1fr\)\)/);
@@ -31,7 +31,7 @@ test('HF74 product/device forms use three normal fields and two wide device iden
  assert.match(read('js/core/business-profile.js'),/prod-unit-imei1/);
 });
 
-test('HF74 product labels use current product code with Code39 and exact thermal media dimensions',()=>{
+test('HF75 product labels use current product code with Code39 and exact thermal media dimensions',()=>{
  const labels=read('js/modules/product-labels.js'),products=read('js/modules/products.js'),html=read('index.html');
  assert.match(labels,/30x20/);
  assert.match(labels,/40x25/);
@@ -46,22 +46,22 @@ test('HF74 product labels use current product code with Code39 and exact thermal
  assert.doesNotMatch(labels,/\bfetch\s*\(/);
 });
 
-test('HF74 release identity and invoice version use the same new release number',()=>{
+test('HF75 release identity and invoice version use the same new release number',()=>{
  const release=read('js/core/app-release.js'),manifest=JSON.parse(read('release.json'));
- assert.match(release,/RELEASE_VERSION = 'V9\.6\.3'/);
- assert.match(release,/build: 'R7\.3'/);
- assert.match(release,/hotfixRevision: 74/);
+ assert.match(release,/RELEASE_VERSION = 'V9\.6\.4'/);
+ assert.match(release,/build: 'R7\.4'/);
+ assert.match(release,/hotfixRevision: 75/);
  assert.match(release,/invoiceVersion: RELEASE_VERSION/);
- assert.equal(manifest.version,'9.6.3');
- assert.equal(manifest.release,'R7.3');
- assert.equal(manifest.hotfixRevision,74);
- assert.equal(manifest.invoiceVersion,'V9.6.3');
+ assert.equal(manifest.version,'9.6.4');
+ assert.equal(manifest.release,'R7.4');
+ assert.equal(manifest.hotfixRevision,75);
+ assert.equal(manifest.invoiceVersion,'V9.6.4');
  const assetNames=Object.values(manifest.desktopInstallers||{}).map(item=>item.assetName||'').join(' ');
- assert.match(assetNames,/QistERP-Setup-x64-V9\.6\.3-R7\.3/);
- assert.match(assetNames,/QistERP-Setup-Windows7-x86-V9\.6\.3-R7\.3/);
+ assert.match(assetNames,/QistERP-Setup-x64-V9\.6\.4-R7\.4/);
+ assert.match(assetNames,/QistERP-Setup-Windows7-x86-V9\.6\.4-R7\.4/);
 });
 
-test('HF74 barcode workflow supports scanner entry, product-code lookup, category filtering and saved print preferences',()=>{
+test('HF75 barcode workflow supports scanner entry, product-code lookup, category filtering and saved print preferences',()=>{
  const labels=read('js/modules/product-labels.js'),sales=read('js/modules/sales.js'),products=read('js/modules/products.js'),html=read('index.html');
  assert.match(labels,/qisterp-label-category/);
  assert.match(labels,/state\.category !== 'all'/);
