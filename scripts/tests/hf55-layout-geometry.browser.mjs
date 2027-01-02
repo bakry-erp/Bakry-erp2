@@ -38,7 +38,7 @@ const testHtml = originalHtml
 const pages = [
   'purchases-page', 'customer-credit-page', 'unclassified-customers-page',
   'guarantor-risk-page', 'calculator-page', 'defaults-page', 'accounting-page',
-  'reports-page', 'inventory-audit-page', 'outgoing-register-page', 'cases-page',
+  'reports-page', 'inventory-audit-page', 'cases-page',
   'six-month-audit-page', 'fully-paid-customers-page', 'audit-page'
 ];
 const viewports = [

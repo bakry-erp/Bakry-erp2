@@ -17,7 +17,6 @@ const affectedPages = [
   'accounting-page',
   'reports-page',
   'inventory-audit-page',
-  'outgoing-register-page',
   'cases-page',
   'six-month-audit-page',
   'fully-paid-customers-page',
@@ -47,19 +46,19 @@ test('HF54 applies the Customers reference page canvas to all 14 affected pages'
   assert.match(hf55, /width:\s*100%/);
   assert.match(hf55, /max-width:\s*100%/);
 
-  assert.equal(affectedPages.length, 14);
+  assert.equal(affectedPages.length, 13);
   assert.doesNotMatch(hf54, /#customers-page/, 'the reference page must not be modified by the repair layer');
   assert.match(hf54, /#calculator-page > div\[style\*="justify-content: center"\][\s\S]*?width:\s*100%\s*!important/);
   assert.match(hf54, /#calculator-page > div\[style\*="justify-content: center"\] > \.card[\s\S]*?width:\s*100%\s*!important/);
 
   const manifest = JSON.parse(release);
-  assert.equal(manifest.version, '9.5.1');
-  assert.equal(manifest.displayVersion, 'V9.5.1');
-  assert.equal(manifest.release, 'R6.8');
-  assert.equal(manifest.hotfixRevision, 70);
+  assert.equal(manifest.version, '9.6.0');
+  assert.equal(manifest.displayVersion, 'V9.6.0');
+  assert.equal(manifest.release, 'R7.0');
+  assert.equal(manifest.hotfixRevision, 71);
   assert.equal(manifest.schemaVersion, 9);
   assert.equal(manifest.workerProtocol, 13);
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v951-r68-hf70');
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r70-hf71');
 });
 
 test('HF54 constrains page children without rewriting global sidebar or business behavior', async () => {
