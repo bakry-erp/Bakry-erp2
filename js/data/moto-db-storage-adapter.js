@@ -36,7 +36,7 @@
 
   class SQLiteStorageDriver {
     constructor({ databaseName, bridge = global.BakrySQLiteBridge } = {}) {
-      if (!(/^(?:bakry_erp_stage3(?:c|f|g)_[a-z0-9_-]{1,60}|bakry_erp_clean_local_v1)\.sqlite$/i.test(String(databaseName || '')))) {
+      if (!(/^(?:bakry_erp_stage3(?:c|f|g)_[a-z0-9_-]{1,60}|bakry_erp2_clean_local_v1|bakry_erp2_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(databaseName || '')))) {
         throw new TypeError('اسم قاعدة SQLite غير معتمد؛ استخدم قاعدة التشغيل المحلية النظيفة أو قاعدة تشخيص معزولة.');
       }
       if (!bridge || typeof bridge.openDatabase !== 'function' || typeof bridge.request !== 'function') {

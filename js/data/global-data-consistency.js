@@ -217,7 +217,7 @@
     await MotoDB.ensureReady?.();
     const activeDriver = MotoDB.getStorageDriver?.();
     const bridgeState = window.BakrySQLiteBridge?.status?.() || {};
-    const canonicalDb = MotoDB.dbName === 'bakry_erp_clean_local_v1.sqlite'
+    const canonicalDb = /^(?:bakry_erp2_clean_local_v1|bakry_erp2_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(MotoDB.dbName || ''))
       && activeDriver?.databaseName === MotoDB.dbName;
     const browserSqlite = activeDriver?.kind === 'sqlite-opfs'
       && bridgeState.sourceEngine === 'SQLite WASM/OPFS'

@@ -1,7 +1,7 @@
 /* HF9 — Verified, rollback-protected SQLite restore UI. */
 (() => {
   'use strict';
-  const DB_NAME = 'bakry_erp_clean_local_v1.sqlite';
+  const DB_NAME = 'bakry_erp2_clean_local_v1.sqlite';
   const MAX_BYTES = 160 * 1024 * 1024;
   const el = id => document.getElementById(id);
   const hex = bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');

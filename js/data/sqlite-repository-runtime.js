@@ -1,8 +1,8 @@
-/* Bakry ERP typed SQLite Repository Runtime — V9.4.21 R6.5 HF65 / production schema v8. */
+/* Bakry ERP typed SQLite Repository Runtime — V9.5.1 R6.8 HF70 / production schema v8. */
 (() => {
   'use strict';
 
-  const DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
+  const DATABASE_NAME = 'bakry_erp2_clean_local_v1.sqlite';
   const registry = window.BakrySQLiteModuleRegistry;
   const contracts = window.BakrySQLiteRepositoryContracts;
   const WRITE_OPERATIONS_ENABLED = true;

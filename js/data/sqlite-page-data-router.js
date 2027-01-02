@@ -1,11 +1,11 @@
-/* Bakry ERP — authoritative SQLite page-data router, V9.5.1 R6.8 HF69. */
+/* Bakry ERP — authoritative SQLite page-data router, V9.5.1 R6.8 HF70. */
 (() => {
   'use strict';
   const db = window.MotoDB;
   const runtime = window.BakrySQLiteRepositoryRuntime;
   const registry = window.BakrySQLiteModuleRegistry;
   if (!db || !runtime || !registry) throw new Error('SQLite Page Router يحتاج MotoDB وRepository Runtime وModule Registry.');
-  const DATABASE = 'bakry_erp_clean_local_v1.sqlite';
+  const DATABASE = 'bakry_erp2_clean_local_v1.sqlite';
   function repositoryForStore(storeName) {
     const store = String(storeName || '');
     const candidates = registry.list().filter(module => module.stores.includes(store));
