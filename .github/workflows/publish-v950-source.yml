@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: bakry-v950-hf68-source-release
+  group: bakry-v950-hf69-source-release
   cancel-in-progress: false
 
 jobs:
@@ -23,8 +23,8 @@ jobs:
     timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: V9.5.0-R6.8-HF68
-      RELEASE_TITLE: "Bakry ERP 2 V9.5.0 R6.8 HF68"
+      RELEASE_TAG: V9.5.0-R6.8-HF69
+      RELEASE_TITLE: "Bakry ERP 2 V9.5.0 R6.8 HF69"
     steps:
       - name: Download the exact main source without Git SHA-1 checkout
         id: source
@@ -84,9 +84,9 @@ jobs:
           assert manifest.get("release") == "R6.8", "Unexpected release build"
           assert manifest.get("schemaVersion") == 9, "Multi-activity SQLite schema must be version 9"
           assert manifest.get("workerProtocol") == 13, "Unexpected worker protocol"
-          assert manifest.get("cacheName") == "bakry-erp-local-v950-r68-hf68", "HF68 cache identity mismatch"
-          assert "hotfixRevision: 68" in app_release, "Runtime identity is not HF68"
-          print("V9.5.0 R6.8 HF68 release identity verified.")
+          assert manifest.get("cacheName") == "bakry-erp-local-v950-r68-hf69", "HF69 cache identity mismatch"
+          assert "hotfixRevision: 69" in app_release, "Runtime identity is not HF68"
+          print("V9.5.0 R6.8 HF69 release identity verified.")
           PY
           node scripts/release/prepare-release-manifest.mjs --check
 
@@ -216,7 +216,7 @@ jobs:
           ASSET_DIR="$RUNNER_TEMP/v950-release-assets"
           mkdir -p "$ASSET_DIR"
           python tools/build_frontend_bundle.py
-          PROJECT_ZIP="$ASSET_DIR/BakryERP-V9.5.0-R6.8-Full-Project.zip"
+          PROJECT_ZIP="$ASSET_DIR/BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip"
           python tools/build_project_archive.py --output "$PROJECT_ZIP"
           python - "$PROJECT_ZIP" <<'PY'
           import sys, zipfile
@@ -236,8 +236,8 @@ jobs:
                   raise SystemExit("Missing required project files: " + ", ".join(missing))
           print("Complete V9.5.0 project ZIP validated.")
           PY
-          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.0-R6.8-Full-Project.zip > BakryERP-V9.5.0-R6.8-Full-Project.zip.sha256)
-          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.0-R6.8-Full-Project.zip > SHA256SUMS.txt)
+          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip > BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip.sha256)
+          (cd "$ASSET_DIR" && sha256sum BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip > SHA256SUMS.txt)
           echo "ASSET_DIR=$ASSET_DIR" >> "$GITHUB_ENV"
 
       - name: Upload the full project, checksums, and release notes
@@ -245,14 +245,14 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "$RELEASE_TAG" \
-            "$ASSET_DIR/BakryERP-V9.5.0-R6.8-Full-Project.zip" \
-            "$ASSET_DIR/BakryERP-V9.5.0-R6.8-Full-Project.zip.sha256" \
+            "$ASSET_DIR/BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip" \
+            "$ASSET_DIR/BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip.sha256" \
             "$ASSET_DIR/SHA256SUMS.txt" \
-            "RELEASE_NOTES_V9.5.0_R6.8_HF68.md" \
+            "RELEASE_NOTES_V9.5.0_R6.8_HF69.md" \
             --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --title "$RELEASE_TITLE" \
-            --notes-file "RELEASE_NOTES_V9.5.0_R6.8_HF68.md" \
+            --notes-file "RELEASE_NOTES_V9.5.0_R6.8_HF69.md" \
             --latest
 
       - name: Verify all published release assets
@@ -261,10 +261,10 @@ jobs:
           set -euo pipefail
           ASSETS="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
           for required in \
-            "BakryERP-V9.5.0-R6.8-Full-Project.zip" \
-            "BakryERP-V9.5.0-R6.8-Full-Project.zip.sha256" \
+            "BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip" \
+            "BakryERP-V9.5.0-R6.8-HF69-Full-Project.zip.sha256" \
             "SHA256SUMS.txt" \
-            "RELEASE_NOTES_V9.5.0_R6.8_HF68.md"; do
+            "RELEASE_NOTES_V9.5.0_R6.8_HF69.md"; do
             if ! grep -Fxq "$required" <<<"$ASSETS"; then
               echo "Missing release asset: $required" >&2
               exit 1
