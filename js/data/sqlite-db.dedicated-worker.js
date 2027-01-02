@@ -2,30 +2,30 @@ import {
   SQLITE_ENGINE_VERSION, initializeSchema, executeOperations, commitBatch,
   clearOperationalData, acknowledgeOutboxBatch, mutateMetaLease, snapshot,
   hasStore, hasIndex, assertDatabaseName, validateDomainRecord, inspectDeletePolicy
-} from './sqlite-storage-engine.js?v=9.6.4-r75-hf75';
+} from './sqlite-storage-engine.js?v=9.6.5-r76-hf76';
 import {
   writeStage3GProbeRecord, readStage3GProbeRecord, STAGE3G_DATABASE
-} from './sqlite-stage3g-probe-records.js?v=9.6.4-r75-hf75';
+} from './sqlite-stage3g-probe-records.js?v=9.6.5-r76-hf76';
 import {
   createSQLiteBrowserVfsAdapter, listSQLiteStorageBackends, diagnoseSQLiteOpfsAccess
-} from './sqlite-browser-vfs-adapter.js?v=9.6.4-r75-hf75';
+} from './sqlite-browser-vfs-adapter.js?v=9.6.5-r76-hf76';
 import {
   STAGE_B52_DATABASE, runStageB52StabilityProbe
-} from './sqlite-stage-b52-stability-probe.js?v=9.6.4-r75-hf75';
-import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.6.4-r75-hf75';
-import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.6.4-r75-hf75';
+} from './sqlite-stage-b52-stability-probe.js?v=9.6.5-r76-hf76';
+import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.6.5-r76-hf76';
+import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.6.5-r76-hf76';
 
 /*
- * Bakry ERP SQLite Dedicated Worker runtime — V9.6.4 R7.4 HF75 / production local SQLite 3.55.0.
+ * Bakry ERP SQLite Dedicated Worker runtime — V9.6.5 R7.5 HF76 / production local SQLite 3.55.0.
  * OPFS SAH-pool is initialized only inside this Dedicated Worker because createSyncAccessHandle
  * is restricted to Dedicated Workers by the File System API. The page creates this worker directly; Web Locks serialize same-origin OPFS ownership.
  * Stage 5 receives only keyed digests and summaries from the page; raw IndexedDB record bodies never enter this worker.
  * Only the canonical clean local database is the production data source. Stage/probe databases remain isolated and cannot become the business-data provider.
  */
-const WORKER_BUILD_VERSION = '9.6.4-r75';
-const HOTFIX_BUILD_TOKEN = '-hf75';
+const WORKER_BUILD_VERSION = '9.6.5-r76';
+const HOTFIX_BUILD_TOKEN = '-hf76';
 const RUNTIME_VERSION = '3.55.0';
-const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r75-hf75';
+const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r76-hf76';
 const LOCAL_PACKAGE_BASE = new URL('../../vendor/sqlite-wasm/3.55.0/', self.location.href);
 const ASSETS = Object.freeze({
   module: { file: 'sqlite3.mjs', localUrl: new URL('sqlite3.mjs', LOCAL_PACKAGE_BASE).href, size: 445629, gitBlobSha1: 'fd6861972da129f71e107e8bc6fcd511c6c5de93', mime: 'text/javascript' },

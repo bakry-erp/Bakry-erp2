@@ -1,7 +1,7 @@
-/* Central QistERP release identity — V9.6.4 R7.4 / HF75. */
+/* Central QistERP release identity — V9.6.5 R7.5 / HF76. */
 (() => {
   'use strict';
-  const RELEASE_VERSION = 'V9.6.4';
+  const RELEASE_VERSION = 'V9.6.5';
   const meta = document.querySelector('meta[name="bakry-app-version"]');
   if (meta) meta.content = RELEASE_VERSION.slice(1);
   const root = document.documentElement;
@@ -12,15 +12,13 @@
   });
   window.BakryAppRelease = Object.freeze({
     version: RELEASE_VERSION,
-    build: 'R7.4',
-    hotfixRevision: 75,
+    build: 'R7.5',
+    hotfixRevision: 76,
     invoiceVersion: RELEASE_VERSION,
     notes: [
-      'HF75: إزالة الجملة التوضيحية غير الضرورية من إعدادات أيقونة المعرض مع الإبقاء على وظائف الهوية.',
-      'HF75: توحيد محاذاة خانات إضافة وتعديل المنتجات عبر جميع فئات المخزون وتوسيع النافذة لاستغلال المساحة.',
-      'HF75: ربط قوائم الشركة والماركة والموديل بمكتبة المنتجات المحلية والسجلات الموجودة بالمخزون.',
-      'HF75: إضافة المنتجات الجديدة من صفحة المشتريات وربطها بالمخزون والوحدات وبنود الفاتورة داخل معاملة SQLite واحدة.',
-      'HF75: إعادة تنظيم نافذة طباعة الملصقات بخلفية معتمة ومساحة أوضح للمعاينة وقائمة المنتجات.'
+      'HF76: توحيد جميع عناوين وتنبيهات المنتج الظاهرة للمستخدم إلى Qist ERP.',
+      'HF76: ضبط حقول IMEI في المشتريات والمخزون لقبول 15 رقمًا بالضبط، مع استمرار التحقق من صحة الرقم.',
+      'HF76: إصلاح تحديث قائمة الفروع في نموذج إضافة منتج جديد مع الحفاظ على الفرع المختار.'
     ]
   });
 })();

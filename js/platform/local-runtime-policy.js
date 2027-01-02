@@ -53,10 +53,10 @@
         // remain blocked in local-only mode.
         const isLocalAiApi = isAuthenticatedLocalDesktop && /^\/api\/local-ai(?:\/|$)/i.test(url.pathname);
         if (!isSameOrigin || (isApiRoute && !(isLocalSqliteApi || isLocalAiApi))) {
-          return Promise.reject(new TypeError(`Bakry ERP local-only mode blocked network request: ${url.origin === window.location.origin ? url.pathname : url.origin}`));
+          return Promise.reject(new TypeError(`Qist ERP local-only mode blocked network request: ${url.origin === window.location.origin ? url.pathname : url.origin}`));
         }
       } catch (error) {
-        return Promise.reject(error instanceof TypeError ? error : new TypeError('Bakry ERP blocked an unrecognized network request in local-only mode.'));
+        return Promise.reject(error instanceof TypeError ? error : new TypeError('Qist ERP blocked an unrecognized network request in local-only mode.'));
       }
       return nativeFetch(input, init);
     };

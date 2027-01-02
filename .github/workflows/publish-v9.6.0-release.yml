@@ -1,4 +1,4 @@
-name: Publish QistERP V9.6.4 R7.4
+name: Publish QistERP V9.6.5 R7.5
 
 on:
   push:
@@ -23,8 +23,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       TARGET_SHA: ${{ github.sha }}
-      RELEASE_TAG: "V9.6.4-R7.4-HF75"
-      RELEASE_TITLE: "QistERP — V9.6.4 R7.4 (HF75)"
+      RELEASE_TAG: "V9.6.5-R7.5-HF76"
+      RELEASE_TITLE: "QistERP — V9.6.5 R7.5 (HF76)"
     steps:
       - name: Verify release source and wait for exact CI runs
         shell: bash
@@ -140,14 +140,14 @@ jobs:
           root = Path(os.environ["RUNNER_TEMP"]) / "bakry-release" / "source"
           manifest = json.loads((root / "release.json").read_text(encoding="utf-8"))
           release = (root / "js/core/app-release.js").read_text(encoding="utf-8")
-          assert manifest.get("version") == "9.6.4"
-          assert manifest.get("displayVersion") == "V9.6.4"
-          assert manifest.get("invoiceVersion") == "V9.6.4"
-          assert manifest.get("release") == "R7.4"
+          assert manifest.get("version") == "9.6.5"
+          assert manifest.get("displayVersion") == "V9.6.5"
+          assert manifest.get("invoiceVersion") == "V9.6.5"
+          assert manifest.get("release") == "R7.5"
           assert manifest.get("hotfixRevision") == 75
-          assert manifest.get("workerBuild") == "9.6.4-r75"
-          assert manifest.get("cacheName") == "bakry-erp2-local-v964-r75-hf75"
-          assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r75-hf75"
+          assert manifest.get("workerBuild") == "9.6.5-r76"
+          assert manifest.get("cacheName") == "bakry-erp2-local-v965-r76-hf76"
+          assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r76-hf76"
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
           assert "hotfixRevision: 75" in release
@@ -172,21 +172,21 @@ jobs:
             fi
             cp "${found[@]}" "$root/"
           }
-          fetch_artifact "$WIN10_RUN" "QistERP-Windows-x64-V9.6.4-R7.4"
-          fetch_artifact "$WIN10_RUN" "QistERP-Windows-x86-V9.6.4-R7.4"
-          fetch_artifact "$WIN7_RUN" "QistERP-Windows7-x64-V9.6.4-R7.4"
-          fetch_artifact "$WIN7_RUN" "QistERP-Windows7-x86-V9.6.4-R7.4"
+          fetch_artifact "$WIN10_RUN" "QistERP-Windows-x64-V9.6.5-R7.5"
+          fetch_artifact "$WIN10_RUN" "QistERP-Windows-x86-V9.6.5-R7.5"
+          fetch_artifact "$WIN7_RUN" "QistERP-Windows7-x64-V9.6.5-R7.5"
+          fetch_artifact "$WIN7_RUN" "QistERP-Windows7-x86-V9.6.5-R7.5"
 
           cd "$root"
           expected=(
-            "QistERP-Setup-x64-V9.6.4-R7.4.exe"
-            "QistERP-Setup-x86-V9.6.4-R7.4.exe"
-            "QistERP-Setup-Windows7-x64-V9.6.4-R7.4.exe"
-            "QistERP-Setup-Windows7-x86-V9.6.4-R7.4.exe"
-            "QistERP-Windows-x64-V9.6.4-R7.4.zip"
-            "QistERP-Windows-x86-V9.6.4-R7.4.zip"
-            "QistERP-Windows7-x64-V9.6.4-R7.4.zip"
-            "QistERP-Windows7-x86-V9.6.4-R7.4.zip"
+            "QistERP-Setup-x64-V9.6.5-R7.5.exe"
+            "QistERP-Setup-x86-V9.6.5-R7.5.exe"
+            "QistERP-Setup-Windows7-x64-V9.6.5-R7.5.exe"
+            "QistERP-Setup-Windows7-x86-V9.6.5-R7.5.exe"
+            "QistERP-Windows-x64-V9.6.5-R7.5.zip"
+            "QistERP-Windows-x86-V9.6.5-R7.5.zip"
+            "QistERP-Windows7-x64-V9.6.5-R7.5.zip"
+            "QistERP-Windows7-x86-V9.6.5-R7.5.zip"
           )
           for file in "${expected[@]}"; do
             test -s "$file" || { echo "Missing release asset: $file" >&2; exit 1; }
@@ -204,16 +204,16 @@ jobs:
           python3 tools/build_frontend_bundle.py
           git init --object-format=sha256
           git add --force -A
-          python3 tools/build_project_archive.py --output "$assets/QistERP-V9.6.4-R7.4-HF75-Full-Project.zip"
+          python3 tools/build_project_archive.py --output "$assets/QistERP-V9.6.5-R7.5-HF76-Full-Project.zip"
           cd "$assets"
-          sha256sum QistERP-V9.6.4-R7.4-HF75-Full-Project.zip > QistERP-V9.6.4-R7.4-HF75-Full-Project.zip.sha256
+          sha256sum QistERP-V9.6.5-R7.5-HF76-Full-Project.zip > QistERP-V9.6.5-R7.5-HF76-Full-Project.zip.sha256
           sha256sum *.exe *.zip *.sha256 > SHA256SUMS.txt
 
       - name: Prepare Arabic release notes
         shell: bash
         run: |
           cat > "$RUNNER_TEMP/bakry-release/assets/RELEASE_NOTES_AR.md" <<'EOF'
-          # QistERP — V9.6.4 R7.4 HF75
+          # QistERP — V9.6.5 R7.5 HF76
 
           تحديث موحد للتعديلات الأربعة المعتمدة، مع الحفاظ على قاعدة SQLite المحلية ومخطط البيانات الحالي دون تغيير.
 
@@ -225,10 +225,10 @@ jobs:
           - إعادة تصميم نافذة طباعة ملصقات المنتجات بخلفية معتمة ومتوافقة مع الثيمات، وتوزيع أفضل للمعاينة وقائمة المنتجات وأدوات التحكم، مع توضيح حالة المخزون الفارغ.
 
           ## الإصدار والتوافق
-          - إصدار البرنامج والفواتير: **V9.6.4**
-          - البناء: **R7.4**
-          - Hotfix: **HF75**
-          - إصدار عامل SQLite: **9.6.4-r75**
+          - إصدار البرنامج والفواتير: **V9.6.5**
+          - البناء: **R7.5**
+          - Hotfix: **HF76**
+          - إصدار عامل SQLite: **9.6.5-r76**
           - بروتوكول SQLite: **13** — دون تغيير.
           - مخطط SQLite: **9** — دون ترحيل بنية البيانات.
 
@@ -266,24 +266,24 @@ jobs:
           fi
           ASSETS="$(jq -r '.assets[].name' <<<"$RELEASE_JSON")"
           REQUIRED_ASSETS=(
-            "QistERP-Setup-x64-V9.6.4-R7.4.exe"
-            "QistERP-Setup-x64-V9.6.4-R7.4.exe.sha256"
-            "QistERP-Windows-x64-V9.6.4-R7.4.zip"
-            "QistERP-Windows-x64-V9.6.4-R7.4.zip.sha256"
-            "QistERP-Setup-x86-V9.6.4-R7.4.exe"
-            "QistERP-Setup-x86-V9.6.4-R7.4.exe.sha256"
-            "QistERP-Windows-x86-V9.6.4-R7.4.zip"
-            "QistERP-Windows-x86-V9.6.4-R7.4.zip.sha256"
-            "QistERP-Setup-Windows7-x64-V9.6.4-R7.4.exe"
-            "QistERP-Setup-Windows7-x64-V9.6.4-R7.4.exe.sha256"
-            "QistERP-Windows7-x64-V9.6.4-R7.4.zip"
-            "QistERP-Windows7-x64-V9.6.4-R7.4.zip.sha256"
-            "QistERP-Setup-Windows7-x86-V9.6.4-R7.4.exe"
-            "QistERP-Setup-Windows7-x86-V9.6.4-R7.4.exe.sha256"
-            "QistERP-Windows7-x86-V9.6.4-R7.4.zip"
-            "QistERP-Windows7-x86-V9.6.4-R7.4.zip.sha256"
-            "QistERP-V9.6.4-R7.4-HF75-Full-Project.zip"
-            "QistERP-V9.6.4-R7.4-HF75-Full-Project.zip.sha256"
+            "QistERP-Setup-x64-V9.6.5-R7.5.exe"
+            "QistERP-Setup-x64-V9.6.5-R7.5.exe.sha256"
+            "QistERP-Windows-x64-V9.6.5-R7.5.zip"
+            "QistERP-Windows-x64-V9.6.5-R7.5.zip.sha256"
+            "QistERP-Setup-x86-V9.6.5-R7.5.exe"
+            "QistERP-Setup-x86-V9.6.5-R7.5.exe.sha256"
+            "QistERP-Windows-x86-V9.6.5-R7.5.zip"
+            "QistERP-Windows-x86-V9.6.5-R7.5.zip.sha256"
+            "QistERP-Setup-Windows7-x64-V9.6.5-R7.5.exe"
+            "QistERP-Setup-Windows7-x64-V9.6.5-R7.5.exe.sha256"
+            "QistERP-Windows7-x64-V9.6.5-R7.5.zip"
+            "QistERP-Windows7-x64-V9.6.5-R7.5.zip.sha256"
+            "QistERP-Setup-Windows7-x86-V9.6.5-R7.5.exe"
+            "QistERP-Setup-Windows7-x86-V9.6.5-R7.5.exe.sha256"
+            "QistERP-Windows7-x86-V9.6.5-R7.5.zip"
+            "QistERP-Windows7-x86-V9.6.5-R7.5.zip.sha256"
+            "QistERP-V9.6.5-R7.5-HF76-Full-Project.zip"
+            "QistERP-V9.6.5-R7.5-HF76-Full-Project.zip.sha256"
             "SHA256SUMS.txt"
             "RELEASE_NOTES_AR.md"
           )
@@ -298,4 +298,4 @@ jobs:
             echo "Expected exactly 20 release assets; found $ASSET_COUNT." >&2
             exit 1
           fi
-          echo "Verified all 20 published QistERP V9.6.4 R7.4 HF75 release assets."
+          echo "Verified all 20 published QistERP V9.6.5 R7.5 HF76 release assets."

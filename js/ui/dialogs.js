@@ -19,7 +19,7 @@
                 <header class="bakry-dialog-header">
                     <span class="bakry-dialog-mark" aria-hidden="true"><i class="fa-solid fa-motorcycle"></i></span>
                     <div class="bakry-dialog-brand-wrap">
-                        <strong id="bakry-dialog-title">Bakry ERP</strong>
+                        <strong id="bakry-dialog-title">Qist ERP</strong>
                         <small>تنبيه النظام</small>
                     </div>
                 </header>

@@ -214,7 +214,7 @@
 
   // Report transport readiness without relying on WebView2's JS bridge injection.
   callNative('get_native_status').then(status => {
-    if (!status?.ready) notify('خدمات Windows لم تكتمل تهيئتها. راجع سجل Bakry ERP المحلي.');
+    if (!status?.ready) notify('خدمات Windows لم تكتمل تهيئتها. راجع سجل Qist ERP المحلي.');
   }).catch(error => {
     console.error('Bakry native loopback bridge initialization failed:', error);
     notify(`تعذر بدء خدمات Windows المحلية: ${error.message || error}`);

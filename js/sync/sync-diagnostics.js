@@ -123,7 +123,7 @@
     const lastBackupAt = await MotoDB.getMeta('bakry_local_backup_last_at').catch(() => null);
     const analysis = summarize(outbox, conflictMap, { tenantId, deviceId });
     return {
-      product: 'Bakry ERP',
+      product: 'Qist ERP',
       report_type: 'read_only_sync_forensics',
       report_version: VERSION,
       generated_at: new Date().toISOString(),

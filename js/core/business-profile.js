@@ -250,6 +250,20 @@
       return rows.filter(product=>RETAIL_ACTIVITY_IDS.includes(String(product.businessCategory||product.category||'').trim().toLowerCase()));
     },
 
+    syncProductBranchDropdown(preserveSelection = true) {
+      const branch = document.getElementById('prod-unit-branch');
+      if (!branch) return 0;
+      const selected = preserveSelection ? String(branch.value || '') : '';
+      const names = Array.isArray(BRANCHES)
+        ? [...new Set(BRANCHES.map(name => String(name || '').trim()).filter(Boolean))]
+        : [];
+      branch.replaceChildren(new Option(names.length ? 'اختر الفرع' : 'أضف فرعاً من الإعدادات أولاً', ''));
+      names.forEach(name => branch.add(new Option(name, name)));
+      if (selected && names.includes(selected)) branch.value = selected;
+      branch.dataset.optionsReady = '1';
+      return names.length;
+    },
+
     ensureProductFields() {
       const form=document.getElementById('product-form');
       const brandInput=document.getElementById('prod-brand');
@@ -296,7 +310,7 @@
       let deviceHost=form.querySelector('#qisterp-new-mobile-unit');
       if(!deviceHost){
         deviceHost=document.createElement('section');deviceHost.id='qisterp-new-mobile-unit';deviceHost.className='qisterp-field-section col-span-2';
-        deviceHost.innerHTML='<div class="qisterp-section-heading"><strong>بيانات الجهاز المضاف للمخزون</strong><small>أدخل بيانات أول هاتف في نفس عملية إضافة المنتج.</small></div><div class="qisterp-inline-device-grid"><div class="form-group"><label for="prod-unit-serial">Serial Number</label><input id="prod-unit-serial" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div><div class="form-group"><label for="prod-unit-imei1">IMEI 1</label><input id="prod-unit-imei1" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="15 digits"></div><div class="form-group"><label for="prod-unit-imei2">IMEI 2 (اختياري)</label><input id="prod-unit-imei2" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="15 digits (optional)"></div><div class="form-group"><label for="prod-unit-branch">فرع تواجد الجهاز</label><select id="prod-unit-branch" class="form-control"><option value="">اختر الفرع</option></select></div><div class="form-group"><label for="prod-unit-color">اللون</label><input id="prod-unit-color" type="text" maxlength="60" placeholder="اختياري"></div><div class="form-group"><label for="prod-unit-condition">حالة الهاتف</label><select id="prod-unit-condition"><option value="new">جديد</option><option value="used">مستعمل</option></select></div><div class="form-group"><label for="prod-unit-cost">تكلفة شراء الجهاز (ج.م)</label><input id="prod-unit-cost" type="number" min="0" step="0.01" value="0"></div></div>';
+        deviceHost.innerHTML='<div class="qisterp-section-heading"><strong>بيانات الجهاز المضاف للمخزون</strong><small>أدخل بيانات أول هاتف في نفس عملية إضافة المنتج.</small></div><div class="qisterp-inline-device-grid"><div class="form-group"><label for="prod-unit-serial">Serial Number</label><input id="prod-unit-serial" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div><div class="form-group"><label for="prod-unit-imei1">IMEI 1</label><input id="prod-unit-imei1" type="text" maxlength="15" minlength="15" pattern="[0-9]{15}" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="15 digits"></div><div class="form-group"><label for="prod-unit-imei2">IMEI 2 (اختياري)</label><input id="prod-unit-imei2" type="text" maxlength="15" minlength="15" pattern="[0-9]{15}" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="15 digits (optional)"></div><div class="form-group"><label for="prod-unit-branch">فرع تواجد الجهاز</label><select id="prod-unit-branch" class="form-control"><option value="">اختر الفرع</option></select></div><div class="form-group"><label for="prod-unit-color">اللون</label><input id="prod-unit-color" type="text" maxlength="60" placeholder="اختياري"></div><div class="form-group"><label for="prod-unit-condition">حالة الهاتف</label><select id="prod-unit-condition"><option value="new">جديد</option><option value="used">مستعمل</option></select></div><div class="form-group"><label for="prod-unit-cost">تكلفة شراء الجهاز (ج.م)</label><input id="prod-unit-cost" type="number" min="0" step="0.01" value="0"></div></div>';
         categoryFieldsHost.after(deviceHost);
       }
       let productUnitsHost=form.querySelector('#qisterp-product-units-panel');
@@ -336,8 +350,7 @@
         model.addEventListener('change',()=>{if(model.value)window.BakryRetailProductCatalog?.applyToForm(model.value,form);});
         maker.dataset.retailBound='1';
       }
-      const branch=document.getElementById('prod-unit-branch');
-      if(branch&&branch.dataset.optionsReady!=='1'){(BRANCHES||[]).forEach(name=>branch.add(new Option(name,name)));branch.dataset.optionsReady='1';}
+      this.syncProductBranchDropdown(true);
       [document.getElementById('prod-unit-imei1'),document.getElementById('prod-unit-imei2')].filter(Boolean).forEach(input=>{
         if(input.dataset.qisterpImeiReady==='1')return;
         input.addEventListener('input',()=>{
@@ -383,8 +396,8 @@
         host=document.createElement('div');host.id='mobile-unit-identifiers';host.className='form-grid';
         host.innerHTML=
           '<div class="form-group"><label for="unit-serial-number">Serial Number</label><input id="unit-serial-number" type="text" maxlength="120" dir="ltr" autocomplete="off" placeholder="Serial Number"></div>'+
-          '<div class="form-group"><label for="unit-imei1">IMEI 1</label><input id="unit-imei1" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 1"></div>'+
-          '<div class="form-group"><label for="unit-imei2">IMEI 2 (اختياري)</label><input id="unit-imei2" type="text" maxlength="15" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2"></div>'+
+          '<div class="form-group"><label for="unit-imei1">IMEI 1</label><input id="unit-imei1" type="text" maxlength="15" minlength="15" pattern="[0-9]{15}" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 1"></div>'+
+          '<div class="form-group"><label for="unit-imei2">IMEI 2 (اختياري)</label><input id="unit-imei2" type="text" maxlength="15" minlength="15" pattern="[0-9]{15}" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="IMEI 2"></div>'+
           '<div class="form-group"><label for="unit-condition">حالة الهاتف</label><select id="unit-condition"><option value="new">جديد</option><option value="used">مستعمل</option></select></div>';
         colorGroup.parentNode?.insertBefore(host,colorGroup.nextSibling);
       }
@@ -397,8 +410,8 @@
         host.hidden=!mobile;
         host.setAttribute('aria-hidden',String(!mobile));
         if(serial){serial.required=mobile;serial.maxLength=120;}
-        if(imei1){imei1.closest('.form-group').hidden=!mobile;imei1.required=mobile;imei1.maxLength=15;imei1.setAttribute('maxlength','15');}
-        if(imei2){imei2.closest('.form-group').hidden=!mobile;imei2.maxLength=15;imei2.setAttribute('maxlength','15');}
+        if(imei1){imei1.closest('.form-group').hidden=!mobile;imei1.required=mobile;imei1.maxLength=15;imei1.minLength=15;imei1.setAttribute('maxlength','15');imei1.setAttribute('minlength','15');imei1.setAttribute('pattern','[0-9]{15}');}
+        if(imei2){imei2.closest('.form-group').hidden=!mobile;imei2.required=false;imei2.maxLength=15;imei2.minLength=15;imei2.setAttribute('maxlength','15');imei2.setAttribute('minlength','15');imei2.setAttribute('pattern','[0-9]{15}');}
         if(condition){condition.closest('.form-group').hidden=!mobile;if(!condition.value)condition.value='new';}
         [imei1,imei2].filter(Boolean).forEach(input=>{
           if(input.dataset.qisterpDigitsBound==='1')return;

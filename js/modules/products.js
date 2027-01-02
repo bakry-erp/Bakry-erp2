@@ -445,7 +445,7 @@ Object.assign(App.Products, {
     const branch=String(document.getElementById('unit-branch')?.value||'').trim();
     if(!branch){alert('اختر فرع تواجد المنتج.');return;}
     const serial=String(document.getElementById('unit-serial-number')?.value||'').trim();
-    const normalizeImei=value=>String(value||'').replace(/[٠-٩۰-۹]/g,ch=>{const code=ch.charCodeAt(0);return String(code>=0x06f0&&code<=0x06f9?code-0x06f0:code-0x0660);}).replace(/\s+/g,'');
+    const normalizeImei=value=>String(value||'').replace(/[٠-٩۰-۹]/g,ch=>{const code=ch.charCodeAt(0);return String(code>=0x06f0&&code<=0x06f9?code-0x06f0:code-0x0660);}).replace(/[^0-9]/g,'').slice(0,15);
     const imei1=normalizeImei(document.getElementById('unit-imei1')?.value);
     const imei2=normalizeImei(document.getElementById('unit-imei2')?.value);
     const validImei=value=>{
