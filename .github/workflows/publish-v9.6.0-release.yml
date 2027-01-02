@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: qisterp-v964-release
+  group: qisterp-v965-release
   cancel-in-progress: true
 
 jobs:
@@ -144,13 +144,13 @@ jobs:
           assert manifest.get("displayVersion") == "V9.6.5"
           assert manifest.get("invoiceVersion") == "V9.6.5"
           assert manifest.get("release") == "R7.5"
-          assert manifest.get("hotfixRevision") == 75
+          assert manifest.get("hotfixRevision") == 76
           assert manifest.get("workerBuild") == "9.6.5-r76"
           assert manifest.get("cacheName") == "bakry-erp2-local-v965-r76-hf76"
           assert manifest.get("sqliteRuntimeCache") == "bakry-erp2-sqlite-runtime-3.55.0-r76-hf76"
           assert manifest.get("schemaVersion") == 9
           assert manifest.get("resourceCount") == len(manifest.get("assets", {}).get("resources", []))
-          assert "hotfixRevision: 75" in release
+          assert "hotfixRevision: 76" in release
           print("Release identity and source schema verified.")
           PY
 
