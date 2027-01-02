@@ -12,7 +12,9 @@ Object.assign(App, {
 
     const customers = Array.isArray(allCustomers) ? allCustomers : [];
     const customer = customers.find(row =>
-      includes(row.name) || includes(row.phone) || includes(row.nid) || includes(row.code)
+      includes(row.name) || includes(row.code) ||
+      includes(row.phone) || includes(decrypt(row.phone)) ||
+      includes(row.nid) || includes(decrypt(row.nid))
     );
     if (customer) {
       await this.switchTab('customers');
