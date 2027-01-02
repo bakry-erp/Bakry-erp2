@@ -616,7 +616,7 @@
       },
       {
         "url": "./js/modules/inventory-audit-pdf.js?v=9.6.0-r71-hf71",
-        "sha256": "ae4404b8ee531042c55b88a53516defa9f1572689771c0be7579178a772fb99e",
+        "sha256": "b1579bda94cf3e7ca271a037df4510d718dad153546c4c8c21e178b9b30df23b",
         "required": true
       },
       {
@@ -691,7 +691,7 @@
       },
       {
         "url": "./js/platform/release-updater.js?v=9.6.0-r71-hf71",
-        "sha256": "8df61023a7339354f104088ba9f3437b50f256f5afeb5bb4a11cc33352b61b1f",
+        "sha256": "78c069165dd9499f968bc0f1e74533ec962268821675ff17335f592b62f39d24",
         "required": true
       },
       {
@@ -1041,7 +1041,7 @@
       },
       {
         "url": "./js/modules/inventory-audit-pdf.js",
-        "sha256": "ae4404b8ee531042c55b88a53516defa9f1572689771c0be7579178a772fb99e",
+        "sha256": "b1579bda94cf3e7ca271a037df4510d718dad153546c4c8c21e178b9b30df23b",
         "required": true
       },
       {
@@ -1186,7 +1186,7 @@
       },
       {
         "url": "./js/platform/release-updater.js",
-        "sha256": "8df61023a7339354f104088ba9f3437b50f256f5afeb5bb4a11cc33352b61b1f",
+        "sha256": "78c069165dd9499f968bc0f1e74533ec962268821675ff17335f592b62f39d24",
         "required": true
       },
       {
@@ -1851,12 +1851,12 @@
       },
       {
         "url": "./css/hf9-customer-statement.css?v=9.6.0-r71-hf71",
-        "sha256": "9e850630a3818fdf8669353f4c52a07bd7305fa36ca465fd9bc0e71e39469a0f",
+        "sha256": "ec1d4f4c77c1f9346cd7afa0762ffceb8431c39df4d2f8f93b3cabecf61ab22e",
         "required": true
       },
       {
         "url": "./css/document-export.css?v=9.6.0-r71-hf71",
-        "sha256": "ddc0cc01311c3bdbe2de308ffe919f5b30d7fe7d384810aa45c2896dda782fa9",
+        "sha256": "8a9b5bd587b427961576b786e91c4acbf128335675f22c0c036e89fe81031754",
         "required": true
       },
       {
