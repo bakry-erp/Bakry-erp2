@@ -145,6 +145,27 @@ App.Settings = {
             };
             const sidebarBrand = document.getElementById('sidebar-brand-name');
             const sidebarText = sidebarBrand?.querySelector('span') || sidebarBrand;
+            const appIcon = document.querySelector('.sidebar-brand .bakry-brand-mark img');
+            const iconPreview = document.getElementById('set-program-icon-preview');
+            if (appIcon) { appIcon.src = BRANDING.programIcon || 'icons/icon-192.png'; appIcon.alt = 'أيقونة البرنامج'; }
+            if (iconPreview) iconPreview.src = BRANDING.programIcon || 'icons/icon-192.png';
+            const iconPicker = document.getElementById('set-program-icon');
+            if (iconPicker && iconPicker.dataset.previewBound !== '1') {
+                iconPicker.addEventListener('change', () => {
+                    const file = iconPicker.files?.[0];
+                    if (!file) { if (iconPreview) iconPreview.src = BRANDING.programIcon || 'icons/icon-192.png'; return; }
+                    if (!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(file.type) || file.size > 350 * 1024) {
+                        iconPicker.value = '';
+                        alert('اختر صورة PNG أو JPG أو WebP أو SVG لا تتجاوز 350 كيلوبايت.');
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => { if (iconPreview) iconPreview.src = String(reader.result || 'icons/icon-192.png'); };
+                    reader.onerror = () => alert('تعذر قراءة ملف الأيقونة.');
+                    reader.readAsDataURL(file);
+                });
+                iconPicker.dataset.previewBound = '1';
+            }
             buildBrandMarkup(sidebarText);
             const showroomSubtitle = document.getElementById('qisterp-showroom-subtitle');
             if (showroomSubtitle) showroomSubtitle.textContent = 'نظام إدارة معرض ' + name;
@@ -193,7 +214,21 @@ App.Settings = {
             }
 
             const name    = document.getElementById('set-brand-name').value.trim();
-            const logo    = '';
+            const iconInput = document.getElementById('set-program-icon');
+            const iconFile = iconInput?.files?.[0] || null;
+            let programIcon = String(BRANDING.programIcon || '');
+            if (iconFile) {
+                if (!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(iconFile.type) || iconFile.size > 350 * 1024) {
+                    alert('اختر صورة PNG أو JPG أو WebP أو SVG لا تتجاوز 350 كيلوبايت.');
+                    return false;
+                }
+                programIcon = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result || ''));
+                    reader.onerror = () => reject(new Error('تعذر قراءة ملف الأيقونة.'));
+                    reader.readAsDataURL(iconFile);
+                });
+            }
             const address = document.getElementById('set-address').value.trim();
             const phone   = document.getElementById('set-phone').value.trim();
             const theme   = document.getElementById('set-theme-select').value;
@@ -203,6 +238,7 @@ App.Settings = {
 
             // Update global branding object
             BRANDING.name    = name    || BRANDING.name;
+            BRANDING.programIcon = programIcon;
             BRANDING.logo    = '';
             BRANDING.address = address;
             BRANDING.phone   = phone;
@@ -247,6 +283,7 @@ App.Settings = {
                 const sharedSettings = { ...BRANDING };
                 delete sharedSettings.theme;
                 delete sharedSettings.logo;
+                delete sharedSettings.programIcon;
                 if (existingSettings) await MotoDB.update('branches', { ...existingSettings, settings: sharedSettings });
                 else await MotoDB.add('branches', { configType: 'business_settings', settings: sharedSettings, active: true });
                 sharedSettingsSaved = true;

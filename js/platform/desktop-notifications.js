@@ -26,7 +26,7 @@
     const card = document.createElement('section'); card.className = 'bakry-desktop-toast'; card.dataset.toastId = String(++nextId);
     const icon = document.createElement('span'); icon.className = 'bakry-desktop-toast-icon'; icon.textContent = options.kind === 'success' ? '✓' : options.kind === 'error' ? '!' : '🔔';
     const content = document.createElement('div');
-    const heading = document.createElement('h3'); heading.className='bakry-desktop-toast-title'; heading.textContent=String(title || 'Bakry ERP');
+    const heading = document.createElement('h3'); heading.className='bakry-desktop-toast-title'; heading.textContent=String(title || 'QistERP');
     const body = document.createElement('div'); body.className='bakry-desktop-toast-body'; body.textContent=String(message || '');
     content.append(heading,body);
     const close=document.createElement('button');close.type='button';close.className='bakry-desktop-toast-close';close.setAttribute('aria-label','إغلاق');close.textContent='×';close.addEventListener('click',()=>dismiss(card),{once:true});

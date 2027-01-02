@@ -55,3 +55,41 @@ test('retired vehicle, traffic, cashier and outgoing-register files are absent f
   const html = read('index.html');
   assert.doesNotMatch(html, /traffic-page|outgoing-register-page|cashier-page|js\/modules\/(?:traffic|cashier|outgoing-register)\.js/);
 });
+
+
+test('new mobile model and first handset are committed atomically from one form',()=>{
+  const profile=read('js/core/business-profile.js'),products=read('js/modules/products.js');
+  assert.match(profile,/qisterp-new-mobile-unit/);
+  assert.match(profile,/prod-unit-serial/);
+  assert.match(profile,/prod-unit-imei1/);
+  assert.match(profile,/prod-unit-imei2/);
+  assert.doesNotMatch(profile,/qisterp-mobile-specifications|مواصفات الهاتف/);
+  assert.match(products,/commitBusinessBundle\(writes/);
+  assert.match(products,/Serial أو IMEI مسجل بالفعل/);
+  assert.match(products,/condition:read\('prod-unit-condition'\)\|\|'new'/);
+});
+
+test('phone condition is preserved in linked edits and new/used purchase flow',()=>{
+  const consistency=read('js/data/global-data-consistency.js'),products=read('js/modules/products.js'),purchase=read('js/modules/hf9-features.js');
+  assert.match(consistency,/units: new Set\([^\n]*'condition'/);
+  assert.match(products,/condition:String\(document\.getElementById\('unit-condition'\)\?\.value\|\|'new'\)/);
+  assert.match(purchase,/condition:value\.condition/);
+  assert.match(purchase,/value\.condition==="used"\?"مستعملة":"جديدة"/);
+});
+
+
+test('purchase category unlocks maker and product cascades; mobile condition is explicit',()=>{
+ const purchase=read('js/modules/hf9-features.js');
+ assert.match(purchase,/maker\.disabled=!category/);
+ assert.match(purchase,/productSelect\.disabled=true/);
+ assert.match(purchase,/hf9-line-condition/);
+ assert.match(purchase,/value\.condition/);
+});
+
+test('stock alerts include quantity-managed categories and avoid nested product-unit scans',()=>{
+ const dashboard=read('js/modules/dashboard.js');
+ assert.match(dashboard,/availableByProduct = new Map\(\)/);
+ assert.match(dashboard,/product\.stockQuantity/);
+ assert.match(dashboard,/App\.PageData\?\.getSnapshot/);
+ assert.doesNotMatch(dashboard,/allProducts\.forEach\(p\s*=>\s*\{\s*const count = allUnits\.filter/);
+});

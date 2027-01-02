@@ -7,8 +7,10 @@ const read=path=>fs.readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 test('central retail release source parses and identifies the current build',()=>{
  const source=read('js/core/app-release.js');
  assert.doesNotThrow(()=>new vm.Script(source,{filename:'js/core/app-release.js'}));
- assert.match(source,/RELEASE_VERSION = 'V9\.6\.1'/);
- assert.match(source,/hotfixRevision: 72/);
+ assert.match(source,/RELEASE_VERSION = 'V9\.6\.2'/);
+ assert.match(source,/build: 'R7\.2'/);
+ assert.match(source,/hotfixRevision: 73/);
+ assert.match(source,/invoiceVersion: RELEASE_VERSION/);
 });
 
 test('active UI is limited to the four requested retail families',()=>{
@@ -25,14 +27,19 @@ test('active UI is limited to the four requested retail families',()=>{
 test('offline retail catalog supports manufacturer/model lookup and editable specifications',()=>{
  const catalog=read('js/data/retail-product-catalog.js'),profile=read('js/core/business-profile.js'),products=read('js/modules/products.js');
  assert.match(catalog,/listByManufacturer/);assert.match(catalog,/manufacturers\(category\)/);assert.match(catalog,/applyToForm/);
- assert.match(profile,/retail-category-fields/);assert.match(profile,/categoryFieldsSchema/);assert.doesNotMatch(profile,/retail-product-specifications|المواصفات الفنية/);assert.match(profile,/بيانات خاصة بالقسم/);
+ assert.match(profile,/retail-category-fields/);assert.match(profile,/categoryFieldsSchema/);assert.doesNotMatch(profile,/retail-product-specifications|المواصفات الفنية/);assert.match(profile,/بيانات الصنف/);
  assert.match(products,/specifications/);assert.match(products,/openModelCard/);assert.match(products,/BakryRetailProductCatalog/);
 });
 
 test('purchase flow separates serialized phones from quantity-stock retail goods',()=>{
  const purchases=read('js/modules/hf9-features.js');
  assert.match(purchases,/hf9-line-serial/);assert.match(purchases,/hf9-line-imei1/);assert.match(purchases,/hf9-line-imei2/);
- assert.match(purchases,/stockQuantity/);assert.match(purchases,/purchaseCategory\(product\)/);
+ assert.match(purchases,/stockQuantity/);assert.match(purchases,/purchaseCategory\(product,line\)/);
+ assert.match(purchases,/hf9-line-category/);
+ assert.match(purchases,/hf9-line-manufacturer/);
+ assert.match(purchases,/hf9-line-condition/);
+ assert.match(purchases,/onPurchaseCategoryChange/);
+ assert.match(purchases,/IMEI 1 وIMEI 2 لا يمكن أن يكونا متطابقين/);
  assert.doesNotMatch(purchases,/hf9-line-chassis|hf9-line-motor|رقم الشاسيه|رقم الموتور/);
 });
 

@@ -3,7 +3,7 @@ App.Dashboard = {
         _renderSequence: 0,
         render: async function() {
             const renderSequence = ++this._renderSequence;
-            const snapshot = await MotoDB.getSnapshot(['sales', 'transactions', 'installments', 'supplier_dues', 'customers']);
+            const snapshot = await (App.PageData?.getSnapshot ? App.PageData.getSnapshot(['sales', 'transactions', 'installments', 'supplier_dues', 'customers']) : MotoDB.getSnapshot(['sales', 'transactions', 'installments', 'supplier_dues', 'customers']));
             if (renderSequence !== this._renderSequence || !document.getElementById('dashboard-page')?.classList.contains('active')) return;
             const { sales, transactions: txs, installments, supplier_dues: supplierDues, customers } = snapshot;
             
@@ -219,14 +219,20 @@ App.Dashboard = {
             const outOfStockProducts = [];
             const criticalLowStockProducts = [];
             
-            allProducts.forEach(p => {
-                const count = allUnits.filter(u => u.productId === p.id && u.status === 'متاح').length;
-                const modelLabel = String(p.modelName || p.productName || p.brand || p.code || 'منتج');
-                if (count === 0) {
-                    outOfStockProducts.push({ name: modelLabel, count: 0 });
-                } else if (count === 1) {
-                    criticalLowStockProducts.push({ name: modelLabel, count: 1 });
-                }
+            const availableByProduct = new Map();
+            (allUnits || []).forEach(unit => {
+                if (String(unit.status || '') !== 'متاح') return;
+                const key=Number(unit.productId);
+                availableByProduct.set(key,(availableByProduct.get(key)||0)+1);
+            });
+            allProducts.forEach(product => {
+                const category=String(product.businessCategory||product.category||'').toLowerCase();
+                const count=category==='mobiles'
+                    ? (availableByProduct.get(Number(product.id))||0)
+                    : Math.max(0,Math.floor(Number(product.stockQuantity)||0));
+                const modelLabel=String(product.modelName||product.productName||product.brand||product.code||'منتج');
+                if(count===0)outOfStockProducts.push({name:modelLabel,count:0});
+                else if(count===1)criticalLowStockProducts.push({name:modelLabel,count:1});
             });
 
             // Out of stock alert
@@ -305,106 +311,48 @@ App.Dashboard = {
         },
 
         renderStockChart: function() {
-            const stockGroups = {};
-            let totalAvailableUnits = 0;
-
-            allUnits.forEach(u => {
-                if (u.status === 'متاح') {
-                    totalAvailableUnits++;
-                    const prod = allProducts.find(p => p.id === u.productId);
-                    if (prod) {
-                        const modelName = `${prod.brand || ''} (${prod.year || ''}) - ${prod.cc || ''}`.trim();
-                        const key = `${modelName}_${u.color || 'عام'}`;
-                        if (!stockGroups[key]) {
-                            stockGroups[key] = {
-                                model: modelName,
-                                color: u.color || 'عام',
-                                count: 0
-                            };
-                        }
-                        stockGroups[key].count++;
-                    }
+            const stockGroups=new Map(),availableByProduct=new Map();
+            const productById=new Map((allProducts||[]).map(product=>[Number(product.id),product]));
+            (allUnits||[]).forEach(unit=>{
+                if(String(unit.status||'')!=='متاح')return;
+                const id=Number(unit.productId),product=productById.get(id);
+                availableByProduct.set(id,(availableByProduct.get(id)||0)+1);
+                if(!product)return;
+                const model=String(product.modelName||product.productName||product.brand||product.code||'منتج');
+                const color=String(unit.color||'عام'),key=id+':'+color;
+                const group=stockGroups.get(key)||{model,color,count:0};group.count++;stockGroups.set(key,group);
+            });
+            let totalAvailable=0,outOfStockCount=0;
+            (allProducts||[]).forEach(product=>{
+                const category=String(product.businessCategory||product.category||'').toLowerCase();
+                const isMobile=category==='mobiles';
+                const count=isMobile?(availableByProduct.get(Number(product.id))||0):Math.max(0,Math.floor(Number(product.stockQuantity)||0));
+                totalAvailable+=count;
+                if(count===0)outOfStockCount++;
+                if(!isMobile&&count>0){
+                    const model=String(product.modelName||product.productName||product.brand||product.code||'منتج');
+                    stockGroups.set('quantity:'+Number(product.id),{model,color:'—',count});
                 }
             });
-
-            const groups = Object.values(stockGroups).sort((a, b) => b.count - a.count);
-            
-            // Calculate Out of stock products count
-            let outOfStockCount = 0;
-            allProducts.forEach(p => {
-                const count = allUnits.filter(u => u.productId === p.id && u.status === 'متاح').length;
-                if (count === 0) outOfStockCount++;
-            });
-
-            // Update KPI elements
-            const kpiTotalEl = document.getElementById('stock-kpi-total-units');
-            const kpiModelsEl = document.getElementById('stock-kpi-models-count');
-            const kpiOutEl = document.getElementById('stock-kpi-out-count');
-            const totalBadgeEl = document.getElementById('dashboard-stock-total-badge');
-
-            if (kpiTotalEl) kpiTotalEl.textContent = totalAvailableUnits;
-            if (kpiModelsEl) kpiModelsEl.textContent = groups.length;
-            if (kpiOutEl) kpiOutEl.textContent = outOfStockCount;
-            if (totalBadgeEl) totalBadgeEl.textContent = `${totalAvailableUnits} متاح بالمخزن`;
-
-            const legendEl = document.getElementById('dashboard-stock-legend');
-            if (!legendEl) return;
-            legendEl.innerHTML = '';
-
-            if (groups.length === 0) {
-                legendEl.innerHTML = `
-                    <div style="text-align: center; padding: 40px 15px; color: var(--text-secondary);">
-                        <i class="fa-solid fa-box-open" style="font-size: 32px; color: rgba(255,255,255,0.2); margin-bottom: 10px;"></i>
-                        <p style="margin: 0; font-size: 13px;">لا توجد أي وحدات بضاعة متاحة في المخزن حالياً.</p>
-                    </div>
-                `;
+            const groups=[...stockGroups.values()].sort((a,b)=>b.count-a.count);
+            const totalEl=document.getElementById('stock-kpi-total-units'),modelsEl=document.getElementById('stock-kpi-models-count');
+            const outEl=document.getElementById('stock-kpi-out-count'),badgeEl=document.getElementById('dashboard-stock-total-badge');
+            if(totalEl)totalEl.textContent=totalAvailable.toLocaleString('ar-EG');
+            if(modelsEl)modelsEl.textContent=groups.length.toLocaleString('ar-EG');
+            if(outEl)outEl.textContent=outOfStockCount.toLocaleString('ar-EG');
+            if(badgeEl)badgeEl.textContent=totalAvailable.toLocaleString('ar-EG')+' متاح بالمخزن';
+            const legend=document.getElementById('dashboard-stock-legend');if(!legend)return;
+            legend.replaceChildren();
+            if(!groups.length){
+                legend.innerHTML='<div class="stock-empty-state"><i class="fa-solid fa-box-open" aria-hidden="true"></i><p>لا توجد بضاعة متاحة في المخزن حاليًا.</p></div>';
                 return;
             }
-
-            groups.forEach(g => {
-                const itemDiv = document.createElement('div');
-                itemDiv.className = 'stock-list-item';
-                itemDiv.style.display = 'flex';
-                itemDiv.style.justifyContent = 'space-between';
-                itemDiv.style.alignItems = 'center';
-                itemDiv.style.width = '100%';
-                itemDiv.style.boxSizing = 'border-box';
-                itemDiv.style.padding = '10px 14px';
-                itemDiv.style.background = 'rgba(15, 23, 42, 0.45)';
-                itemDiv.style.border = '1px solid rgba(255, 255, 255, 0.06)';
-                itemDiv.style.borderRadius = '10px';
-                itemDiv.style.transition = 'all 0.2s ease';
-                
-                itemDiv.onmouseover = () => {
-                    itemDiv.style.background = 'rgba(15, 23, 42, 0.75)';
-                    itemDiv.style.borderColor = 'rgba(0, 229, 255, 0.25)';
-                    itemDiv.style.transform = 'translateX(-3px)';
-                };
-                itemDiv.onmouseout = () => {
-                    itemDiv.style.background = 'rgba(15, 23, 42, 0.45)';
-                    itemDiv.style.borderColor = 'rgba(255, 255, 255, 0.06)';
-                    itemDiv.style.transform = 'translateX(0)';
-                };
-
-                itemDiv.innerHTML = `
-                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
-                        <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                            <i class="fa-solid fa-mobile-screen-button" style="color: #00e5ff; font-size: 15px;"></i>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
-                            <span style="font-weight: 700; color: #ffffff; font-size: 13px; direction: ltr; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${g.model}</span>
-                            <div style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-secondary);">
-                                <span>اللون: <strong style="color: #00e5ff;">${g.color}</strong></span>
-                            </div>
-                        </div>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                        <span style="padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 800; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
-                            متاح: ${g.count} قطعة
-                        </span>
-                    </div>
-                `;
-                legendEl.appendChild(itemDiv);
+            groups.forEach(group=>{
+                const row=document.createElement('div');row.className='stock-list-item';
+                const name=document.createElement('strong');name.textContent=group.model;
+                const detail=document.createElement('span');detail.className='text-muted';detail.textContent=group.color==='—'?'':'اللون: '+group.color;
+                const qty=document.createElement('span');qty.className='badge-status success';qty.textContent='متاح: '+group.count+' قطعة';
+                row.append(name,detail,qty);legend.appendChild(row);
             });
         },
 
