@@ -161,7 +161,7 @@ def test_native_bridge_rpc_dispatch_is_allowlisted_and_reports_host_readiness(tm
         "platform": bridge.get_native_status()["platform"],
         "python": bridge.get_native_status()["python"],
         "transport": "authenticated-loopback-fastapi",
-        "service": "Bakry ERP Windows Native Bridge",
+        "service": "QistERP Windows Native Bridge",
     }
 
     class Window:
@@ -331,6 +331,6 @@ def test_qisterp_window_title_is_validated_and_updates_the_embedded_window(tmp_p
     assert window.title == result["title"]
 
     with pytest.raises(ValueError):
-        bridge.set_window_title("QistERP - نظام إدارة معرض العشري\\nغير صالح")
+        bridge.set_window_title("QistERP - نظام إدارة معرض العشري\nغير صالح")
     with pytest.raises(ValueError):
         bridge.set_window_title("Bakry ERP - معرض البكري")

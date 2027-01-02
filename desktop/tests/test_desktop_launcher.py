@@ -77,7 +77,7 @@ def test_launcher_uses_embedded_webview_and_never_opens_external_browser(monkeyp
     window_host.run_native_window("http://127.0.0.1:18180/", storage_path=tmp_path)
 
     assert calls[0][0] == "create"
-    assert calls[0][1][0] == "Bakry ERP"
+    assert calls[0][1][0] == "QistERP - نظام إدارة معرض جديد"
     assert calls[0][1][1] == "http://127.0.0.1:18180/"
     assert calls[0][2]["min_size"] == (980, 680)
     assert calls[1][0] == "start"
