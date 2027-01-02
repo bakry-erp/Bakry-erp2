@@ -158,7 +158,7 @@
       delete element.dataset.bpVisibilityManaged;
       delete element.dataset.bpPreviousDisplay;
     },
-remove motorcycle/sale mode visibility    _applyBranding() {
+    _applyBranding() {
       const brand = document.getElementById('sidebar-brand-name');
       if (brand && !brand.dataset.customName) this._setText(brand.querySelector('span'), 'منشأتك التجارية');
       const loginTitle = document.querySelector('#login-overlay .login-header h2');
