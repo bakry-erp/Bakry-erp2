@@ -2159,7 +2159,7 @@ App.Sales = {
 
                     <!-- Footer Note -->
                     <div class="bakry-invoice-footer" style="text-align: center; margin-top: 12px; font-size: 9.5px; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 5px; font-family: 'Cairo', sans-serif;">
-                        إصدار النظام: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.1'}
+                        إصدار النظام: ${window.BakryAppRelease?.invoiceVersion || window.BakryAppRelease?.version || 'V9.6.2'}
                     </div>
                 </div>
             `;
