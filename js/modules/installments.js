@@ -99,7 +99,7 @@ App.Installments = {
                 };
                 this._lastAuditReport=report;
                 const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json;charset=utf-8'});
-                const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`Bakry_Installment_Audit_${new Date().toISOString().replace(/[:.]/g,'-')}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+                const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`QistERP_Installment_Audit_${new Date().toISOString().replace(/[:.]/g,'-')}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
                 alert(issues.length===0?`اكتمل التدقيق. تمت مراجعة ${checked} فاتورة تقسيط ولم يظهر اختلاف حسب البيانات المتاحة.`:`اكتمل التدقيق دون تعديل البيانات. تمت مراجعة ${checked} فاتورة، وظهر ${issues.length} ملف/ملفات تحتاج مراجعة. تم تنزيل تقرير تفصيلي.`);
                 return report;
             } catch(error) {

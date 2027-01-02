@@ -76,7 +76,7 @@
   }
   function report() {
     return {
-      product: 'Bakry ERP',
+      product: 'Qist ERP',
       report_version: 2,
       generated_at: new Date().toISOString(),
       surface,

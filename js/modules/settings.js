@@ -524,6 +524,7 @@ App.Settings = {
                 'sale-direct-branch':      false,  // in new sale form (direct unit entry)
                 'sales-log-filter-branch': true,   // in sales log filter
                 'unit-branch':             false,  // in add unit modal
+                'prod-unit-branch':        false,  // in add mobile product form
                 'batch-branch':            false,  // in batch add modal
                 'unified-branch':          false,  // in unified add modal
                 'transfer-target-branch':  false,  // in transfer branch modal
@@ -547,6 +548,9 @@ App.Settings = {
                     el.value = currentVal;
                 }
             });
+            // The mobile-product form is created dynamically; refresh it after the
+            // canonical branch directory has been loaded or changed.
+            window.BakryBusinessProfile?.syncProductBranchDropdown?.(true);
         },
 
         /* ─────────── OFF-THREAD EXPORT ENGINE ─────────────────────── */

@@ -50,7 +50,7 @@
       const notes = window.BakryAppRelease?.notes || [];
       modal.innerHTML = `
         <section class="bakry-release-dialog" role="dialog" aria-modal="true" aria-labelledby="bakry-release-title">
-          <header class="bakry-release-head"><h3 id="bakry-release-title">معلومات إصدار Bakry ERP</h3><button class="bakry-release-close" type="button" aria-label="إغلاق">×</button></header>
+          <header class="bakry-release-head"><h3 id="bakry-release-title">معلومات إصدار Qist ERP</h3><button class="bakry-release-close" type="button" aria-label="إغلاق">×</button></header>
           <div class="bakry-release-body">
             <div class="bakry-release-versions"><div class="bakry-release-version"><small>الإصدار المثبت</small><strong data-current-version>—</strong></div></div>
             <h4 class="bakry-release-notes-title">ما تم في هذا التحديث</h4>
@@ -70,7 +70,7 @@
     modal.innerHTML = `
       <section class="bakry-release-dialog" role="dialog" aria-modal="true" aria-labelledby="bakry-release-title">
         <header class="bakry-release-head">
-          <h3 id="bakry-release-title">تحديث Bakry ERP</h3>
+          <h3 id="bakry-release-title">تحديث Qist ERP</h3>
           <button class="bakry-release-close" type="button" aria-label="إغلاق">×</button>
         </header>
         <div class="bakry-release-body">
@@ -391,14 +391,14 @@
 
 ${downloaded.path}
 
-هل تريد إغلاق Bakry ERP وتشغيل برنامج التثبيت الآن؟ يمكنك اختيار Cancel لتثبيته لاحقًا يدويًا.`);
+هل تريد إغلاق Qist ERP وتشغيل برنامج التثبيت الآن؟ يمكنك اختيار Cancel لتثبيته لاحقًا يدويًا.`);
         if (installNow) {
           const launched = await native.launchDownloadedInstaller();
           if (!launched?.started) throw new Error('تعذر تشغيل المثبت. ملف التنزيل ما زال محفوظًا ويمكن تشغيله يدويًا.');
           status('تم تشغيل مثبت Windows. سيغلق البرنامج لإتمام التحديث، وتظل بيانات المستخدم محفوظة خارج مجلد التثبيت.');
         } else {
           status('تم حفظ المثبت والتحقق منه. لم يتم إغلاق البرنامج أو تثبيت التحديث. يمكنك تشغيل ملف Setup لاحقًا من المكان الذي اخترته.');
-          native.notify?.('تم تنزيل مثبت Bakry ERP والتحقق منه بنجاح.');
+          native.notify?.('تم تنزيل مثبت Qist ERP والتحقق منه بنجاح.');
         }
         setBadge(false);
       } catch (error) {
