@@ -301,3 +301,26 @@ def test_large_export_incomplete_session_cannot_publish_and_can_be_cancelled(tmp
     assert not target.exists()
     assert bridge.cancel_save_file(session_id)["cancelled"] is True
     assert not list(tmp_path.glob("*.bakry-stream-*"))
+
+
+def test_qisterp_window_title_is_validated_and_updates_the_embedded_window(tmp_path: Path):
+    class FakeWindow:
+        def __init__(self):
+            self.title = ""
+
+        def set_title(self, value):
+            self.title = value
+
+    bridge = DesktopNativeBridge(tmp_path / "user-data")
+    window = FakeWindow()
+    bridge.attach_window(window)
+
+    result = bridge.set_window_title("QistERP - نظام إدارة معرض العشري")
+
+    assert result == {"updated": True, "title": "QistERP - نظام إدارة معرض العشري"}
+    assert window.title == result["title"]
+
+    with pytest.raises(ValueError):
+        bridge.set_window_title("QistERP - نظام إدارة معرض العشري\\nغير صالح")
+    with pytest.raises(ValueError):
+        bridge.set_window_title("Bakry ERP - معرض البكري")

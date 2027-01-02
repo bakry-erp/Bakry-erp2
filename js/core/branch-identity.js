@@ -25,7 +25,12 @@
       return Array.isArray(parsed) ? [...new Set(parsed.map(cleanName).filter(name => name && !LEGACY.has(name)))] : [];
     } catch (_) { return []; }
   };
-  const activeRows = rows => rows.filter(row => row?.configType === 'operating_branch' && row.name && row.active !== false && !LEGACY.has(cleanName(row.name)));
+  const branchDisplayName = row => cleanName(row?.branchName || row?.name || row?.branch_name);
+  const synchronizeBranchAliases = row => {
+    const name = branchDisplayName(row);
+    return name ? { ...row, branchName: name, name, branch_name: name } : { ...row };
+  };
+  const activeRows = rows => rows.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row) && row.active !== false && !LEGACY.has(branchDisplayName(row)));
 
   async function ensureStableUuids(rows) {
     const normalized = [];
@@ -34,8 +39,14 @@
       const stable = UUID_RE.test(String(row.branchUuid || '')) ? String(row.branchUuid) :
         UUID_RE.test(String(row._cloudUuid || '')) ? String(row._cloudUuid) : uuid();
       const cloudUuid = UUID_RE.test(String(row._cloudUuid || '')) ? String(row._cloudUuid) : stable;
-      const next = { ...row, branchUuid: stable, _cloudUuid: cloudUuid, _cloudRevision: Number(row._cloudRevision) || 0 };
-      if (next.branchUuid !== row.branchUuid || next._cloudUuid !== row._cloudUuid) await MotoDB.update(BRANCH_STORE, next);
+      const next = {
+        ...synchronizeBranchAliases(row),
+        branchUuid: stable, _cloudUuid: cloudUuid, _cloudRevision: Number(row._cloudRevision) || 0
+      };
+      if (next.branchUuid !== row.branchUuid || next._cloudUuid !== row._cloudUuid ||
+          next.branchName !== row.branchName || next.name !== row.name || next.branch_name !== row.branch_name) {
+        await MotoDB.update(BRANCH_STORE, next);
+      }
       normalized.push(next);
     }
     return normalized;
@@ -92,7 +103,7 @@
     loading = (async () => {
       // Do not turn a SQLite read error into an empty branch list.
       const dbRows = await MotoDB.getAll(BRANCH_STORE);
-      let configRows = dbRows.filter(row => row?.configType === 'operating_branch' && cleanName(row.name));
+      let configRows = dbRows.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row));
       let fallbackNames = [];
       const partitionTenantId = await MotoDB.getMeta('tenant_partition_id').catch(() => null);
       const isTenantPartition = UUID_RE.test(String(partitionTenantId || ''));
@@ -106,7 +117,7 @@
             await MotoDB.add(BRANCH_STORE, { configType: 'operating_branch', name, branchUuid, active: true, previousNames: [], _cloudUuid: branchUuid });
           }
           const refreshed = await MotoDB.getAll(BRANCH_STORE);
-          configRows = refreshed.filter(row => row?.configType === 'operating_branch' && cleanName(row.name));
+          configRows = refreshed.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row));
         } else if (legacyNames.length) {
           // The standalone local workspace may keep its legacy view until an
           // admin migrates it. Cloud tenant partitions never use this fallback.
@@ -147,7 +158,7 @@
 
   async function refreshCache() {
     const rows = await MotoDB.getAll(BRANCH_STORE);
-    cache = await ensureStableUuids(rows.filter(row => row?.configType === 'operating_branch' && cleanName(row.name)));
+    cache = await ensureStableUuids(rows.filter(row => row?.configType === 'operating_branch' && branchDisplayName(row)));
     return cache;
   }
 

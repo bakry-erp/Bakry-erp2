@@ -52,7 +52,7 @@ App.Products = {
     body.replaceChildren();
     for (const product of items) {
       const units = (allUnits || []).filter(unit => Number(unit.productId) === Number(product.id)
-        && (!localBranch || String(unit.branch || "") === localBranch));
+        && (!localBranch || window.BakryBranchIdentity?.matchesBranch?.(unit, localBranch) || String(unit.branch || "") === localBranch));
       const usesUnits = category === "mobiles";
       const stock = usesUnits ? units.length : Math.max(0, Math.floor(Number(product.stockQuantity) || 0));
       const available = usesUnits ? units.filter(unit => unit.status === "متاح").length : stock;

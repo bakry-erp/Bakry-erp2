@@ -13,6 +13,7 @@ test('mobile inventory is serialized and other retail categories use saved stock
  const products=read('js/modules/products.js');
  assert.match(products,/const usesUnits = category === "mobiles"/);
  assert.match(products,/stockQuantity/);
+ assert.match(products,/Math\.max\(0, Math\.floor\(Number\(product\.stockQuantity\) \|\| 0\)\)/);
  assert.match(products,/متوفر بالمخزن/);
  assert.match(products,/غير متوفر \(نافد\)/);
 });
@@ -37,6 +38,8 @@ test('branch rename and reactivation keep canonical and alias names aligned',()=
  const branches=read('js/core/branch-identity.js');
  assert.match(branches,/branchName: name, name, branch_name: name/);
  assert.match(branches,/branchName:duplicateName, name:duplicateName, branch_name:duplicateName/);
+ assert.match(branches,/synchronizeBranchAliases/);
+ assert.match(branches,/branchDisplayName/);
 });
 test('purchase IMEI is saved as normalized 15 digit strings',()=>{
  const purchase=read('js/modules/hf9-features.js');
