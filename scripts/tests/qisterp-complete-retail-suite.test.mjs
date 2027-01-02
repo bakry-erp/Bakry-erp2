@@ -50,6 +50,8 @@ test('QistERP visible identity and invoice release version are aligned',()=>{
  const html=read('index.html'),setup=read('setup/BakryERP.iss'),release=read('js/core/app-release.js');
  assert.match(html,/<title>QistERP<\/title>/);
  assert.match(setup,/AppName "QistERP"/);
+ assert.match(setup,/AppExeName "QistERP.exe"/);
+ assert.match(setup,/AppPublisher "QistERP"/);
  assert.match(release,/RELEASE_VERSION = 'V9\.6\.1'/);
  assert.match(release,/invoiceVersion: RELEASE_VERSION/);
 });

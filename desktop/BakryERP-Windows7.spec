@@ -71,7 +71,7 @@ analysis = Analysis(
 pyz = PYZ(analysis.pure)
 exe = EXE(
     pyz, analysis.scripts, [], exclude_binaries=True,
-    name="BakryERP", icon=str(ROOT / "icons" / "bakry-erp.ico"),
+    name="QistERP", icon=str(ROOT / "icons" / "qisterp.ico"),
     debug=False, bootloader_ignore_signals=False,
     strip=False, upx=False, upx_exclude=[], runtime_tmpdir=None,
     console=False, disable_windowed_traceback=False,
@@ -79,5 +79,5 @@ exe = EXE(
 )
 coll = COLLECT(
     exe, analysis.binaries, analysis.datas, strip=False, upx=False,
-    upx_exclude=[], name="BakryERP-Windows7",
+    upx_exclude=[], name="QistERP-Windows7",
 )
