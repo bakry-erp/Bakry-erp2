@@ -33,10 +33,11 @@ jobs:
           set -euo pipefail
           wait_for_success() {
             local workflow="$1"
+            local expected_sha="$2"
             local run_id=""
             for attempt in $(seq 1 240); do
               local row
-              row="$(gh run list --repo "$REPO" --workflow "$workflow" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
+              row="$(gh run list --repo "$REPO" --workflow "$workflow" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$expected_sha\")] | sort_by(.databaseId) | last // empty")"
               if [[ -n "$row" ]]; then
                 run_id="$(jq -r '.databaseId' <<<"$row")"
                 local status conclusion
@@ -44,24 +45,67 @@ jobs:
                 conclusion="$(jq -r '.conclusion // empty' <<<"$row")"
                 if [[ "$status" == "completed" ]]; then
                   if [[ "$conclusion" != "success" ]]; then
-                    echo "$workflow failed for $TARGET_SHA ($conclusion)." >&2
+                    echo "$workflow failed for $expected_sha ($conclusion)." >&2
                     gh run view "$run_id" --repo "$REPO" --log-failed || true
                     exit 1
                   fi
-                  echo "$workflow passed on $TARGET_SHA (run $run_id)." >&2
+                  echo "$workflow passed on $expected_sha (run $run_id)." >&2
                   echo "$run_id"
                   return 0
                 fi
               fi
               sleep 15
             done
-            echo "Timed out waiting for $workflow on $TARGET_SHA." >&2
+            echo "Timed out waiting for $workflow on $expected_sha." >&2
             exit 1
           }
 
-          OFFLINE_RUN="$(wait_for_success "Bakry ERP Offline Validation")"
-          WIN10_RUN="$(wait_for_success "Build Bakry ERP Windows EXE")"
-          WIN7_RUN="$(wait_for_success "Build Bakry ERP Windows 7 EXE")"
+          latest_successful_run() {
+            local workflow="$1"
+            local row
+            row="$(gh run list --repo "$REPO" --workflow "$workflow" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq '[.[] | select(.status == "completed" and .conclusion == "success")] | sort_by(.databaseId) | last // empty')"
+            if [[ -z "$row" ]]; then
+              echo "No successful prior build exists for $workflow." >&2
+              exit 1
+            fi
+            echo "$row"
+          }
+
+          OFFLINE_RUN="$(wait_for_success "Bakry ERP Offline Validation" "$TARGET_SHA")"
+
+          WIN10_TARGET_ROW="$(gh run list --repo "$REPO" --workflow "Build Bakry ERP Windows EXE" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
+          WIN7_TARGET_ROW="$(gh run list --repo "$REPO" --workflow "Build Bakry ERP Windows 7 EXE" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq "[.[] | select(.headSha == \"$TARGET_SHA\")] | sort_by(.databaseId) | last // empty")"
+
+          if [[ -n "$WIN10_TARGET_ROW" && -n "$WIN7_TARGET_ROW" ]]; then
+            WIN10_RUN="$(wait_for_success "Build Bakry ERP Windows EXE" "$TARGET_SHA")"
+            WIN7_RUN="$(wait_for_success "Build Bakry ERP Windows 7 EXE" "$TARGET_SHA")"
+          elif [[ -z "$WIN10_TARGET_ROW" && -z "$WIN7_TARGET_ROW" ]]; then
+            # Build workflows are path-filtered. If this commit changed only
+            # the release publisher, reuse the latest successful Windows builds
+            # only after proving that no application/build input changed.
+            WIN10_PRIOR="$(latest_successful_run "Build Bakry ERP Windows EXE")"
+            WIN7_PRIOR="$(latest_successful_run "Build Bakry ERP Windows 7 EXE")"
+            WIN10_SHA="$(jq -r '.headSha' <<<"$WIN10_PRIOR")"
+            WIN7_SHA="$(jq -r '.headSha' <<<"$WIN7_PRIOR")"
+            if [[ "$WIN10_SHA" != "$WIN7_SHA" ]]; then
+              echo "Latest successful Windows 10/11 and Windows 7 builds do not share the same source commit." >&2
+              exit 1
+            fi
+            BUILD_SHA="$WIN10_SHA"
+            COMPARE_JSON="$(gh api "repos/$REPO/compare/$BUILD_SHA...$TARGET_SHA")"
+            NON_RELEASE_FILES="$(jq -r '[.files[].filename] | .[]' <<<"$COMPARE_JSON" | grep -vFx '.github/workflows/publish-v9.5.1-release.yml' || true)"
+            if [[ -n "$NON_RELEASE_FILES" ]]; then
+              echo "Application/build inputs changed after the verified Windows build; refusing to reuse older binaries." >&2
+              printf '%s\n' "$NON_RELEASE_FILES" >&2
+              exit 1
+            fi
+            WIN10_RUN="$(jq -r '.databaseId' <<<"$WIN10_PRIOR")"
+            WIN7_RUN="$(jq -r '.databaseId' <<<"$WIN7_PRIOR")"
+            echo "Reusing verified Windows packages from $BUILD_SHA; only the release publisher changed." >&2
+          else
+            echo "Only one Windows build workflow ran for $TARGET_SHA; refusing an incomplete release." >&2
+            exit 1
+          fi
 
           echo "OFFLINE_RUN=$OFFLINE_RUN" >> "$GITHUB_ENV"
           echo "WIN10_RUN=$WIN10_RUN" >> "$GITHUB_ENV"
