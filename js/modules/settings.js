@@ -143,7 +143,14 @@ App.Settings = {
                     target.append(accent);
                 } else target.textContent = name;
             };
-            buildBrandMarkup(document.getElementById('sidebar-brand-name'));
+            const sidebarBrand = document.getElementById('sidebar-brand-name');
+            const sidebarText = sidebarBrand?.querySelector('span') || sidebarBrand;
+            buildBrandMarkup(sidebarText);
+            if (sidebarBrand) {
+                sidebarBrand.dataset.customName = '1';
+                const sidebarIcon = sidebarBrand.querySelector('i');
+                if (sidebarIcon) sidebarIcon.className = 'fa-solid fa-store';
+            }
             buildBrandMarkup(document.getElementById('login-brand-name'));
 
             // Brand identity belongs to the authenticated tenant. Logo uploads
