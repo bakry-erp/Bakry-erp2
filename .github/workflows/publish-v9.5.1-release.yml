@@ -102,8 +102,8 @@ jobs:
             gh run download "$run_id" --repo "$REPO" --name "$name" --dir "$destination"
             shopt -s nullglob
             local found=( "$destination"/* )
-            if [[ ${#found[@]} -ne 3 ]]; then
-              echo "Artifact $name must contain exactly a Setup.exe, SHA-256 file, and full onedir ZIP." >&2
+            if [[ ${#found[@]} -ne 4 ]]; then
+              echo "Artifact $name must contain exactly four files: Setup.exe, its SHA-256, full onedir ZIP, and its SHA-256." >&2
               printf '%s\n' "${found[@]}" >&2
               exit 1
             fi
@@ -128,7 +128,7 @@ jobs:
           for file in "${expected[@]}"; do
             test -s "$file" || { echo "Missing release asset: $file" >&2; exit 1; }
           done
-          for hash_file in *.exe.sha256; do sha256sum -c "$hash_file"; done
+          for hash_file in *.sha256; do sha256sum -c "$hash_file"; done
           for package in BakryERP-Windows-*.zip BakryERP-Windows7-*.zip; do unzip -tq "$package"; done
 
       - name: Build the verified full-project ZIP
@@ -144,7 +144,7 @@ jobs:
           python3 tools/build_project_archive.py --output "$assets/BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip"
           cd "$assets"
           sha256sum BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip > BakryERP-V9.5.1-R6.8-HF69-Full-Project.zip.sha256
-          sha256sum *.exe *.exe.sha256 *.zip > SHA256SUMS.txt
+          sha256sum *.exe *.zip *.sha256 > SHA256SUMS.txt
 
       - name: Prepare Arabic release notes
         shell: bash
