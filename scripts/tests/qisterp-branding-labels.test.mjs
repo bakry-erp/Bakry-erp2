@@ -56,4 +56,7 @@ test('HF74 release identity and invoice version use the same new release number'
  assert.equal(manifest.release,'R7.3');
  assert.equal(manifest.hotfixRevision,74);
  assert.equal(manifest.invoiceVersion,'V9.6.3');
+ const assetNames=(manifest.releaseAssets||manifest.assets.releaseAssets||[]).map(item=>item.assetName||'').join(' ');
+ assert.match(assetNames,/QistERP-Setup-x64-V9\.6\.3-R7\.3/);
+ assert.match(assetNames,/QistERP-Setup-Windows7-x86-V9\.6\.3-R7\.3/);
 });
