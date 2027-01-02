@@ -1722,7 +1722,7 @@ App.Sales = {
                 App.logActivity('إلغاء شامل للفاتورة',`تم إلغاء ${sale.invoiceNo} بالكامل وحذف ${result.deletedTransactions} حركة خزينة و${result.deletedInstallments} قسط و${result.deletedCollectionNotes} ملاحظة/وعد سداد. حُفظت بيانات العميل والضامنين والوحدة في سجل التدقيق.`);
                 // User-managed backups: no forced full backup during invoice cancellation.
                 await App.Accounting?.updateSafeMetrics?.();
-                alert(`تم الإلغاء الشامل بنجاح.\n\nحركات الخزينة المحذوفة: ${result.deletedTransactions}\nالأقساط المحذوفة: ${result.deletedInstallments}\nملاحظات ووعود السداد المحذوفة: ${result.deletedCollectionNotes}\n${isMotorcycleActivity?'الدراجة':'الوحدة'}: ${result.restoredUnitId?'أعيدت للمخزون ومتاحة':'لا توجد وحدة مرتبطة'}\nرقم الفاتورة ${sale.invoiceNo} محجوز ولن يُعاد استخدامه.\nتم حفظ سجل التدقيق والاحتفاظ بملف العميل والضامنين.`);
+                alert(`تم الإلغاء الشامل بنجاح.\n\nحركات الخزينة المحذوفة: ${result.deletedTransactions}\nالأقساط المحذوفة: ${result.deletedInstallments}\nملاحظات ووعود السداد المحذوفة: ${result.deletedCollectionNotes}\nالوحدة: ${result.restoredUnitId?'أعيدت للمخزون ومتاحة':'لا توجد وحدة مرتبطة'}\nرقم الفاتورة ${sale.invoiceNo} محجوز ولن يُعاد استخدامه.\nتم حفظ سجل التدقيق والاحتفاظ بملف العميل والضامنين.`);
                 if(document.getElementById('sales-page')?.classList.contains('active')) await this.searchSalesLog();
             } catch(error) {
                 alert('فشل الإلغاء الشامل: '+(error?.message||error)+'\nلم يتم اعتماد حذف أو تعديل جزئي؛ قاعدة البيانات بقيت على حالتها السابقة.');
@@ -3064,6 +3064,6 @@ App.Sales = {
   wrapModalMethod('openEditSaleModal','edit-sale-modal','جارٍ تحميل بيانات الفاتورة…');
   wrapModalMethod('viewInvoice','receipt-print-modal','جارٍ تجهيز الفاتورة التفصيلية…');
   App.Sales.clearUnitLookup=clearUnitLookup;
-  window.addEventListener('bakry:sqlite-change',event=>{const stores=event?.detail?.stores||[];if(stores.some(name=>['units','products','suppliers','purchases','purchase_items'].includes(String(name)))){lookupInventoryPromise=null;purchaseLookupPromise=null;lookupUnitsCache=lookupProductsCache=lookupSuppliersCache=null;}});
+  window.addEventListener('bakry:sqlite-change',event=>{const stores=event?.detail?.stores||[];if(stores.some(name=>['units','products','suppliers','purchases','purchase_items'].includes(String(name)))){lookupInventoryPromise=null;lookupUnitsCache=lookupProductsCache=lookupSuppliersCache=null;}});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initUnitLookup,{once:true});else initUnitLookup();
 })();
