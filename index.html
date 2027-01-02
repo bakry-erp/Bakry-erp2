@@ -63,7 +63,7 @@
 <link rel="stylesheet" href="css/bakry-requested-ux-v9414.css?v=9.5.1-r68-hf70">
     <link rel="stylesheet" href="css/bakry-scanner-and-print.css?v=9.5.1-r68-hf70">
     <link rel="stylesheet" href="css/bakry-v9417-dark-blue-theme-hotfix.css?v=9.5.1-r68-hf70">
-    <link rel="stylesheet" href="css/business-profile-cashier.css?v=9.5.1-r68-hf70">
+    
     <link rel="stylesheet" href="css/dashboard-customer-stats.css?v=9.5.1-r68-hf70">
     <link rel="stylesheet" href="css/hf9-features.css?v=9.5.1-r68-hf70">
     <link rel="stylesheet" href="css/hf9-followup-ux.css?v=9.5.1-r68-hf70">
@@ -2618,8 +2618,8 @@
                 <div id="six-month-audit-page" class="page">
                     <div class="page-title-row"><div><h1><i class="fa-solid fa-calendar-xmark text-crimson"></i> جرد من تجاوز 6 شهور</h1><p class="subtitle">العملاء الذين لديهم قسط مستحق غير مسدد بلغ تأخيره الفعلي ستة أشهر تقويمية أو أكثر، محسوبًا من تاريخ استحقاق أول قسط ما زال غير مسدد.</p></div><div class="pager-actions"><button class="btn btn-secondary" onclick="App.SixMonthAudit.render(true)"><i class="fa-solid fa-rotate"></i> تحديث</button><button class="btn btn-secondary" onclick="App.SixMonthAudit.exportExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button><button class="btn btn-secondary" onclick="App.SixMonthAudit.exportWord()"><i class="fa-solid fa-file-word"></i> Word</button><button class="btn btn-secondary" onclick="App.SixMonthAudit.exportPdf()"><i class="fa-solid fa-file-pdf"></i> PDF</button></div></div>
                     <div class="inventory-audit-summary" id="six-month-summary"></div>
-                    <div class="search-filter-card"><div class="search-inputs"><div class="form-group flex-1"><input id="six-month-search" type="search" placeholder="بحث باسم العميل أو الهاتف أو الفاتورة أو الشاسيه أو الموتور..." oninput="App.SixMonthAudit.search()"></div><span id="six-month-asof" class="text-secondary text-xs"></span></div></div>
-                    <div class="card glass-card mt-4"><div class="table-responsive"><table class="data-table"><thead><tr><th>كود العميل</th><th>العميل</th><th>الهاتف</th><th>الرقم القومي</th><th>العنوان</th><th>الفرع</th><th>الفاتورة</th><th>الموديل</th><th>الشاسيه</th><th>الموتور</th><th>أول قسط غير مسدد</th><th>مدة التأخير</th><th>المتبقي</th><th>الضامنون وبياناتهم</th><th>تفاصيل</th></tr></thead><tbody id="six-month-table-body"></tbody></table></div><div class="pagination-row"><span id="six-month-pagination-info" class="text-secondary text-xs">عرض 0 من 0</span><div class="pager-actions"><button class="btn btn-secondary" id="six-month-prev" onclick="App.SixMonthAudit.prevPage()">السابق</button><button class="btn btn-secondary" id="six-month-next" onclick="App.SixMonthAudit.nextPage()">التالي</button></div></div></div>
+                    <div class="search-filter-card"><div class="search-inputs"><div class="form-group flex-1"><input id="six-month-search" type="search" placeholder="بحث باسم العميل أو الهاتف أو الفاتورة أو المنتج أو Serial / IMEI..." oninput="App.SixMonthAudit.search()"></div><span id="six-month-asof" class="text-secondary text-xs"></span></div></div>
+                    <div class="card glass-card mt-4"><div class="table-responsive"><table class="data-table"><thead><tr><th>كود العميل</th><th>العميل</th><th>الهاتف</th><th>الرقم القومي</th><th>العنوان</th><th>الفرع</th><th>الفاتورة</th><th>الموديل</th><th>Serial / IMEI</th><th>المعرّف الإضافي</th><th>أول قسط غير مسدد</th><th>مدة التأخير</th><th>المتبقي</th><th>الضامنون وبياناتهم</th><th>تفاصيل</th></tr></thead><tbody id="six-month-table-body"></tbody></table></div><div class="pagination-row"><span id="six-month-pagination-info" class="text-secondary text-xs">عرض 0 من 0</span><div class="pager-actions"><button class="btn btn-secondary" id="six-month-prev" onclick="App.SixMonthAudit.prevPage()">السابق</button><button class="btn btn-secondary" id="six-month-next" onclick="App.SixMonthAudit.nextPage()">التالي</button></div></div></div>
                 </div>
 
                 <!-- Fully paid contracts — derived from live SQLite customers/sales/installments/units. -->
@@ -2633,7 +2633,7 @@
                         <button id="fully-paid-tab-single" class="fully-paid-tab" type="button" role="tab" aria-selected="true" onclick="App.FullyPaidCustomers.switchTab('single')">عملاء لديهم عقد واحد مكتمل</button>
                         <button id="fully-paid-tab-multiple" class="fully-paid-tab" type="button" role="tab" aria-selected="false" onclick="App.FullyPaidCustomers.switchTab('multiple')">عملاء لديهم عقود متعددة وأنهوا عقدًا أو أكثر</button>
                     </div>
-                    <div class="search-filter-card mt-3"><div class="search-inputs"><div class="form-group flex-1"><input id="fully-paid-search" type="search" autocomplete="off" placeholder="بحث باسم العميل أو الهاتف أو الفاتورة أو الشاسيه أو الموتور أو الرقم القومي..." oninput="App.FullyPaidCustomers.search()"></div><span id="fully-paid-count" class="text-secondary text-xs">0 عميل</span><span id="fully-paid-status" class="text-secondary text-xs" role="status" aria-live="polite"></span></div></div>
+                    <div class="search-filter-card mt-3"><div class="search-inputs"><div class="form-group flex-1"><input id="fully-paid-search" type="search" autocomplete="off" placeholder="بحث باسم العميل أو الهاتف أو الفاتورة أو المنتج أو الرقم القومي..." oninput="App.FullyPaidCustomers.search()"></div><span id="fully-paid-count" class="text-secondary text-xs">0 عميل</span><span id="fully-paid-status" class="text-secondary text-xs" role="status" aria-live="polite"></span></div></div>
                     <div class="card glass-card mt-4"><div class="table-responsive"><table class="data-table"><thead><tr><th>العميل</th><th>الهاتف</th><th>الرقم القومي</th><th>عدد العقود</th><th>عقود مكتملة</th><th>عقود مستمرة</th><th>تفاصيل كل عقد وحالته</th><th>إجمالي قيمة العقود</th><th>إجمالي المسدد</th><th>آخر سداد</th><th>الملف</th></tr></thead><tbody id="fully-paid-table-body"><tr><td colspan="11" class="text-center text-muted">لم يتم تحميل البيانات بعد.</td></tr></tbody></table></div><div class="pagination-row"><span id="fully-paid-pagination-info" class="text-secondary text-xs">عرض 0 من 0</span><div class="pager-actions"><button class="btn btn-secondary" id="fully-paid-prev" type="button" onclick="App.FullyPaidCustomers.prevPage()">السابق</button><button class="btn btn-secondary" id="fully-paid-next" type="button" onclick="App.FullyPaidCustomers.nextPage()">التالي</button></div></div></div>
                 </div>
 
@@ -2854,7 +2854,7 @@
                     <div class="alert-icon-box" style="background-color: rgba(245, 158, 11, 0.1); color: var(--amber);"><i class="fa-solid fa-circle-info"></i></div>
                     <div class="alert-content">
                         <h3>اكتمل الاستيراد والدمج الذكي بنجاح!</h3>
-                        <p>لقد نجح محرك الدمج في صب البيانات الجديدة بالكامل. ومع ذلك، تم **تخطي السجلات المذكورة أدناه** تجنباً للمسح أو خلط العلاقات المكررة (كالشاسيهات المسجلة سابقاً أو أرقام بطاقات العملاء المكررة).</p>
+                        <p>لقد نجح محرك الدمج في صب البيانات الجديدة بالكامل. ومع ذلك، تم **تخطي السجلات المذكورة أدناه** تجنباً للمسح أو خلط العلاقات المكررة (كالأرقام التسلسلية المسجلة سابقاً أو أرقام بطاقات العملاء المكررة).</p>
                     </div>
                 </div>
 
@@ -3032,7 +3032,7 @@
                         <div class="form-group">
                             <label>تصنيف التوريد:</label>
                             <select id="sup-type">
-                                <option value="موتوسيكلات">موتوسيكلات ودراجات</option>
+                                <option value="هواتف">مورّدو الهواتف</option><option value="أجهزة كهربائية ومنزلية">مورّدو الأجهزة المنزلية</option><option value="إكسسوارات">مورّدو الإكسسوارات</option><option value="سماعات">مورّدو السماعات</option>
                                 <option value="قطع غيار">قطع غيار واكسسوارات</option>
                                 <option value="خدمات">صيانة وخدمات شحن</option>
                             </select>
@@ -3099,7 +3099,7 @@
         </div>
     </div>
 
-    <!-- 4. PRODUCT UNIT (ITEM CHASSIS) SINGLE MODAL -->
+    <!-- PRODUCT UNIT (SERIAL / IMEI) SINGLE MODAL -->
     <div id="unit-modal" class="modal-overlay hidden">
         <div class="modal-content glass-card animate-scale-in">
             <div class="modal-header">
@@ -3167,7 +3167,7 @@
                 <div class="modal-body">
                     <p class="text-secondary text-xs mb-3">يمكنك تحويل هذه الوحدة المخزنية إلى فرع آخر من الفروع التشغيلية المتوفرة بالمعرض:</p>
                     <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 15px; font-size:13px;">
-                        <div>الوحدة الحالية: <strong id="transfer-chassis-lbl" class="text-cyan"></strong></div>
+                        <div>الوحدة الحالية: <strong id="transfer-unit-identity-lbl" class="text-cyan"></strong></div>
                         <div>الفرع الحالي: <strong id="transfer-current-branch-lbl" class="text-orange"></strong></div>
                     </div>
                     <div class="form-group">
@@ -3784,6 +3784,7 @@
     <script src="js/data/sqlite-json-import-ui.js?v=9.5.1-r68-hf70"></script>
     <script src="js/data/sqlite-license-repository.js?v=9.5.1-r68-hf70"></script>
     <script src="js/data/mobile-model-catalog.js?v=9.5.1-r68-hf70"></script>
+<script src="js/data/retail-product-catalog.js?v=9.5.1-r68-hf70"></script>
     <script src="js/core/business-profile.js?v=9.5.1-r68-hf70"></script>
     <script src="js/data/sqlite-domain-schema-catalog.js?v=9.5.1-r68-hf70"></script>
     <script src="js/data/sqlite-repository-contracts.js?v=9.5.1-r68-hf70"></script>
@@ -3845,21 +3846,21 @@
     <script src="js/modules/suppliers.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/products.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/sales.js?v=9.5.1-r68-hf70"></script>
-    <script src="js/modules/cashier.js?v=9.5.1-r68-hf70"></script>
+    
     <script src="js/core/collection-ledger-utils.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/installments.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/accounting.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/treasury-reconciliation.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/live-metrics.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/defaults.js?v=9.5.1-r68-hf70"></script>
-    <script src="js/modules/traffic.js?v=9.5.1-r68-hf70"></script>
+    
     <script src="js/modules/reports.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/inventory-audit.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/inventory-audit-pdf.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/settings.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/device-management.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/audit.js?v=9.5.1-r68-hf70"></script>
-    <script src="js/modules/outgoing-register.js?v=9.5.1-r68-hf70"></script>
+    
     <script src="js/modules/six-month-audit.js?v=9.5.1-r68-hf70"></script>
     <script src="js/modules/fully-paid-customers.js?v=9.5.1-r68-hf70"></script>
     <script src="js/platform/print-visibility.js?v=9.5.1-r68-hf70"></script>
