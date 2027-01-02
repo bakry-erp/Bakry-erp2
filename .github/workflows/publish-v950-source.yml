@@ -85,7 +85,7 @@ jobs:
           assert manifest.get("schemaVersion") == 9, "Multi-activity SQLite schema must be version 9"
           assert manifest.get("workerProtocol") == 13, "Unexpected worker protocol"
           assert manifest.get("cacheName") == "bakry-erp-local-v950-r68-hf69", "HF69 cache identity mismatch"
-          assert "hotfixRevision: 69" in app_release, "Runtime identity is not HF68"
+          assert "hotfixRevision: 69" in app_release, "Runtime identity is not HF69"
           print("V9.5.1 R6.8 HF69 release identity verified.")
           PY
           node scripts/release/prepare-release-manifest.mjs --check
