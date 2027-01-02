@@ -1,4 +1,4 @@
-/* Bakry ERP page-to-Repository bindings — V9.4.21 R6.5 HF65 / Stage B4.
+/* Bakry ERP page-to-Repository bindings — V9.5.1 R6.8 HF69 / Stage B4.
  * Every existing data page receives a module-aware, read-only SQLite repository
  * surface. Derived pages consume source repositories; they never own duplicate data.
  */
@@ -246,7 +246,7 @@
   }
 
   const api = Object.freeze({
-    version: '9.3.91',
+    version: '9.5.1-r68-hf69',
     list: listPages,
     registerPage,
     unregisterPage,
