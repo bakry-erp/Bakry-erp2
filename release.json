@@ -581,7 +581,7 @@
       },
       {
         "url": "./js/modules/products.js?v=9.6.0-r70-hf71",
-        "sha256": "1e2611161b02675b5d53d07f8ac048458817294431280f29edf78db02a70a306",
+        "sha256": "150b619ce3365af15c0ad85c3362288a7539841ddd00218bbf9cbf7e232ac329",
         "required": true
       },
       {
@@ -591,7 +591,7 @@
       },
       {
         "url": "./js/modules/installments.js?v=9.6.0-r70-hf71",
-        "sha256": "6875d473e2c32500c0e76af6cebba254c0585e60b9e5942b726260169cc57c38",
+        "sha256": "53254052b2fa86dcb5aea58001e0da2fad071bbae89d9897b2730f4af14d4cbb",
         "required": true
       },
       {
@@ -606,12 +606,12 @@
       },
       {
         "url": "./js/modules/reports.js?v=9.6.0-r70-hf71",
-        "sha256": "ca5e868aec2a4826373ff2aae1355b8eb2a5a7b33c22713b471ed06a0d2b55e9",
+        "sha256": "f31918f53b127e43e769bb806ce482806fe41f1d3e955f62aa7be4acfae3e9bb",
         "required": true
       },
       {
         "url": "./js/modules/inventory-audit.js?v=9.6.0-r70-hf71",
-        "sha256": "77268bef5298bfb85dcaa85fae315c8a0e522a6e0d46e24393894fb42d48a751",
+        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
         "required": true
       },
       {
@@ -1046,7 +1046,7 @@
       },
       {
         "url": "./js/modules/inventory-audit.js",
-        "sha256": "77268bef5298bfb85dcaa85fae315c8a0e522a6e0d46e24393894fb42d48a751",
+        "sha256": "d69bffa28ea7937dd614ccc420bd1f5739bde075b7f2e0049133d7936a1649c5",
         "required": true
       },
       {
@@ -1056,7 +1056,7 @@
       },
       {
         "url": "./js/modules/products.js",
-        "sha256": "1e2611161b02675b5d53d07f8ac048458817294431280f29edf78db02a70a306",
+        "sha256": "150b619ce3365af15c0ad85c3362288a7539841ddd00218bbf9cbf7e232ac329",
         "required": true
       },
       {
@@ -1666,7 +1666,7 @@
       },
       {
         "url": "./js/modules/hf9-features.js?v=9.6.0-r70-hf71",
-        "sha256": "c0b3f6306482b1fa4391049436d60b42cadc0946ecab3a8e1b71729e3a276a09",
+        "sha256": "d2d5d3cab17ef13b81e8f79514314c86b4beefce3762878a5a6489e0a654ccf3",
         "required": true
       },
       {
