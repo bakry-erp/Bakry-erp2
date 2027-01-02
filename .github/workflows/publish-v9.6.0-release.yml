@@ -63,13 +63,31 @@ jobs:
 
           latest_successful_run() {
             local workflow="$1"
-            local row
-            row="$(gh run list --repo "$REPO" --workflow "$workflow" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq '[.[] | select(.status == "completed" and .conclusion == "success")] | sort_by(.databaseId) | last // empty')"
-            if [[ -z "$row" ]]; then
-              echo "No successful prior build exists for $workflow." >&2
-              exit 1
-            fi
-            echo "$row"
+            for attempt in $(seq 1 240); do
+              local row
+              row="$(gh run list --repo "$REPO" --workflow "$workflow" --branch main --event push --limit 100 --json databaseId,headSha,status,conclusion --jq 'sort_by(.databaseId) | last // empty')"
+              if [[ -z "$row" ]]; then
+                echo "No build run exists for $workflow." >&2
+                exit 1
+              fi
+              local run_id status conclusion
+              run_id="$(jq -r '.databaseId' <<<"$row")"
+              status="$(jq -r '.status' <<<"$row")"
+              conclusion="$(jq -r '.conclusion // empty' <<<"$row")"
+              if [[ "$status" == "completed" ]]; then
+                if [[ "$conclusion" != "success" ]]; then
+                  echo "Latest $workflow run $run_id failed ($conclusion); refusing to reuse older binaries." >&2
+                  gh run view "$run_id" --repo "$REPO" --log-failed || true
+                  exit 1
+                fi
+                echo "$row"
+                return 0
+              fi
+              echo "Waiting for latest $workflow run $run_id to complete (attempt $attempt/240)." >&2
+              sleep 15
+            done
+            echo "Timed out waiting for latest $workflow run to complete." >&2
+            exit 1
           }
 
           OFFLINE_RUN="$(wait_for_success "Bakry ERP Offline Validation" "$TARGET_SHA")"
