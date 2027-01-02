@@ -561,7 +561,7 @@
       },
       {
         "url": "./js/modules/dashboard.js?v=9.6.0-r71-hf71",
-        "sha256": "0c99265622e9ae0986ca5b2e46915449585119fd32de45a91cb331b10df2ba31",
+        "sha256": "22eb5e575641ab4bc71c4220b96207d8bbfda5295cc9e5c0dcb99abdc381ac1a",
         "required": true
       },
       {
@@ -1026,7 +1026,7 @@
       },
       {
         "url": "./js/modules/dashboard.js",
-        "sha256": "0c99265622e9ae0986ca5b2e46915449585119fd32de45a91cb331b10df2ba31",
+        "sha256": "22eb5e575641ab4bc71c4220b96207d8bbfda5295cc9e5c0dcb99abdc381ac1a",
         "required": true
       },
       {
