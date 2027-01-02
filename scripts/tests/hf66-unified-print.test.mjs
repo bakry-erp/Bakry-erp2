@@ -7,7 +7,7 @@ const read = path => fs.readFileSync(new URL('../../' + path, import.meta.url), 
 test('HF66 installs the unified white print stylesheet after all theme and report styles', () => {
   const html = read('index.html');
   const css = read('css/hf66-unified-print.css');
-  const cssLink = 'css/hf66-unified-print.css?v=9.6.0-r70-hf71';
+  const cssLink = 'css/hf66-unified-print.css?v=9.6.0-r71-hf71';
   assert.ok(html.includes(cssLink), 'unified stylesheet is loaded by the application');
   assert.ok(html.indexOf(cssLink) > html.indexOf('css/hf65-print-refinement.css'), 'unified print rules load after prior report-specific print rules');
   assert.match(css, /@media print/);
@@ -47,7 +47,7 @@ test('all supported print surfaces route through the white print layer', () => {
 
 test('HF66 release manifest pins the unified print stylesheet and consistent resource version', () => {
   const manifest = JSON.parse(read('release.json'));
-  const css = manifest.assets.resources.find(row => row.url === './css/hf66-unified-print.css?v=9.6.0-r70-hf71');
+  const css = manifest.assets.resources.find(row => row.url === './css/hf66-unified-print.css?v=9.6.0-r71-hf71');
   assert.ok(css && css.required === true, 'unified stylesheet is required in offline resources');
   assert.equal(manifest.assets.resourceCount, manifest.assets.resources.length);
   assert.equal(manifest.version, '9.6.0');
@@ -56,5 +56,5 @@ test('HF66 release manifest pins the unified print stylesheet and consistent res
   assert.equal(manifest.release, 'R7.0');
   assert.equal(manifest.hotfixRevision, 71);
   assert.equal(manifest.workerBuild, '9.6.0-r71');
-  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r70-hf71');
+  assert.equal(manifest.cacheName, 'bakry-erp2-local-v960-r71-hf71');
 });
