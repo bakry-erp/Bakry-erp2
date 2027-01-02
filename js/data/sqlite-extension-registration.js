@@ -1,4 +1,4 @@
-/* Bakry ERP SQLite Extension Registration SDK — V9.4.21 R6.5 HF65.
+/* Bakry ERP SQLite Extension Registration SDK — V9.5.1 R6.8 HF69.
  * New screens/domains register through this additive API; existing ERP modules remain untouched.
  * Extension stores stay pending until a versioned SQL migration is added and deployed.
  */
@@ -9,8 +9,15 @@
   const contracts = window.BakrySQLiteRepositoryContracts;
   const registry = window.BakrySQLiteModuleRegistry;
   const bindings = window.BakrySQLitePageBindings;
-  if (!schema || !contracts || !registry || !bindings) {
-    throw new Error('SQLite Extension SDK يحتاج Schema Catalog وContracts وModule Registry وPage Bindings.');
+  const missingDependencies = [
+    ['Schema Catalog', schema],
+    ['Repository Contracts', contracts],
+    ['Module Registry', registry],
+    ['Page Bindings', bindings]
+  ].filter(([, dependency]) => !dependency).map(([name]) => name);
+
+  if (missingDependencies.length) {
+    throw new Error(`تعذر تهيئة SQLite Extension SDK؛ المكونات غير المحملة: ${missingDependencies.join('، ')}.`);
   }
 
   const featureMap = new Map();
@@ -117,7 +124,7 @@
   function list() { return Object.freeze([...featureMap.values()]); }
 
   window.BakrySQLiteFeatureRegistration = Object.freeze({
-    version: '9.4.21-r65-hf65',
+    version: '9.5.1-r68-hf69',
     registerFeature,
     registerPage,
     get,

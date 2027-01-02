@@ -1,4 +1,4 @@
-/* Bakry ERP SQLite Domain Schema Catalog — V9.4.21 R6.5 HF65 / schema v8. */
+/* Bakry ERP SQLite Domain Schema Catalog — V9.5.1 R6.8 HF69 / schema v9. */
 (() => {
   'use strict';
 

@@ -1,4 +1,4 @@
-/* Bakry ERP page-to-Repository bindings — V9.4.21 R6.5 HF65 / Stage B4.
+/* Bakry ERP page-to-Repository bindings — V9.5.1 R6.8 HF69 / Stage B4.
  * Every existing data page receives a module-aware, read-only SQLite repository
  * surface. Derived pages consume source repositories; they never own duplicate data.
  */
@@ -158,7 +158,20 @@
     return Object.freeze(facade);
   }
 
-  for (const definition of PAGE_DEFINITIONS) registerPage(definition);
+  // Traffic is a motorcycle-only page. The business catalogue intentionally
+  // omits its module for every other activity, so the page binding must follow
+  // the same persisted activity profile before attempting registry.get().
+  const ACTIVE_PAGE_DEFINITIONS = PAGE_DEFINITIONS.filter(definition =>
+    definition.key !== 'traffic' || window.BakryBusinessProfile?.isMotorcycle === true
+  );
+
+  for (const definition of ACTIVE_PAGE_DEFINITIONS) {
+    const missingModules = definition.modules.filter(moduleId => !registry.has(moduleId));
+    if (missingModules.length) {
+      throw new Error(`لا يمكن تسجيل صفحة SQLite "${definition.title}"؛ الأنظمة غير المسجلة: ${missingModules.join('، ')}.`);
+    }
+    registerPage(definition);
+  }
 
   function unregisterPage(key) {
     const id = String(key || '');
@@ -211,7 +224,7 @@
     }
 
     return Object.freeze({
-      release: window.BakryAppRelease?.version || 'V9.4.21',
+      release: window.BakryAppRelease?.version || 'V9.5.1',
       stage: 'B4-page-repository-bindings',
       status: graph.valid && storeNames.every(name => Object.hasOwn(counts, name)) ? 'page-bindings-ready'  : 'review-required',
       databaseName: runtime.databaseName,
@@ -233,7 +246,7 @@
   }
 
   const api = Object.freeze({
-    version: '9.3.91',
+    version: '9.5.1-r68-hf69',
     list: listPages,
     registerPage,
     unregisterPage,

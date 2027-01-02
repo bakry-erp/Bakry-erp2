@@ -2,27 +2,27 @@ import {
   SQLITE_ENGINE_VERSION, initializeSchema, executeOperations, commitBatch,
   clearOperationalData, acknowledgeOutboxBatch, mutateMetaLease, snapshot,
   hasStore, hasIndex, assertDatabaseName, validateDomainRecord, inspectDeletePolicy
-} from './sqlite-storage-engine.js?v=9.5.0-r68-hf68';
+} from './sqlite-storage-engine.js?v=9.5.1-r68-hf69';
 import {
   writeStage3GProbeRecord, readStage3GProbeRecord, STAGE3G_DATABASE
-} from './sqlite-stage3g-probe-records.js?v=9.5.0-r68-hf68';
+} from './sqlite-stage3g-probe-records.js?v=9.5.1-r68-hf69';
 import {
   createSQLiteBrowserVfsAdapter, listSQLiteStorageBackends, diagnoseSQLiteOpfsAccess
-} from './sqlite-browser-vfs-adapter.js?v=9.5.0-r68-hf68';
+} from './sqlite-browser-vfs-adapter.js?v=9.5.1-r68-hf69';
 import {
   STAGE_B52_DATABASE, runStageB52StabilityProbe
-} from './sqlite-stage-b52-stability-probe.js?v=9.5.0-r68-hf68';
-import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.5.0-r68-hf68';
-import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.5.0-r68-hf68';
+} from './sqlite-stage-b52-stability-probe.js?v=9.5.1-r68-hf69';
+import { createSQLiteImportPlan, SQLITE_IMPORT_STAGE_DATABASE } from './sqlite-json-import-core.js?v=9.5.1-r68-hf69';
+import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.5.1-r68-hf69';
 
 /*
- * Bakry ERP SQLite Dedicated Worker runtime — V9.5.0 R6.8 / production local SQLite 3.55.0.
+ * Bakry ERP SQLite Dedicated Worker runtime — V9.5.1 R6.8 / production local SQLite 3.55.0.
  * OPFS SAH-pool is initialized only inside this Dedicated Worker because createSyncAccessHandle
  * is restricted to Dedicated Workers by the File System API. The page creates this worker directly; Web Locks serialize same-origin OPFS ownership.
  * Stage 5 receives only keyed digests and summaries from the page; raw IndexedDB record bodies never enter this worker.
  * Only the canonical clean local database is the production data source. Stage/probe databases remain isolated and cannot become the business-data provider.
  */
-const WORKER_BUILD_VERSION = '9.5.0-r68';
+const WORKER_BUILD_VERSION = '9.5.1-r68';
 const RUNTIME_VERSION = '3.55.0';
 const CACHE_NAME = 'bakry-sqlite-runtime-3.55.0-r68';
 const LOCAL_PACKAGE_BASE = new URL('../../vendor/sqlite-wasm/3.55.0/', self.location.href);
@@ -1617,7 +1617,7 @@ function restoreExactBackup(payload) {
   const archiveMetadata = {
     ...metadata,
     _bakryImport: {
-      release: 'V9.5.0 R6.8',
+      release: 'V9.5.1 R6.8',
       policy: 'archive-first-operational-best-effort-v1',
       warnings: sourceWarnings,
       operationalCandidateRecords: Object.values(tables).reduce((sum, rows) => sum + rows.length, 0)
