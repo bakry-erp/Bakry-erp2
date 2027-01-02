@@ -131,7 +131,7 @@ test('HF66 release, invoice, cache, manifest and installer identities agree', ()
   assert.match(sqliteWorker, /WORKER_BUILD_VERSION = '9.6.1-r72'/);
   assert.match(sqliteWorker, /CACHE_NAME = 'bakry-erp2-sqlite-runtime-3\.55\.0-r72-hf72'/);
   assert.match(sqliteBridge, /VERSION = '9.6.1-r72'/);
-  assert.match(sqliteBridge, /-hf71/);
+  assert.match(sqliteBridge, /-hf72/);
   assert.match(desktopSqlite, /9.6.1-r72-native/);
   assert.match(bundleBuilder, /release_identity\.get\("workerBuild"\)/);
   assert.match(bundleBuilder, /hotfix_token not in bundled_bridge/);
