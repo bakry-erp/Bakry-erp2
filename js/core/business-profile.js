@@ -80,8 +80,7 @@
   const persistedDatabaseIdentity = readStoredProfile();
   let profile = Object.freeze({
     ...persistedDatabaseIdentity,
-    activities: Object.freeze([...RETAIL_ACTIVITY_IDS]),
-    saleMode: 'installment'
+    activities: Object.freeze([...RETAIL_ACTIVITY_IDS])
   });
   let activeProductCategory = 'mobiles';
   const api = {
@@ -92,8 +91,8 @@
     get current() { return profile; },
     get databaseName() { return profile.databaseName; },
     get isMotorcycle() { return profile.activities.includes('motorcycles'); },
-    get isCashier() { return profile.saleMode === 'cashier'; },
-    get isInstallment() { return profile.saleMode === 'installment'; },
+    get isCashier() { return false; },
+    get isInstallment() { return true; },
     get productCategory() { return activeProductCategory; },
     hasActivity(id) { return profile.activities.includes(String(id)); },
     categoryLabel(id) { return ACTIVITY_OPTIONS.find(item => item.id === id)?.label || 'منتجات'; },
@@ -109,10 +108,10 @@
     apply() {
       const root = document.documentElement;
       root.dataset.businessActivities = profile.activities.join(',');
-      root.dataset.saleMode = profile.saleMode;
+      root.dataset.saleMode = this.isInstallment ? 'installment' : 'cashier';
       root.dataset.motorcycle = this.isMotorcycle ? 'true' : 'false';
       document.body?.setAttribute('data-business-activities', profile.activities.join(','));
-      document.body?.setAttribute('data-sale-mode', profile.saleMode);
+      document.body?.setAttribute('data-sale-mode', this.isInstallment ? 'installment' : 'cashier');
       this._applyNavigation();
       this._applyMotorcycleVisibility();
       this._applySaleModeVisibility();

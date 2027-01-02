@@ -366,7 +366,7 @@ function businessProfileIdentity(databaseName) {
   const parts = stem.split('_');
   const saleMode = parts.pop();
   const activities = parts;
-  const allowed = new Set(['mobiles','accessories','homeware','clothing','gifts','general','motorcycles']);
+  const allowed = new Set(['mobiles','accessories','homeware','airpods','clothing','gifts','general','motorcycles']);
   const sorted = [...new Set(activities)].sort();
   if (!['cashier','installment'].includes(saleMode) || !activities.length
     || activities.some(item => !allowed.has(item))

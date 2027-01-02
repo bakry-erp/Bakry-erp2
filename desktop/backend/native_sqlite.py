@@ -305,7 +305,7 @@ class NativeSQLiteEngine:
             raise ValueError("معرّف نشاط قاعدة SQLite غير مكتمل.") from exc
         if sale_mode not in ("cashier", "installment"):
             raise ValueError("طريقة البيع داخل اسم قاعدة SQLite غير معتمدة.")
-        allowed = {"mobiles", "accessories", "homeware", "clothing", "gifts", "general", "motorcycles"}
+        allowed = {"mobiles", "accessories", "homeware", "airpods", "clothing", "gifts", "general", "motorcycles"}
         activities = activity_part.split("_")
         if not activities or any(item not in allowed for item in activities):
             raise ValueError("قائمة الأنشطة داخل اسم قاعدة SQLite غير معتمدة.")
