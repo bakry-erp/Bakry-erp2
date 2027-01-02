@@ -161,7 +161,7 @@
       },
       {
         "url": "./manifest.webmanifest?v=9.6.0-r70-hf71",
-        "sha256": "fbf05f3204d509bb6b9a671813909f802d40673ff0e590a7d55601d0d66611a9",
+        "sha256": "6bb50e273621d42839ab92eab0b021f451d4f1bb4961607fb702ec8c32ca05d3",
         "required": true
       },
       {
@@ -316,7 +316,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.6.0-r70-hf71",
-        "sha256": "d9e58e186d93e379efc1cfc30276a503eff07fc583f3f7eaaa59bf203f6eb68b",
+        "sha256": "89c0b9fdd63a3bb288616e924e92dc0743ee42d9704ae1b9aa14ee18095fd1b3",
         "required": true
       },
       {
@@ -346,7 +346,7 @@
       },
       {
         "url": "./js/data/sqlite-business-module-catalog.js?v=9.6.0-r70-hf71",
-        "sha256": "f7fed8fec51c54ba68384c549d00b121c928b849c9f58edcfb5aeba36c0a9d9d",
+        "sha256": "25902c864fe708c83b53f79874beb0d7002d333c4a38a51a5ef3706dffdbf90b",
         "required": true
       },
       {
@@ -526,7 +526,7 @@
       },
       {
         "url": "./js/core/app-search.js?v=9.6.0-r70-hf71",
-        "sha256": "43994b7d24b7955812ed195e2ff720fbabfacc2623b7fb46b7bf4097591ae217",
+        "sha256": "326664edd768925d3f4551967e5771dfffc0a71ac93b44260a729a32b0d09f01",
         "required": true
       },
       {
@@ -761,7 +761,7 @@
       },
       {
         "url": "./js/core/app-search.js",
-        "sha256": "43994b7d24b7955812ed195e2ff720fbabfacc2623b7fb46b7bf4097591ae217",
+        "sha256": "326664edd768925d3f4551967e5771dfffc0a71ac93b44260a729a32b0d09f01",
         "required": true
       },
       {
