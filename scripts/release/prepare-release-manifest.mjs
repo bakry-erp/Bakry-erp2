@@ -110,7 +110,7 @@ function validateIdentity(manifest) {
   if (!/^\d+\.\d+\.\d+$/.test(String(manifest.version || ''))) fail('Invalid semantic release version.');
   if (manifest.displayVersion !== `V${manifest.version}`) fail('displayVersion does not match version.');
   if (manifest.invoiceVersion !== manifest.displayVersion) fail('invoiceVersion does not match displayVersion.');
-  if (!/^bakry-erp-local-v\d+[a-z0-9-]*$/i.test(String(manifest.cacheName || ''))) fail('Invalid application cache name.');
+  if (!/^bakry-erp2-local-v\d+[a-z0-9-]*$/i.test(String(manifest.cacheName || ''))) fail('Invalid application cache name.');
   if (manifest.assets?.resourceCount !== manifest.assets?.resources?.length && mode === 'check') {
     fail(`assets.resourceCount mismatch: manifest says ${manifest.assets?.resourceCount}, list contains ${manifest.assets?.resources?.length}.`);
   }
@@ -132,8 +132,8 @@ function validateCentralReleaseReferences(manifest) {
   const workerBuild = `${version}-${build}${hotfix ? `-${hotfix}` : ''}`;
   const hotfixNumber = hotfix ? hotfix.replace(/\D/g, '') : '';
   const versionDigits = version.replace(/\D/g, '');
-  const expectedCacheName = `bakry-erp-local-v${versionDigits}-${build}${cacheSuffix}`;
-  const expectedRuntimeCache = `bakry-sqlite-runtime-${manifest.sqliteRuntime}-${build}${hotfix ? `-${hotfix}` : ''}`;
+  const expectedCacheName = `bakry-erp2-local-v${versionDigits}-${build}${cacheSuffix}`;
+  const expectedRuntimeCache = `bakry-erp2-sqlite-runtime-${manifest.sqliteRuntime}-${build}${hotfix ? `-${hotfix}` : ''}`;
 
   if (manifest.displayVersion !== displayVersion || manifest.invoiceVersion !== displayVersion) {
     fail('Display and invoice versions must match the central semantic version.');
