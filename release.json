@@ -316,7 +316,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.6.0-r71-hf71",
-        "sha256": "89c0b9fdd63a3bb288616e924e92dc0743ee42d9704ae1b9aa14ee18095fd1b3",
+        "sha256": "9b157ef4d86d6f1211303b4ef0aa928d633d9661ffb27e71962b8cb214040965",
         "required": true
       },
       {
@@ -686,7 +686,7 @@
       },
       {
         "url": "./js/platform/service-worker-registration.js?v=9.6.0-r71-hf71",
-        "sha256": "2f26951e08ca12e01fc5438ddcb97b6b48544aebbde76c7a64d21d2919efa71b",
+        "sha256": "acef286d6d635a82e5bf810ed9eca58fdc4e72b3166fbcdda075d51384792745",
         "required": true
       },
       {
@@ -846,7 +846,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.6.0-r71-hf71",
-        "sha256": "b8b282fe3df6abd0b9c7acf428ab8d6721b880b914fb3299c7e0dfbe1ea96368",
+        "sha256": "ad9e23cd85273f22941fcf1ea32429991b73b58680a416f34f4272dae2a1f7ea",
         "required": true
       },
       {
@@ -1196,7 +1196,7 @@
       },
       {
         "url": "./js/platform/service-worker-registration.js",
-        "sha256": "2f26951e08ca12e01fc5438ddcb97b6b48544aebbde76c7a64d21d2919efa71b",
+        "sha256": "acef286d6d635a82e5bf810ed9eca58fdc4e72b3166fbcdda075d51384792745",
         "required": true
       },
       {
@@ -1571,7 +1571,7 @@
       },
       {
         "url": "./js/data/sqlite-desktop-runtime-bridge.js?v=9.6.0-r71-hf71",
-        "sha256": "c167697816f24f57273a45f8f15a2e53b9eaf0793e3f799415806bcacfd9c971",
+        "sha256": "d1217f9dcf3c4bdcce6f460daef01a454eaa659fb6f9841190693534980b6d5d",
         "required": true
       },
       {
@@ -1861,7 +1861,7 @@
       },
       {
         "url": "./js/platform/document-export.js?v=9.6.0-r71-hf71",
-        "sha256": "47255d374b9ac2b04c7f7ce911eb803db88f90f5e1339b7b8c99af1e39f46e08",
+        "sha256": "98973a397edd792cacaf94d00ea1a7aa0589d6de32f9100e58809a64a45d7d9d",
         "required": true
       },
       {
@@ -1876,7 +1876,7 @@
       },
       {
         "url": "./database/sqlite/schema-v9.sql?v=9.6.0-r71-hf71",
-        "sha256": "f4ec8854689c4664d613436cfd6fdb52ac817c7d2c8614e708477e5f4e3e9e85",
+        "sha256": "ba0ac12131b02ec8d52590ab7f5c990d9f33d2a1eabc9675ae464e2adc32fa65",
         "required": true
       },
       {
