@@ -1,4 +1,4 @@
-/* Bakry ERP SQLite Repository Contracts — V9.4.21 / Schema v4. */
+/* Bakry ERP SQLite Repository Contracts — V9.5.1 R6.8 HF69 / schema v9. */
 (() => {
   'use strict';
 
