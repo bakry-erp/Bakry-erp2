@@ -2,43 +2,42 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+const read=path=>fs.readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 
-const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
-const root = new URL('../../', import.meta.url);
-
-test('central release notes parse without the reported unexpected-string syntax error', () => {
-  const source = fs.readFileSync(new URL('js/core/app-release.js', root), 'utf8');
-  assert.doesNotThrow(() => new vm.Script(source, { filename: 'js/core/app-release.js' }));
+test('central retail release source parses and identifies the current build',()=>{
+ const source=read('js/core/app-release.js');
+ assert.doesNotThrow(()=>new vm.Script(source,{filename:'js/core/app-release.js'}));
+ assert.match(source,/RELEASE_VERSION = 'V9\.6\.0'/);
+ assert.match(source,/hotfixRevision: 71/);
 });
 
-test('vehicle type choices are present in inventory and new-model forms', () => {
-  const html = fs.readFileSync(new URL('index.html', root), 'utf8');
-  for (const id of ['prod-type', 'unit-type', 'unified-new-type']) {
-    assert.match(html, new RegExp('id="' + id + '"'));
-  }
-  for (const value of ['موتوسيكل', 'اسكوتر', 'اسكوتر كهرباء', 'تروكسيل', 'فيسبا', 'توك توك', 'سيارة']) {
-    assert.ok(html.includes('value="' + value + '"'), 'missing vehicle type: ' + value);
-  }
+test('active UI is limited to the four requested retail families',()=>{
+ const profile=read('js/core/business-profile.js'),html=read('index.html');
+ assert.match(profile,/RETAIL_ACTIVITY_IDS = Object\.freeze\(\['mobiles', 'accessories', 'homeware', 'airpods'\]\)/);
+ assert.match(profile,/saleModes: Object\.freeze\(\[\]\)/);
+ assert.match(profile,/get isCashier\(\) \{ return false; \}/);
+ for(const id of ['traffic-page','outgoing-register-page','cashier-page','traffic-letter-modal','outgoing-modal','prod-type','prod-year','prod-cc','unit-type','unit-chassis','unit-motor'])
+  assert.doesNotMatch(html,new RegExp('id="'+id+'"'),'retired UI must be absent: '+id);
+ for(const text of ['دراجة نارية','موتوسيكل','رقم الشاسيه','رقم الموتور','خطابات المرور'])
+  assert.ok(!html.includes(text),'retired vehicle wording remains in active HTML: '+text);
 });
 
-test('inventory and purchase saves persist the selected vehicle type', () => {
-  const products = fs.readFileSync(new URL('js/modules/products.js', root), 'utf8');
-  const purchases = fs.readFileSync(new URL('js/modules/hf9-features.js', root), 'utf8');
-  assert.match(products, /const prodObj = \{ code, brand, type, year, cc, price, supplierId, notes \}/);
-  assert.match(products, /type: modelType === 'new' \?/);
-  assert.match(products, /type: productType/);
-  assert.match(purchases, /hf9-line-type/);
-  assert.match(purchases, /const unit=\{id:unitId,productId,type,/);
-  assert.match(purchases, /if\(!type\) fail\('حدد نوع المركبة لكل بند مشتريات\.'/);
+test('offline retail catalog supports manufacturer/model lookup and editable specifications',()=>{
+ const catalog=read('js/data/retail-product-catalog.js'),profile=read('js/core/business-profile.js'),products=read('js/modules/products.js');
+ assert.match(catalog,/listByManufacturer/);assert.match(catalog,/manufacturers\(category\)/);assert.match(catalog,/applyToForm/);
+ assert.match(profile,/retail-product-specifications/);assert.match(profile,/اختيارية وقابلة للإدخال اليدوي/);
+ assert.match(products,/specifications/);assert.match(products,/openModelCard/);assert.match(products,/BakryRetailProductCatalog/);
 });
 
-test('Bakry AI resolves type queries from local SQLite-backed stores', () => {
-  const source = fs.readFileSync(new URL('js/modules/bakry-ai.js', root), 'utf8');
-  assert.match(source, /async function readLocalStore\(name\)/);
-  assert.match(source, /return MotoDB\.getAll\(name\)/);
-  assert.match(source, /asksProduct=.*اسكوتر.*فيسبا.*تروكسيل.*توك توك.*سيارة/);
-  assert.match(source, /p\.code,p\.brand,p\.type/);
-  assert.match(source, /'النوع: '\+\(p\.type/);
+test('purchase flow separates serialized phones from quantity-stock retail goods',()=>{
+ const purchases=read('js/modules/hf9-features.js');
+ assert.match(purchases,/hf9-line-serial/);assert.match(purchases,/hf9-line-imei1/);assert.match(purchases,/hf9-line-imei2/);
+ assert.match(purchases,/stockQuantity/);assert.match(purchases,/purchaseCategory\(product\)/);
+ assert.doesNotMatch(purchases,/hf9-line-chassis|hf9-line-motor|رقم الشاسيه|رقم الموتور/);
 });
 
-// HF60 release contract: keep public V9.4.17 R6.1 and internal hotfix 60 aligned.
+test('local Bakry AI remains SQLite-backed without remote inference resources',()=>{
+ const source=read('js/modules/bakry-ai.js');
+ assert.match(source,/async function readLocalStore\(name\)/);
+ assert.match(source,/return MotoDB\.getAll\(name\)/);
+});
