@@ -17,7 +17,7 @@
     { id: 'installment', label: 'معرض وبيع بالتقسيط', description: 'العملاء والعقود والأقساط والضامنين والتحصيل.' }
   ]);
   const VALID_ACTIVITIES = new Set(ACTIVITY_OPTIONS.map(item => item.id));
-  const LEGACY_DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
+  const LEGACY_DATABASE_NAME = 'bakry_erp2_clean_local_v1.sqlite';
 
   function normalizeActivities(value) {
     const values = Array.isArray(value) ? value : ['mobiles', 'accessories'];
@@ -45,7 +45,7 @@
       id,
       activities: Object.freeze(activities),
       saleMode,
-      databaseName: useLegacyDatabase ? LEGACY_DATABASE_NAME : `bakry_erp_activity_${id}.sqlite`,
+      databaseName: useLegacyDatabase ? LEGACY_DATABASE_NAME : `bakry_erp2_activity_${id}.sqlite`,
       configured,
       useLegacyDatabase,
       updatedAt: String(source.updatedAt || '')
@@ -87,7 +87,7 @@
     hasActivity(id) { return profile.activities.includes(String(id)); },
     categoryLabel(id) { return ACTIVITY_OPTIONS.find(item => item.id === id)?.label || 'منتجات'; },
     getFormSnapshot() { return { activities: [...profile.activities], saleMode: profile.saleMode }; },
-    isBusinessDatabaseName(name) { return /^bakry_erp_activity_[a-z0-9_-]{1,72}\.sqlite$/i.test(String(name || '')); },
+    isBusinessDatabaseName(name) { return /^bakry_erp2_activity_[a-z0-9_-]{1,72}\.sqlite$/i.test(String(name || '')); },
     _setText(node, value) {
       if (node && node.textContent !== String(value)) node.textContent = String(value);
     },

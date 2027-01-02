@@ -16,7 +16,7 @@ def data_root() -> Path:
         base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
-    target = base / "BakryERP"
+    target = base / "BakryERP2"
     target.mkdir(parents=True, exist_ok=True)
     # Keep all writable state outside Program Files / the replaceable app folder.
     # Existing database filenames stay at the root for backward compatibility.

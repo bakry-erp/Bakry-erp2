@@ -19,7 +19,7 @@ def test_user_data_root_creates_persistent_data_subfolders(monkeypatch, tmp_path
 
     root = app_paths.data_root()
 
-    assert root == base / "BakryERP"
+    assert root == base / "BakryERP2"
     for name in ("backups", "logs", "exports", "imports", "migration-safety"):
         assert (root / name).is_dir()
     assert app_paths.log_root() == root / "logs"

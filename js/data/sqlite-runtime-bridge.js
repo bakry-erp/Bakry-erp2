@@ -66,7 +66,7 @@
     return detail;
   }
   function isWriteAction(action, payload = {}) {
-    if (!/^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(payload.databaseName || ''))) return false;
+    if (!/^(?:bakry_erp2_clean_local_v1|bakry_erp2_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(payload.databaseName || ''))) return false;
     if (['database-commit-batch', 'database-clear-operational-data', 'database-acknowledge-outbox', 'database-meta-lease', 'database-restore-sqlite-batched'].includes(action)) return true;
     if (action !== 'database-execute') return false;
     const writes = new Set(['add', 'put', 'delete', 'clear']);
@@ -79,7 +79,7 @@
       status: {
         connected: true, workerType: 'DedicatedWorker', workerVersion: workerInfo?.workerVersion || null,
         bridgeProtocol: workerInfo?.bridgeProtocol || null, opfsSyncAccessHandle: workerInfo?.opfsSyncAccessHandle === true,
-        liveWritesEnabled: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(operationalDatabaseName || '')), businessDatabaseOpen: /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(operationalDatabaseName || '')),
+        liveWritesEnabled: /^(?:bakry_erp2_clean_local_v1|bakry_erp2_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(operationalDatabaseName || '')), businessDatabaseOpen: /^(?:bakry_erp2_clean_local_v1|bakry_erp2_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(operationalDatabaseName || '')),
         operationalDatabaseName, sourceEngine: 'SQLite WASM/OPFS', engineVersion: workerInfo?.engineVersion || null,
         storageBackend: workerInfo?.storageBackend || null, storageBackends: workerInfo?.storageBackends || []
       }
@@ -386,7 +386,7 @@
         bridgeProtocol: workerInfo?.bridgeProtocol || clientStatus.bridgeProtocol || null,
         opfsSyncAccessHandle: (workerInfo?.opfsSyncAccessHandle ?? clientStatus.opfsSyncAccessHandle) === true,
         originLockHeld: mode === 'owner' && Boolean(lockHeld), liveWritesEnabled: online,
-        businessDatabaseOpen: online && /^(?:bakry_erp_clean_local_v1|bakry_erp_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(dbName || '')), operationalDatabaseName: online ? dbName : null,
+        businessDatabaseOpen: online && /^(?:bakry_erp2_clean_local_v1|bakry_erp2_activity_[a-z0-9_-]{1,72})\.sqlite$/i.test(String(dbName || '')), operationalDatabaseName: online ? dbName : null,
         sourceEngine: 'SQLite WASM/OPFS', engineVersion: workerInfo?.engineVersion || clientStatus.engineVersion || null,
         storageBackend: workerInfo?.storageBackend || clientStatus.storageBackend || null,
         storageBackends: workerInfo?.storageBackends || clientStatus.storageBackends || []
@@ -396,7 +396,7 @@
     request,
     inspect: () => request('inspect'),
     runSmokeTest: () => request('smoke-test', {}, 90000),
-    openCleanDatabase: async () => { const result = await request('open-clean-database', {}, 90000); rememberRuntimeInfo(result); if (result?.opened) operationalDatabaseName = result.databaseName || 'bakry_erp_clean_local_v1.sqlite'; return result; },
+    openCleanDatabase: async () => { const result = await request('open-clean-database', {}, 90000); rememberRuntimeInfo(result); if (result?.opened) operationalDatabaseName = result.databaseName || 'bakry_erp2_clean_local_v1.sqlite'; return result; },
     inspectCleanDatabase: () => request('inspect-clean-database', {}, 30000),
     closeCleanDatabase: async () => { const result = await request('close-clean-database', {}, 30000); operationalDatabaseName = null; return result; },
     openDatabase: async databaseName => { const result = await request('open-database', { databaseName: String(databaseName || '') }, 90000); rememberRuntimeInfo(result); if (result?.opened) operationalDatabaseName = result.databaseName || String(databaseName); return result; },
@@ -404,7 +404,7 @@
     // Each license operation is a single Worker-queue message. The worker opens,
     // executes, and closes the license DB atomically, preventing one tab from closing
     // the shared license handle while another tab is reading it.
-    openLicenseDatabase: async payload => { await connect(); return { opened: true, coordinated: true, databaseName: 'bakry_local_licenses_v1.sqlite' }; },
+    openLicenseDatabase: async payload => { await connect(); return { opened: true, coordinated: true, databaseName: 'bakry_erp2_local_licenses_v1.sqlite' }; },
     closeLicenseDatabase: async () => ({ closed: false, alreadyClosed: true, atomicOperations: true }),
     readLicenseState: payload => request('license-db-read-atomic', payload || {}, 45000),
     activateLocalLicense: record => request('license-db-activate-atomic', { record }, 45000),

@@ -24,7 +24,7 @@ import { importJsonBackupBatched } from './sqlite-json-merge-import.js?v=9.5.1-r
  */
 const WORKER_BUILD_VERSION = '9.5.1-r68';
 const RUNTIME_VERSION = '3.55.0';
-const CACHE_NAME = 'bakry-sqlite-runtime-3.55.0-r68';
+const CACHE_NAME = 'bakry-erp2-sqlite-runtime-3.55.0-r68';
 const LOCAL_PACKAGE_BASE = new URL('../../vendor/sqlite-wasm/3.55.0/', self.location.href);
 const ASSETS = Object.freeze({
   module: { file: 'sqlite3.mjs', localUrl: new URL('sqlite3.mjs', LOCAL_PACKAGE_BASE).href, size: 445629, gitBlobSha1: 'fd6861972da129f71e107e8bc6fcd511c6c5de93', mime: 'text/javascript' },
@@ -32,8 +32,8 @@ const ASSETS = Object.freeze({
   proxy: { file: 'sqlite3-opfs-async-proxy.js', localUrl: new URL('sqlite3-opfs-async-proxy.js', LOCAL_PACKAGE_BASE).href, size: 24521, gitBlobSha1: '133d122e88245f274441fefd809b8e4fdc7f0ff7', mime: 'text/javascript' }
 });
 
-const CLEAN_DATABASE_NAME = 'bakry_erp_clean_local_v1.sqlite';
-const ACTIVITY_DATABASE_NAME = /^bakry_erp_activity_[a-z0-9_-]{1,72}\.sqlite$/i;
+const CLEAN_DATABASE_NAME = 'bakry_erp2_clean_local_v1.sqlite';
+const ACTIVITY_DATABASE_NAME = /^bakry_erp2_activity_[a-z0-9_-]{1,72}\.sqlite$/i;
 function isBusinessDatabaseName(value) {
   const name = String(value || '');
   return name === CLEAN_DATABASE_NAME || ACTIVITY_DATABASE_NAME.test(name);
@@ -57,7 +57,7 @@ let lastExportStats = null;
 let licenseDb = null;
 let licenseDbBackend = null;
 let licenseVerificationKeyPromise = null;
-const LICENSE_DATABASE_NAME = 'bakry_local_licenses_v1.sqlite';
+const LICENSE_DATABASE_NAME = 'bakry_erp2_local_licenses_v1.sqlite';
 const LICENSE_SCHEMA_SHA256 = 'ef97cfb4fa75ffe5632cef619b5b2809d2c0135e83f0675ba0942b636dd0cf4e';
 let runtimeObjectUrls = [];
 let commandQueue = Promise.resolve();
@@ -359,7 +359,7 @@ function businessProfileIdentity(databaseName) {
   if (databaseName === CLEAN_DATABASE_NAME) {
     return { profileId: 'legacy_motorcycles_installment', activities: ['motorcycles'], saleMode: 'installment' };
   }
-  const prefix = 'bakry_erp_activity_';
+  const prefix = 'bakry_erp2_activity_';
   if (!ACTIVITY_DATABASE_NAME.test(databaseName)) throw new Error('ملف قاعدة SQLite ليس تابعًا لنشاط تجاري معتمد.');
   const stem = databaseName.slice(prefix.length, -'.sqlite'.length);
   const parts = stem.split('_');

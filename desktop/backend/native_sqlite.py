@@ -22,9 +22,9 @@ from typing import Any
 
 from .device_identity import get_device_fingerprint
 
-CLEAN_DATABASE_NAME = "bakry_erp_clean_local_v1.sqlite"
-ACTIVITY_DATABASE_NAME = re.compile(r"^bakry_erp_activity_[a-z0-9_-]{1,72}\.sqlite$", re.I)
-LICENSE_DATABASE_NAME = "bakry_local_licenses_v1.sqlite"
+CLEAN_DATABASE_NAME = "bakry_erp2_clean_local_v1.sqlite"
+ACTIVITY_DATABASE_NAME = re.compile(r"^bakry_erp2_activity_[a-z0-9_-]{1,72}\.sqlite$", re.I)
+LICENSE_DATABASE_NAME = "bakry_erp2_local_licenses_v1.sqlite"
 SCHEMA_VERSION = 9
 RECORD_NAME = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 FIELD_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
@@ -298,7 +298,7 @@ class NativeSQLiteEngine:
             return "legacy_motorcycles_installment", ["motorcycles"], "installment"
         if not ACTIVITY_DATABASE_NAME.fullmatch(database_name):
             raise ValueError("اسم قاعدة النشاط غير معتمد.")
-        stem = database_name[len("bakry_erp_activity_"):-len(".sqlite")]
+        stem = database_name[len("bakry_erp2_activity_"):-len(".sqlite")]
         try:
             activity_part, sale_mode = stem.rsplit("_", 1)
         except ValueError as exc:
