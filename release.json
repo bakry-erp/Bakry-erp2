@@ -217,7 +217,7 @@
       },
       {
         "url": "./js/data/sqlite-runtime-bridge.js?v=9.6.4-r75-hf75",
-        "sha256": "625d5622bc509728aa99b8b3c8c901eaf475d855a4f27debe2f07a7590a948e2",
+        "sha256": "d8365a0f354b6136c9b8792b9d8994bcb0884a903d96050dd53ce32437262237",
         "required": true
       },
       {
@@ -747,7 +747,7 @@
       },
       {
         "url": "./js/data/sqlite-db.dedicated-worker.js?v=9.6.4-r75-hf75",
-        "sha256": "fbe253c7b4d5a1cdf13d63969fbf9e1523f7e32af3f62a98b0c8f72dc42c095f",
+        "sha256": "93ace14dbae62df21e0eff997b2c072be0cc875d1335ae8b8ad1efcfb87c9f73",
         "required": true
       },
       {
