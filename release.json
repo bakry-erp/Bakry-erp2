@@ -511,7 +511,7 @@
       },
       {
         "url": "./js/core/app-navigation.js?v=9.6.0-r70-hf71",
-        "sha256": "b61689354e043dff575af79f4465b455fe92e6bd615327cd01e70da52382d5d7",
+        "sha256": "cf09dd9ff7c26265910dfd3611379e4399f08b928cce8b191f629cea9cf0b00b",
         "required": true
       },
       {
@@ -531,7 +531,7 @@
       },
       {
         "url": "./js/core/app-notifications.js?v=9.6.0-r70-hf71",
-        "sha256": "58e65dd8d429a8063e632a2be5efabbc08fc1ad09824c184650c0a6a284cbd5e",
+        "sha256": "c2adaa82e4b538a9408bb4ff619a515b884ee5654563a7cb330eee6528c18d09",
         "required": true
       },
       {
@@ -681,7 +681,7 @@
       },
       {
         "url": "./js/core/app-release.js?v=9.6.0-r70-hf71",
-        "sha256": "02b96238258338d5461a29644600e43af0170e5556d909aacca2ada23672ea67",
+        "sha256": "f8bc6559bf631abf7404e85f7118c9334d1363d05461f718cc74e62bd8d1c253",
         "required": true
       },
       {
@@ -756,7 +756,7 @@
       },
       {
         "url": "./js/core/app-notifications.js",
-        "sha256": "58e65dd8d429a8063e632a2be5efabbc08fc1ad09824c184650c0a6a284cbd5e",
+        "sha256": "c2adaa82e4b538a9408bb4ff619a515b884ee5654563a7cb330eee6528c18d09",
         "required": true
       },
       {
@@ -1456,7 +1456,7 @@
       },
       {
         "url": "./index.html?v=9.6.0-r70-hf71",
-        "sha256": "34ffafadd349b07aaef2d4a1f60c8c6b28c68c4b7191ebfd34bd0c858123293a",
+        "sha256": "97bbc6cb1feab72beb324b8899a98a5b1ec423738671a9f58dc47cc1bd276234",
         "required": true
       },
       {
@@ -1841,7 +1841,7 @@
       },
       {
         "url": "./css/hf31-layout-alignment.css?v=9.6.0-r70-hf71",
-        "sha256": "48de744705562d4eace680fcc45b116cad7da52c5589fbdcb147b96b8b8dde3f",
+        "sha256": "57548da470d25edf1bca23df3a7808c77eafc0a0c9a587884846d6a50fd4ded1",
         "required": true
       },
       {
