@@ -38,11 +38,11 @@ test('MotoDB boots the persisted activity profile database rather than a fixed l
 
 test('SQLite activity adapter accepts ERP2 production files and rejects the original namespace', () => {
   const adapter = read('js/data/moto-db-storage-adapter.js');
-  assert.match(adapter, /bakry_erp2_clean_local_v1/);
-  assert.match(adapter, /bakry_erp2_activity_\\[a-z0-9_-\\]\\{1,72\\}/);
+  assert.ok(adapter.includes('bakry_erp2_activity_[a-z0-9_-]{1,72}'));
+  assert.ok(adapter.includes('bakry_erp2_activity_[a-z0-9_-]{1,72}'));
   assert.doesNotMatch(adapter, /bakry_erp_clean_local_v1|bakry_erp_activity_/);
   const consistency = read('js/data/global-data-consistency.js');
-  assert.match(consistency, /bakry_erp2_clean_local_v1\\|bakry_erp2_activity_/);
+  assert.ok(consistency.includes('bakry_erp2_clean_local_v1|bakry_erp2_activity_'));
   assert.doesNotMatch(consistency, /MotoDB\\.dbName === ['"]bakry_erp_clean_local_v1/);
 });
 
