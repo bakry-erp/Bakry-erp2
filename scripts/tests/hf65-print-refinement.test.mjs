@@ -88,7 +88,7 @@ test('HF66 release, invoice, cache, worker and Windows installer identities are 
   assert.match(bridge, /-hf69/);
   assert.match(desktopBridge, /9\.5\.0-r68-native/);
   assert.match(nativeSqlite, /9\.5\.0-r68-native/);
-  assert.match(installer, /AppVersion "9\.5\.0\.68"/);
+  assert.match(installer, /AppVersion "9\.5\.1\.69"/);
   assert.ok(release.desktopDownloadUrl.includes('bakry-erp/Bakry-erp2/releases'));
   assert.ok(historicalPublishWorkflow.includes('[publish-hf66]'));
   assert.ok(historicalPublishWorkflow.includes('V9.4.22-R6.6-HF66'));
