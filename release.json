@@ -196,7 +196,7 @@
       },
       {
         "url": "./css/style.css?v=9.6.0-r71-hf71",
-        "sha256": "1f8be6890f5632abc221e0f77a12db492fcfd3d651e072f74f9c2c475eda4f78",
+        "sha256": "0e5703e5ee277e188f0b1a8c9b287318e04d1e24eb68c33bcb798840a8134bb4",
         "required": true
       },
       {
@@ -271,7 +271,7 @@
       },
       {
         "url": "./css/local-licensing.css?v=9.6.0-r71-hf71",
-        "sha256": "c8d8e2258043dda32cd4d11fd3f715759a12b8e206d29657976c713d5794fe7a",
+        "sha256": "1f1259085f68ff466ba0a89e10fe8024ec796a89c03fdc4fe0d27ead518633f1",
         "required": true
       },
       {
@@ -526,12 +526,12 @@
       },
       {
         "url": "./js/core/app-search.js?v=9.6.0-r71-hf71",
-        "sha256": "e38eb63c6f4fa28f97d4e20a25b6f7ee0d27b778bef959d17458fdf3e203be70",
+        "sha256": "2fa5e1579a4008f36940d91c5573b9b32ca1e58ab469a8eccabfbed031a98bab",
         "required": true
       },
       {
         "url": "./js/core/app-notifications.js?v=9.6.0-r71-hf71",
-        "sha256": "94066046c5c372b60ae2944979a49653c8937d65d50a4fcf3c6d87d85664a6a2",
+        "sha256": "8e33e5b4a9f9c68cbcf694b886b15ca04f8865a3d3403bc3c70f9b823a084a25",
         "required": true
       },
       {
@@ -581,7 +581,7 @@
       },
       {
         "url": "./js/modules/products.js?v=9.6.0-r71-hf71",
-        "sha256": "9a4bca5ebb46e23929841d9a2d072663b6bc91b922587403ad677761a97b2491",
+        "sha256": "8ba58bdaff2eaa5f3d0ff777703f6699b10c997a3fac152a92ac77c6cecc8e48",
         "required": true
       },
       {
@@ -591,7 +591,7 @@
       },
       {
         "url": "./js/modules/installments.js?v=9.6.0-r71-hf71",
-        "sha256": "62ceb423f426ed2742e4cf89342da2072eec1bcee98a23f0106674d09aee407d",
+        "sha256": "bb6d1ac9b1d15a32aee25810c04e64c1798bf6ab7205099dc0b38b5d91403876",
         "required": true
       },
       {
@@ -756,12 +756,12 @@
       },
       {
         "url": "./js/core/app-notifications.js",
-        "sha256": "94066046c5c372b60ae2944979a49653c8937d65d50a4fcf3c6d87d85664a6a2",
+        "sha256": "8e33e5b4a9f9c68cbcf694b886b15ca04f8865a3d3403bc3c70f9b823a084a25",
         "required": true
       },
       {
         "url": "./js/core/app-search.js",
-        "sha256": "e38eb63c6f4fa28f97d4e20a25b6f7ee0d27b778bef959d17458fdf3e203be70",
+        "sha256": "2fa5e1579a4008f36940d91c5573b9b32ca1e58ab469a8eccabfbed031a98bab",
         "required": true
       },
       {
@@ -1056,7 +1056,7 @@
       },
       {
         "url": "./js/modules/products.js",
-        "sha256": "9a4bca5ebb46e23929841d9a2d072663b6bc91b922587403ad677761a97b2491",
+        "sha256": "8ba58bdaff2eaa5f3d0ff777703f6699b10c997a3fac152a92ac77c6cecc8e48",
         "required": true
       },
       {
@@ -1316,7 +1316,7 @@
       },
       {
         "url": "./css/local-licensing.css",
-        "sha256": "c8d8e2258043dda32cd4d11fd3f715759a12b8e206d29657976c713d5794fe7a",
+        "sha256": "1f1259085f68ff466ba0a89e10fe8024ec796a89c03fdc4fe0d27ead518633f1",
         "required": true
       },
       {
@@ -1351,7 +1351,7 @@
       },
       {
         "url": "./css/style.css",
-        "sha256": "1f8be6890f5632abc221e0f77a12db492fcfd3d651e072f74f9c2c475eda4f78",
+        "sha256": "0e5703e5ee277e188f0b1a8c9b287318e04d1e24eb68c33bcb798840a8134bb4",
         "required": true
       },
       {
@@ -1456,7 +1456,7 @@
       },
       {
         "url": "./index.html?v=9.6.0-r71-hf71",
-        "sha256": "d0e97cb430d3f8d4d29153b8f005c3b15f14b5fce382100f9b9fd6a1a8b66ed8",
+        "sha256": "f642c15272be2bea3a4b8d9f64aefc0a1d762edc6f8771b4c44cbc91037c3c7e",
         "required": true
       },
       {
@@ -1571,12 +1571,12 @@
       },
       {
         "url": "./desktop-tabs.html?v=9.6.0-r71-hf71",
-        "sha256": "d7379609c44f30437ca206aad43ed32d92e349ab76d5dad08c47d7c6b2790d5e",
+        "sha256": "a052a153abe40cbb56462c058aa23a96e53682517716fa095454fffb431d39ed",
         "required": true
       },
       {
         "url": "./css/desktop-experience.css?v=9.6.0-r71-hf71",
-        "sha256": "13b74577f82c7b66938d1358f691291ba26a523b04f42f17c8dedf881961fcd3",
+        "sha256": "d59b30ad917393a0bb30dcafb4fa222e9a8ef427185c63dfd90d760d30c3d707",
         "required": true
       },
       {
@@ -1886,7 +1886,7 @@
       },
       {
         "url": "./js/data/retail-product-catalog.js?v=9.6.0-r71-hf71",
-        "sha256": "c88c8d9253a1c9b84b1b60e4161d3b031b41f447a580f276c28f7ec3758dced9",
+        "sha256": "a429699a4104bc2730448e7f5a938e6a2220bacdc95e6ecf447db221ec982a93",
         "required": true
       }
     ]
