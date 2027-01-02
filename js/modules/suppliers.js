@@ -33,7 +33,6 @@ App.Suppliers = {
                 const values = [
                     product?.brand, product?.modelName, product?.name, product?.productName,
                     unit.serialNumber, unit.imei1, unit.imei2, unit.referenceNumber,
-                    ...(window.BakryBusinessProfile?.isMotorcycle === true ? [unit.chassis, unit.motor] : [])
                 ].map(value => String(value || '').toLowerCase()).filter(Boolean);
                 if (!values.length) continue;
                 const list = supplierUnitSearch.get(supplierId) || [];

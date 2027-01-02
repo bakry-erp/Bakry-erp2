@@ -243,7 +243,7 @@ App.Accounting = {
                 `;
             } else {
                 catSelect.innerHTML = `
-                    <option value="شراء بضاعة">شراء بضاعة (دراجات وشاسيهات)</option>
+                    <option value="شراء بضاعة">شراء بضاعة ومنتجات</option>
                     <option value="مصاريف تشغيلية">مصاريف تشغيلية (إيجار، كهرباء...)</option>
                     <option value="رواتب وأجور">رواتب وأجور موظفين</option>
                     <option value="خدمات وصيانة">مصاريف صيانة وخدمات شحن</option>
